@@ -39,6 +39,7 @@ import * as auth from '../state/auth.js'
 import * as settings from '../state/settings.js'
 import { getStore } from '../state/store.js'
 import { reactive } from '../state/reactive.js'
+import { APP_TITLE } from '../fork/cabralflix.js'
 import { enterApp } from '../state/shell/gate.js'
 import { requestExit } from '../state/shell/exit.js'
 import { router } from '../app/router.js'
@@ -163,7 +164,7 @@ export default function Login(props) {
     savedServers: $L('Saved Servers'),
     discoveredServers: $L('Discovered Servers'),
     noneFound: $L('None found'),
-    versionLine: $L('Moonfin version {version}').replace('{version}', version),
+    versionLine: $L('Moonfin version {version}').replace('Moonfin', APP_TITLE).replace('{version}', version),
     whosWatching: $L("Who's watching?"),
     signIn: $L('Sign In'),
     quickConnect: $L('Quick Connect'),
