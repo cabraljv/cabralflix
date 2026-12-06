@@ -1,7 +1,8 @@
 // Kept apart from the platform storage layer so a plain unit test can import the defaults.
 import {DEFAULT_HOME_ROWS} from '../utils/homeLayout';
+import {forkDefaultSettings} from '../fork/defaultSettings.js';
 
-export const defaultSettings = {
+const upstreamDefaultSettings = {
 	preferTranscode: false,
 	forceDirectPlay: false,
 	experimentalTruehd: false,
@@ -442,3 +443,6 @@ export const defaultSettings = {
 	// webOS only, and kept on the TV rather than synced.
 	keepDevModeAlive: true
 };
+
+// Cabralflix: the fork's defaults win over upstream's.
+export const defaultSettings = {...upstreamDefaultSettings, ...forkDefaultSettings};
