@@ -27,6 +27,8 @@ export const WATCH_REGION = 'BR'
 export const TMDB_MORE_LIKE_THIS = true
 // A series is always requested one season at a time, never "all".
 export const REQUEST_BY_SEASON = true
+// Every title opens on the Netflix-style details page (v10), whatever detailScreenStyle says or the server syncs.
+export const NETFLIX_DETAILS = true
 // The Netflix-style text nav replaces the icon nav.
 export const TEXT_NAVBAR = true
 
