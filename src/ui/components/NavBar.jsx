@@ -10,8 +10,10 @@ import TopBar from './nav/TopBar.jsx'
 import Tabline from './nav/Tabline.jsx'
 import Atlas from './nav/Atlas.jsx'
 import { syncFriends } from './nav/friends.js'
+import TextNavBar from '../../fork/TextNavBar.jsx'
+import { TEXT_NAVBAR } from '../../fork/cabralflix.js'
 
-const STYLES = { sidebar: Sidebar, reel: Reel, mosaic: Mosaic, topbar: TopBar, tabline: Tabline, atlas: Atlas }
+const STYLES = { sidebar: Sidebar, reel: Reel, mosaic: Mosaic, topbar: TopBar, tabline: Tabline, atlas: Atlas, cabralflix: TextNavBar }
 
 // `show` is App's chrome rule, and `hidden` fades the nav while a full-screen trailer plays. App
 // focuses it through the handle, which hands focus to the style on screen.
@@ -20,6 +22,7 @@ export default function NavBar(props) {
   let style
   const kind = createMemo(() => {
     const s = settings.all()
+    if (TEXT_NAVBAR) return 'cabralflix'
     if (s.navbarPosition === 'left') return s.sidebarStyle === 'reel' || s.sidebarStyle === 'mosaic' ? s.sidebarStyle : 'sidebar'
     return s.topNavbarStyle === 'tabline' || s.topNavbarStyle === 'atlas' ? s.topNavbarStyle : 'topbar'
   })

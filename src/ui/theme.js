@@ -7,6 +7,7 @@ import { applyOledMode } from '../utils/oledMode.js'
 import { getFromStorage } from '../services/storage.js'
 import * as settings from '../state/settings.js'
 import { getStore } from '../state/store.js'
+import { TEXT_NAVBAR } from '../fork/cabralflix.js'
 
 import { lc, rgba, shadowColor } from './themeColor.js'
 
@@ -177,9 +178,10 @@ export const SIDEBAR_OPEN_W = 280
 // - sideNavRoom(): 'rail' for the classic sidebar (a 78px rail down the whole left edge),
 //   'control' for Reel and Mosaic (a small control at the top left until they open), null for a
 //   top bar. Each page picks its own padding for these.
-export const navOnLeft = (s = settings.all()) => s.navbarPosition === 'left'
+// Cabralflix: the text nav is always a top bar.
+export const navOnLeft = (s = settings.all()) => !TEXT_NAVBAR && s.navbarPosition === 'left'
 export const sideNavRoom = (s = settings.all()) => {
-  if (s.navbarPosition !== 'left') return null
+  if (TEXT_NAVBAR || s.navbarPosition !== 'left') return null
   return s.sidebarStyle === 'reel' || s.sidebarStyle === 'mosaic' ? 'control' : 'rail'
 }
 

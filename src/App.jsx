@@ -72,7 +72,7 @@ const GATE_ROUTES = ['/', '/login', '/pin', '/setup']
 const NO_NAV =
   /^\/(library|genre|genres|favorites|livetv|recordings|games|music|books|photos|album|artist|player|trailer|read|nowplaying|seerr\/browse)(\/|$)/
 // Kids Mode refuses these however they're reached, from a home row or a search result too.
-const KIDS_BLOCKED = /^\/(livetv|recordings|seerr|calendar)/
+const KIDS_BLOCKED = /^\/(livetv|recordings|seerr|calendar|cf\/category|cf\/network)/
 // While Time's up shows, Back and the arrows reach nothing behind it.
 const SWALLOW = { 8: 1, 27: 1, 461: 1, 10009: 1, 37: 1, 38: 1, 39: 1, 40: 1 }
 // The screensaver stays built through its 1s fade out.

@@ -41,6 +41,12 @@ const GameSystem = lazy(() => import('./pages/Games/GameSystem.jsx'))
 const GameDetails = lazy(() => import('./pages/Games/GameDetails.jsx'))
 const GamePlayer = lazy(() => import('./pages/Games/GamePlayer.jsx'))
 export const WatchParty = lazy(() => import('./pages/WatchParty/WatchParty.jsx'))
+// Cabralflix: the fork's pages, all under /cf, with the nav showing (see fork/cabralflix.js).
+const CfCategory = lazy(() => import('./pages/Cabralflix/CategoryPage.jsx'))
+const CfNetwork = lazy(() => import('./pages/Cabralflix/NetworkPage.jsx'))
+const CfGenres = lazy(() => import('./pages/Cabralflix/GenresPage.jsx'))
+const CfGenre = lazy(() => import('./pages/Cabralflix/GenrePage.jsx'))
+const CfDownloads = lazy(() => import('./pages/Cabralflix/DownloadsPage.jsx'))
 
 defineRoutes([
   { path: '/', component: Startup, inHistory: false },
@@ -85,4 +91,9 @@ defineRoutes([
   { path: '/games/:id', component: Games, keepAlive: true },
   // Watch Parties open as a dialog over the page (App's beforeEach), the route only names it.
   { path: '/party', component: WatchParty },
+  { path: '/cf/category/:mediatype', component: CfCategory, keepAlive: true },
+  { path: '/cf/network/:id', component: CfNetwork, keepAlive: true },
+  { path: '/cf/genres', component: CfGenres, keepAlive: true },
+  { path: '/cf/genre/:key', component: CfGenre, keepAlive: true },
+  { path: '/cf/downloads', component: CfDownloads, keepAlive: true },
 ])
