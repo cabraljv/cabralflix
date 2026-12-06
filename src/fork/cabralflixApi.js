@@ -1,0 +1,143 @@
+// Cabralflix: the homelab's own APIs, served by Traefik on the Jellyfin server's address (spec §0.1):
+// - /Moonfin/Web/cabralflix-api/      status_api.py: where a request stands, and why it's stuck
+// - /Moonfin/Web/cabralflix-storage/  limpeza.py: the server's disk, and deleting titles
+// - /Moonfin/Web/cabralflix/recs.json the recommendations file, no auth
+// The first two check the Jellyfin token sent as X-Jellyfin-Token.
+import { getApiKey, getServerUrl } from '../services/jellyfinApi.js'
+import { fetchWithTimeout } from '../utils/fetchTimeout.js'
+
+export { isReady, isStuck, progressStep, remainingSeconds, formatEta, formatBytes } from './requestProgress.js'
+
+const STATUS_API = '/Moonfin/Web/cabralflix-api'
+const STORAGE_API = '/Moonfin/Web/cabralflix-storage'
+const RECS_FILE = '/Moonfin/Web/cabralflix/recs.json'
+
+const PROGRESS_TIMEOUT_MS = 15000
+const REQUEST_TIMEOUT_MS = 30000
+const STORAGE_TIMEOUT_MS = 3 * 60 * 1000
+const RECS_TIMEOUT_MS = 8000
+
+const base = () => String(getServerUrl() || '').replace(/\/+$/, '')
+
+const readJson = async (response) => {
+  try {
+    return JSON.parse(await response.text())
+  } catch (e) {
+    return null
+  }
+}
+
+// The answer's JSON, or an Error carrying the server's message (`message` from status_api, `error` from limpeza) and
+// the HTTP status.
+const call = async (path, { method = 'GET', body, timeout, auth = true } = {}) => {
+  if (!base()) throw new Error('Not signed in')
+  const headers = { Accept: 'application/json' }
+  if (auth) headers['X-Jellyfin-Token'] = getApiKey() || ''
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const response = await fetchWithTimeout(
+    base() + path,
+    { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined },
+    timeout,
+  )
+  const data = await readJson(response)
+  if (!response.ok) {
+    const err = new Error((data && (data.message || data.error)) || `HTTP ${response.status}`)
+    err.status = response.status
+    throw err
+  }
+  return data
+}
+
+const titleQuery = (type, tmdbId) => `?type=${type === 'tv' ? 'tv' : 'movie'}&tmdbId=${encodeURIComponent(tmdbId)}`
+
+// Where a request stands: { stage, detail, progress, etaSeconds, jellyfinId, episodesReady, episodesWanted, fetchedAt },
+// fetchedAt being Date.now() when it arrived. Null when the call failed or the API isn't there, so a poller keeps its
+// last answer.
+export const getProgress = async (type, tmdbId) => {
+  try {
+    const data = await call(`${STATUS_API}/progress${titleQuery(type, tmdbId)}`, { timeout: PROGRESS_TIMEOUT_MS })
+    if (!data || typeof data !== 'object') return null
+    return {
+      stage: typeof data.stage === 'string' ? data.stage : '',
+      detail: typeof data.detail === 'string' ? data.detail : '',
+      progress: typeof data.progress === 'number' ? data.progress : null,
+      etaSeconds: typeof data.etaSeconds === 'number' ? data.etaSeconds : null,
+      jellyfinId: typeof data.jellyfinId === 'string' && data.jellyfinId ? data.jellyfinId : null,
+      episodesReady: typeof data.episodesReady === 'number' ? data.episodesReady : 0,
+      episodesWanted: typeof data.episodesWanted === 'number' ? data.episodesWanted : null,
+      fetchedAt: Date.now(),
+    }
+  } catch (e) {
+    return null
+  }
+}
+
+// What Radarr/Sonarr did with the request: { ageSeconds, lines }. ageSeconds is null when the request never reached
+// them. Null when the call failed.
+export const getRequestLog = async (type, tmdbId) => {
+  try {
+    const data = await call(`${STATUS_API}/request${titleQuery(type, tmdbId)}`, { timeout: REQUEST_TIMEOUT_MS })
+    if (!data) return null
+    return {
+      ageSeconds: typeof data.ageSeconds === 'number' ? data.ageSeconds : null,
+      lines: Array.isArray(data.lines) ? data.lines.map(String) : [],
+    }
+  } catch (e) {
+    return null
+  }
+}
+
+// Starts a new search for the title in Radarr/Sonarr: { ok, message }. A failed call says so in message.
+export const retrySearch = async (type, tmdbId) => {
+  try {
+    const data = await call(`${STATUS_API}/request${titleQuery(type, tmdbId)}`, { method: 'POST', timeout: REQUEST_TIMEOUT_MS })
+    return { ok: !!(data && data.ok), message: (data && data.message) || 'Search started.' }
+  } catch (e) {
+    return { ok: false, message: `Could not start a search: ${e.message}` }
+  }
+}
+
+// What's on the server's disk: { disk: {total, used, free}, canDelete, items: [...] }, items as limpeza.py sends them
+// (spec §11.1), with seasons and watched always arrays. Throws on failure, for the page's error and Retry.
+export const getServerStorage = async () => {
+  const data = await call(`${STORAGE_API}/library`, { timeout: STORAGE_TIMEOUT_MS })
+  const d = (data && data.disk) || {}
+  return {
+    disk: { total: Number(d.total) || 0, used: Number(d.used) || 0, free: Number(d.free) || 0 },
+    canDelete: !!(data && data.canDelete === true),
+    items: (data && Array.isArray(data.items) ? data.items : []).map((it) => ({
+      ...it,
+      size: Number(it.size) || 0,
+      total: Number(it.total) || 0,
+      seasons: Array.isArray(it.seasons) ? it.seasons : [],
+      watched: Array.isArray(it.watched) ? it.watched : [],
+    })),
+  }
+}
+
+// Deletes a movie or series (kind 'movie' | 'series', id the Radarr/Sonarr id), or one season of a series, everywhere.
+// Resolves { title, freed, steps }; throws with the server's error (403 when not an administrator).
+export const deleteFromServer = async ({ kind, id, season }) => {
+  const body = { kind, id }
+  if (season != null) body.season = season
+  const data = await call(`${STORAGE_API}/delete`, { method: 'POST', body, timeout: STORAGE_TIMEOUT_MS })
+  return {
+    title: (data && data.title) || '',
+    freed: (data && Number(data.freed)) || 0,
+    steps: data && Array.isArray(data.steps) ? data.steps : [],
+  }
+}
+
+// The recommendations file: { movie: [...], tv: [...], history: { all, movie, tv } } of Seerr discover items. Null
+// when the file isn't there or can't be read, and the rows it feeds are left out.
+export const getRecs = async () => {
+  try {
+    const data = await call(RECS_FILE, { timeout: RECS_TIMEOUT_MS, auth: false })
+    if (!data || typeof data !== 'object') return null
+    const list = (v) => (Array.isArray(v) ? v : [])
+    const h = data.history || {}
+    return { movie: list(data.movie), tv: list(data.tv), history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
+  } catch (e) {
+    return null
+  }
+}
