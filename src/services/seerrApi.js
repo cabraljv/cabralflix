@@ -821,8 +821,11 @@ export const getGenreSliderTv = async () => {
 
 // One query builder for every discover browse, since the sort and filter
 // parameters are the same regardless of what the browse was opened on.
-export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, studio, network, keywords, language, status, voteAverageGte, voteCountGte, withRuntimeGte, withRuntimeLte, releaseDateGte, releaseDateLte} = {}) => {
+export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, studio, network, keywords, language, status, voteAverageGte, voteCountGte, withRuntimeGte, withRuntimeLte, releaseDateGte, releaseDateLte, watchProviders, watchRegion, primaryReleaseDateGte, primaryReleaseDateLte, firstAirDateGte, firstAirDateLte} = {}) => {
 	const endpoint = mediaType === 'movie' ? 'movies' : 'tv';
+	// Cabralflix: the bounds may also come under the media type's own names.
+	if (releaseDateGte == null) releaseDateGte = mediaType === 'movie' ? primaryReleaseDateGte : firstAirDateGte;
+	if (releaseDateLte == null) releaseDateLte = mediaType === 'movie' ? primaryReleaseDateLte : firstAirDateLte;
 	const params = {
 		page,
 		sortBy,
@@ -836,6 +839,8 @@ export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, stud
 		voteCountGte,
 		withRuntimeGte,
 		withRuntimeLte,
+		watchProviders,
+		watchRegion,
 		// The two media types name their release date bounds differently.
 		[mediaType === 'movie' ? 'primaryReleaseDateGte' : 'firstAirDateGte']: releaseDateGte,
 		[mediaType === 'movie' ? 'primaryReleaseDateLte' : 'firstAirDateLte']: releaseDateLte
@@ -877,6 +882,17 @@ export const getMovie = async (tmdbId) => {
 
 export const getTv = async (tmdbId) => {
 	return request(`/tv/${tmdbId}`);
+};
+
+// Cabralflix: one season's episodes from TMDB, { episodes: [{episodeNumber, name, overview, stillPath, runtime, airDate}] }.
+export const getTvSeason = async (tmdbId, seasonNumber) => {
+	return request(`/tv/${tmdbId}/season/${seasonNumber}`);
+};
+
+// Cabralflix: the streaming services TMDB knows in a region, [{id, name, ...}], for 'tv' or 'movie'.
+export const getWatchProviders = async (mediaType, region) => {
+	const list = await request(`/watchproviders/${mediaType === 'movie' ? 'movies' : 'tv'}?watchRegion=${encodeURIComponent(region || 'BR')}`);
+	return Array.isArray(list) ? list : [];
 };
 
 export const getPerson = async (tmdbId) => {
@@ -1102,6 +1118,8 @@ export default {
 	search,
 	getMovie,
 	getTv,
+	getTvSeason,
+	getWatchProviders,
 	getPerson,
 	getPersonCombinedCredits,
 	getRequests,
