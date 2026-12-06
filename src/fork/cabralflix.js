@@ -1,0 +1,84 @@
+// Cabralflix: the fork's switches and fixed data, mirroring lib/cabralflix.dart of the web fork. Upstream files only
+// read these, so a merge from Moonfin touches as little fork code as possible. No imports, so checks run in node.
+
+export const APP_TITLE = 'Cabralflix'
+
+// Shuffle leaves every nav.
+export const SHOW_SHUFFLE = false
+// No Sonarr/Radarr calendar.
+export const SHOW_CALENDAR = false
+// Home is Seerr's catalog, so there is no separate Seerr button.
+export const SEERR_HOME = true
+// No media bar (hero) on the library home.
+export const SHOW_MEDIA_BAR = false
+// A title in the library always gets the "available" banner, whatever the badge setting says.
+export const FORCE_AVAILABLE_BADGE = true
+// Posters on the Seerr home ("modern" cards) are this much taller.
+export const POSTER_SCALE = 1.9
+// Cards of the full grid (Movies/Series/"All") are this much wider.
+export const GRID_SCALE = 1.7
+// No Recently Added row on the Seerr home.
+export const HIDE_RECENTLY_ADDED = true
+// A network opens as a page of rows rather than a flat grid.
+export const NETWORK_ROWS = true
+// Region of the watch providers when Seerr names none.
+export const WATCH_REGION = 'BR'
+// More Like This is TMDB's recommendations through Seerr.
+export const TMDB_MORE_LIKE_THIS = true
+// A series is always requested one season at a time, never "all".
+export const REQUEST_BY_SEASON = true
+// The Netflix-style text nav replaces the icon nav.
+export const TEXT_NAVBAR = true
+
+// TMDB network ids of the networks the nav opens.
+export const NETWORKS = {
+  netflix: { id: 213, name: 'Netflix' },
+  prime: { id: 1024, name: 'Prime Video' },
+}
+
+// The nav section (store.navSection) each fork page marks, so the nav highlights its item.
+export const NAV_VIEW = {
+  home: 'home',
+  series: 'cf-series',
+  movies: 'cf-movies',
+  genres: 'cf-genres',
+  downloads: 'cf-downloads',
+  search: 'search',
+  settings: 'settings',
+}
+export const categoryNavView = (mediaType) => (mediaType === 'tv' ? NAV_VIEW.series : NAV_VIEW.movies)
+export const networkNavView = (id) => `cf-network-${id}`
+
+// Routes of the fork pages.
+export const categoryRoute = (mediaType) => `/cf/category/${mediaType === 'tv' ? 'tv' : 'movie'}`
+export const networkRoute = (id) => `/cf/network/${id}`
+export const genreRoute = (key) => `/cf/genre/${encodeURIComponent(key)}`
+export const GENRES_ROUTE = '/cf/genres'
+export const DOWNLOADS_ROUTE = '/cf/downloads'
+
+// The text nav, in order. `label` is the English text the nav passes through $L, `data` goes with the route,
+// and `seerr` items need Seerr available and Kids Mode off.
+export const NAV_ITEMS = [
+  { key: 'home', view: NAV_VIEW.home, label: 'Home', route: '/home' },
+  { key: 'series', view: NAV_VIEW.series, label: 'Series', route: categoryRoute('tv'), seerr: true },
+  { key: 'movies', view: NAV_VIEW.movies, label: 'Movies', route: categoryRoute('movie'), seerr: true },
+  {
+    key: 'netflix',
+    view: networkNavView(NETWORKS.netflix.id),
+    label: NETWORKS.netflix.name,
+    route: networkRoute(NETWORKS.netflix.id),
+    data: { name: NETWORKS.netflix.name },
+    seerr: true,
+  },
+  {
+    key: 'prime',
+    view: networkNavView(NETWORKS.prime.id),
+    label: NETWORKS.prime.name,
+    route: networkRoute(NETWORKS.prime.id),
+    data: { name: NETWORKS.prime.name },
+    seerr: true,
+  },
+  { key: 'genres', view: NAV_VIEW.genres, label: 'Genres', route: GENRES_ROUTE },
+  { key: 'downloads', view: NAV_VIEW.downloads, label: 'Downloads', route: DOWNLOADS_ROUTE },
+  { key: 'search', view: NAV_VIEW.search, label: 'Search', route: '/search' },
+]
