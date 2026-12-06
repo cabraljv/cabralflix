@@ -54,7 +54,8 @@ export const loadStrings = async (locale) => {
   for (const name of candidates(current)) {
     const data = (await fetchStored(name)) || (await fetchJson(`resources/${name}/strings.json`))
     if (data) {
-      table = data
+      // Cabralflix: the fork's own strings sit beside Weblate's file, so its merges never touch them.
+      table = Object.assign(data, await fetchJson(`resources/${name}/strings.fork.json`))
       break
     }
   }
