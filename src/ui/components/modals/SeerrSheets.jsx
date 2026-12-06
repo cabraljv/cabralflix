@@ -12,6 +12,8 @@ import { openNativeInput, usesNativeKeyboard } from '../account/nativeInput.js'
 import { coreAlert, manageDialog, matchDialog, moveFocus, pickerDialog, reportDialog, requestDialog } from '../seerr/SeerrDialogLayout.js'
 import { matchState, needsSeriesMatch, resolveAdvanced, requestSheet, requestedByLabel, reportSheet } from '../seerr/SeerrDialogModels.js'
 import { Glows, Icons, Imgs, Rects, Texts, oneLine } from './draw.jsx'
+import { REQUEST_BY_SEASON } from '../../../fork/cabralflix.js'
+import { nextSeasonFor, requestSeasons } from '../../../fork/details/requestFlow.js'
 
 // The Seerr popups on a details page: the request sheet with its Sonarr match step, 4K switch, seasons and advanced server picks, Cancel Request's
 // confirm, Get a different release, Manage Requests and Report Issue, with the option pickers over
@@ -76,9 +78,13 @@ export default function SeerrSheets(props) {
     const is4k = choose ? !hd : only4k
     const toggle = choose && hd && fourK
     const matching = isTv() && needsSeriesMatch(S.details)
+    // Cabralflix: a series goes one season at a time, with no All Seasons, starting on the next one to ask for.
+    const bySeason = REQUEST_BY_SEASON && isTv()
+    const next = bySeason && season == null ? nextSeasonFor(S.details, is4k) : null
+    const ticked = season != null ? [season] : next != null ? [next] : []
     const g = {
-      kind: 'request', focus: toggle ? 'quality' : isTv() ? 'all' : 'advanced',
-      is4k, startIs4k: is4k, toggle, allSeasons: season == null, seasons: season == null ? [] : [season],
+      kind: 'request', focus: toggle ? 'quality' : bySeason ? (ticked.length ? `season:${ticked[0]}` : 'submit') : isTv() ? 'all' : 'advanced',
+      is4k, startIs4k: is4k, toggle, allSeasons: !bySeason && season == null, seasons: ticked, noAll: bySeason,
       advanced: null, picks: { serverId: null, profileId: null, rootFolderId: null }, expanded: false, quota: null,
       matching, matches: null, lookupFailed: false, tvdbId: null, scroll: 0,
     }
@@ -164,8 +170,10 @@ export default function SeerrSheets(props) {
     const g = S.dialog
     const sheet = requestState()
     if (!sheet.canSubmit || S.busy) return
-    const seasons = isTv() && !g.allSeasons ? g.seasons.slice().sort((a, b) => a - b) : null
-    if (seasons && !seasons.length) return
+    const seasons = isTv() && REQUEST_BY_SEASON
+      ? requestSeasons(S.details, g.seasons, g.allSeasons, g.is4k)
+      : isTv() && !g.allSeasons ? g.seasons.slice().sort((a, b) => a - b) : null
+    if (seasons ? !seasons.length : isTv() && REQUEST_BY_SEASON) return
     const r = sheet.resolved
     const options = { is4k: g.is4k, serverId: r.serverId, profileId: r.profileId, rootFolder: r.rootFolder }
     if (g.tvdbId != null) options.tvdbId = g.tvdbId

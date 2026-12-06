@@ -89,6 +89,7 @@ export const requestSheet = ({ g, isTv, numbers, taken, available, resolved, quo
     isTv,
     continuing,
     allSeasons: g.allSeasons,
+    noAll: !!g.noAll,
     chips: numbers.map((n) => ({
       id: `season:${n}`,
       label: $L('S{number}').replace('{number}', n),

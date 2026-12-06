@@ -424,7 +424,7 @@ export const requestDialog = ({ t, s, focusId, scroll, clipBody }) => coreDialog
     if (s.continuing) y += continuingNote(d, { x, y, w, t }) + dp(12)
     if (s.toggle) y += toggleRow(d, { id: 'quality', row: row++, x, y, w, title: $L('4K'), value: s.is4k, focusId: f })
     if (s.isTv) y += divider(d, x, y, w)
-    if (s.isTv) y += toggleRow(d, { id: 'all', row: row++, x, y, w, title: $L('All Seasons'), value: s.allSeasons, checkbox: true, focusId: f })
+    if (s.isTv && !s.noAll) y += toggleRow(d, { id: 'all', row: row++, x, y, w, title: $L('All Seasons'), value: s.allSeasons, checkbox: true, focusId: f })
     if (s.isTv && !s.allSeasons && s.chips.length) {
       const laid = seasonChips(d, { x, y, w, chips: s.chips, focusId: f, firstRow: row })
       y += laid.h
