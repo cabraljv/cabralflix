@@ -196,3 +196,33 @@ export const episodeLine = (item) => {
   const code = item.ParentIndexNumber != null && item.IndexNumber != null ? `S${item.ParentIndexNumber}:E${item.IndexNumber}` : ''
   return [code, item.Name || ''].filter(Boolean).join('  ')
 }
+
+// The progress panel's box on a TV page: its width, paddings and the height its rows add up to, so the page can
+// lay out what follows it before it draws.
+export const PANEL = { w: 600, pad: 16, stepsH: 26, titleH: 30, subH: 26, barH: 6, hintH: 26 }
+export const panelHeight = (panel, { hint = true } = {}) => {
+  if (!panel) return 0
+  let h = PANEL.pad + PANEL.stepsH + 10 + PANEL.titleH
+  if (panel.subtitle) h += 2 + PANEL.subH
+  if (panel.bar) h += 12 + PANEL.barH
+  if (panel.warn && hint) h += 8 + PANEL.hintH
+  return h + PANEL.pad
+}
+
+// The action row while the title is on its way (spec §5.3). On a Seerr-only page with no Request left to offer, a
+// primary button that says where the request stands, and opens what is happening, leads the row. Where Request or
+// Play leads instead, a stuck or unreleased request gets a "What is happening" button right after them.
+const LEADS = ['resume', 'play', 'seerrRequest', 'seerrRequest4k']
+export const withProgressButton = (buttons, p, { seerrOnly, now = Date.now() } = {}) => {
+  if (!p || isReady(p)) return buttons
+  const requestLeads = buttons.some((b) => b.id === 'seerrRequest' || b.id === 'seerrRequest4k')
+  if (seerrOnly && !requestLeads) {
+    const pb = progressButton(p, now)
+    return [{ id: 'cfProgress', icon: pb.icon, label: pb.label, primary: true }].concat(buttons)
+  }
+  if (!isStuck(p) && p.stage !== 'unreleased') return buttons
+  let at = 0
+  while (at < buttons.length && LEADS.indexOf(buttons[at].id) >= 0) at++
+  const help = { id: 'cfProgress', icon: 'icons/d/menu_info.webp', label: $L('What is happening') }
+  return buttons.slice(0, at).concat([help], buttons.slice(at))
+}

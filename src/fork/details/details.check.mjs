@@ -7,11 +7,13 @@ import {
   forkDetailStyle,
   nextSeasonFor,
   oneClickRequest,
+  panelHeight,
   progressButton,
   progressPanel,
   requestSeasons,
   resumeBar,
   shouldTrackProgress,
+  withProgressButton,
 } from './requestFlow.js'
 import {
   episodeCount,
@@ -221,3 +223,16 @@ assert.deepEqual(moreLikeThis(mltLib, { isActive: false }).similar, mltLib)
 assert.deepEqual(moreLikeThis(null, null).similar, [])
 
 console.log('details checks passed')
+
+// The panel's height and the primary button on a TV page.
+assert.equal(panelHeight(null), 0)
+assert.equal(panelHeight(progressPanel(p('notFound'), at)), 16 + 26 + 10 + 30 + 8 + 26 + 16, 'stuck: no bar, a hint')
+assert.ok(panelHeight(progressPanel(p('downloading', { progress: 0.2, detail: 'x' }), at)) > panelHeight(progressPanel(p('notFound'), at)) - 26)
+const row = [{ id: 'seerrCancel' }, { id: 'trailer' }]
+assert.deepEqual(withProgressButton(row, p('downloading', { progress: 0.5 }), { seerrOnly: true, now: at }).map((b) => b.id), ['cfProgress', 'seerrCancel', 'trailer'])
+assert.equal(withProgressButton(row, p('downloading'), { seerrOnly: false, now: at }), row, 'a library page keeps Play')
+assert.equal(withProgressButton([{ id: 'seerrRequest' }], p('searching'), { seerrOnly: true, now: at }).length, 1, 'Request still leads')
+const ids = (b) => b.map((x) => x.id)
+assert.deepEqual(ids(withProgressButton([{ id: 'seerrRequest' }, { id: 'trailer' }], p('notFound'), { seerrOnly: true, now: at })), ['seerrRequest', 'cfProgress', 'trailer'], 'stuck behind Request: help follows it')
+assert.deepEqual(ids(withProgressButton([{ id: 'resume' }, { id: 'play' }, { id: 'watched' }], p('unreleased'), { seerrOnly: false, now: at })), ['resume', 'play', 'cfProgress', 'watched'])
+assert.equal(withProgressButton(row, { stage: 'ready', jellyfinId: 'a' }, { seerrOnly: true, now: at }), row)

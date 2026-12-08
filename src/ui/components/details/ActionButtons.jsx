@@ -25,6 +25,9 @@ const RING = hex('#ffffff59')
 // The closed pill keeps an icon, since a src that goes away and comes back draws the icon white.
 const NO_PILL = { x: 0, w: CIRCLE, label: '', detail: '', icon: 'icons/d/play.webp', iconX: 0, textX: 0, labelY: 0, detailY: 0, textW: LABEL_MAX }
 
+// An icon is a name under icons/d/, or (Cabralflix's progress button) a whole path.
+const iconSrc = (icon) => (icon.indexOf('/') >= 0 ? icon : `icons/d/${icon}.webp`)
+
 const focusedWidth = (b) => {
   const textW = Math.max(textWidth(b.label, 19, 'bold'), b.detail ? textWidth(b.detail, 17, 'bold') : 0)
   if (b.primary) return Math.max(290, 4 + 15 + 35 + 3 + textW + 20 + 4)
@@ -69,7 +72,7 @@ export default function ActionButtons(props) {
     const blockH = 20.9 + (b.detail ? 18.7 : 0)
     // The renderer sets Roboto higher in its line box, so the label moves down 1.5px.
     const labelY = (H - blockH) / 2 + 1.5
-    const icon = `icons/d/${b.icon}.webp`
+    const icon = iconSrc(b.icon)
     if (b.primary) {
       // Centered between the 15px and 20px paddings with the icon right against the label.
       const inner = p.w - 8 - 35
@@ -201,7 +204,7 @@ export default function ActionButtons(props) {
             {(b, i) => (
               <view x={placed()[i] ? placed()[i].x : 0} width={CIRCLE} height={H} alpha={placed()[i] && placed()[i].open ? 0 : 1}>
                 <view width={CIRCLE} height={H} borderRadius={r()} color={b().active ? '#ff47572e' : '#ffffff0f'} border={{ width: 1, color: RING }} />
-                <view x={18.5} y={20} width={35} height={35} src={`icons/d/${b().icon}.webp`} color={b().active ? '#ff4757ff' : '#ffffffff'} />
+                <view x={18.5} y={20} width={35} height={35} src={iconSrc(b().icon)} color={b().active ? '#ff4757ff' : '#ffffffff'} />
               </view>
             )}
           </Index>

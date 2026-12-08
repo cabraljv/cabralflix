@@ -79,7 +79,9 @@ import { drawsMinimalist } from './minimalist/minimalistRules.js'
 import { drawsStage } from './stage/stageRules.js'
 import { STYLES, MODALS } from './parts.js'
 import { alphaHex } from '../../ui/themeColor.js'
-import { NETFLIX_STYLE, forkDetailStyle } from '../../fork/details/requestFlow.js'
+import { NETFLIX_STYLE, forkDetailStyle, isReady, panelHeight, progressPanel, withProgressButton } from '../../fork/details/requestFlow.js'
+import RequestProgressPanel from '../../fork/RequestProgressPanel.jsx'
+import { openRequestHelp } from '../../fork/requestHelp.js'
 import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/details/requestActions.js'
 import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
 import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
@@ -132,6 +134,10 @@ export default function Details(props) {
   const [overviewExpanded, setOverviewExpanded] = createSignal(false)
   const [act, setAct] = createSignal({ buttons: [], x: 0, y: 0, w: 1595, held: true, glass: null })
   const [dl, setDl] = createSignal({ y: 0, bars: { rects: [], icons: [], texts: [], h: 0 } })
+  // Cabralflix: the request's progress panel under the buttons ({ x, y, panel, hint } or null) and a second count
+  // that counts its ETA down and moves its bar.
+  const [cfp, setCfp] = createSignal(null)
+  const [cfTick, setCfTick] = createSignal(0)
   const [un, setUn] = createSignal({ show: false, x: 0, y: 0, card: null })
   const [tb, setTb] = createSignal(NO_TB)
   const [tc, setTc] = createSignal(NO_TC)
@@ -662,7 +668,12 @@ export default function Details(props) {
 
     const row = actionRow(actionInput)
     m.behind = row.behind
-    setAct({ buttons: row.buttons, x: left, y: laid.actionsY, w: laid.mainW, held: !m.settled, glass: glassFor(it, back, shade, scrimUrl) })
+    // Cabralflix: while the title is on its way its progress leads a Seerr-only row and takes the bars' place.
+    const prog = untrack(cf.progress)
+    const cfPanel = prog && !isReady(prog) ? progressPanel(prog) : null
+    m.cfOnly = !!actionInput.seerrOnly
+    const buttons = withProgressButton(row.buttons, prog, { seerrOnly: m.cfOnly })
+    setAct({ buttons, x: left, y: laid.actionsY, w: laid.mainW, held: !m.settled, glass: glassFor(it, back, shade, scrimUrl) })
 
     m.nextUp = nextUp[0] || null
     setUn(laid.upNext ? { show: true, x: laid.upNext.x, y: laid.upNext.y, card: upNextCard } : { show: false, x: 0, y: 0, card: null })
@@ -685,9 +696,12 @@ export default function Details(props) {
     const valid = m.activeTab && tabs.some((x) => x.id === m.activeTab) ? m.activeTab : null
     const active = valid || (expanded || forceFirst ? (tabs[0] && tabs[0].id) || '' : '')
     // Seerr's download bars sit 16px under the hero and push the tabs down.
-    const bars = downloadsLayout(m.seerr && m.seerr.downloads)
+    const bars = cfPanel ? downloadsLayout(null) : downloadsLayout(m.seerr && m.seerr.downloads)
     setDl({ y: laid.heroBottom + 16, bars })
-    const tabsY = laid.heroBottom + (bars.h ? 16 + bars.h : 0) + 23
+    const helpBtn = buttons.find((b) => b.id === 'cfProgress')
+    setCfp(cfPanel ? { x: left, y: laid.heroBottom + 16, panel: cfPanel, hint: helpBtn ? helpBtn.label : '' } : null)
+    const barsH = cfPanel ? panelHeight(cfPanel, { hint: !!helpBtn }) : bars.h
+    const tabsY = laid.heroBottom + (barsH ? 16 + barsH : 0) + 23
     setTb({ tabs, x: left, y: tabsY, active, maxW: contentW })
     const contentTop = tabsY + 63 + 12
     const open = active ? tabContent(active, tabData) : { kind: 'none', cells: [], headings: [], height: 0 }
@@ -896,6 +910,9 @@ export default function Details(props) {
         () => toast($L('Marked as complete')),
         () => toast($L('Unable to mark as complete')),
       )
+    } else if (id === 'cfProgress') {
+      const o = m.seerr || {}
+      openRequestHelp({ type: o.mediaType, tmdbId: o.mediaId, title: it.Name })
     } else if (id.indexOf('seerr') === 0) {
       // Cabralflix: a request with nothing to pick goes at once, without the sheet.
       if (!sendOneClick(id, m.seerr, onSeerrRefresh)) modal('openSeerr', id, m.seerr, it)
@@ -1332,6 +1349,32 @@ export default function Details(props) {
   // A setting changed here or synced from the server, or a theme's face landed, which measures
   // differently: lay the page out again.
   createEffect(on(() => store.settingsVersion, () => m.item && paint(), { defer: true }))
+  // Cabralflix: each answer of the status API lays Modern out again, and while the panel shows a second's tick
+  // counts its ETA down, touching only the panel and the button's label unless the panel's height moves.
+  createEffect(on(cf.progress, () => m.item && untrack(style) === 'v2' && paint(), { defer: true }))
+  const cfSecond = () => {
+    setCfTick((n) => n + 1)
+    const prog = cf.progress()
+    const cur = untrack(cfp)
+    if (!prog || !cur || isReady(prog) || prog.etaSeconds == null) return
+    const panel = progressPanel(prog)
+    if (panelHeight(panel, { hint: !!cur.hint }) !== panelHeight(cur.panel, { hint: !!cur.hint })) return paint()
+    if (panel.title !== cur.panel.title) setCfp({ ...cur, panel })
+    const a = untrack(act)
+    const i = a.buttons.findIndex((x) => x.id === 'cfProgress' && x.primary)
+    const b = i >= 0 ? withProgressButton([], prog, { seerrOnly: m.cfOnly })[0] : null
+    if (b && a.buttons[i].label !== b.label) setAct({ ...a, buttons: a.buttons.map((x, j) => (j === i ? b : x)) })
+  }
+  createEffect(
+    on(
+      () => !!cfp(),
+      (shown) => {
+        if (!shown) return
+        const timer = setInterval(cfSecond, 1000)
+        onCleanup(() => clearInterval(timer))
+      },
+    ),
+  )
   // The nav comes back each time this page is on top again, hidden only over a playlist.
   if (page) {
     createEffect(
@@ -1549,6 +1592,14 @@ export default function Details(props) {
           onActionsEdge={onActionsEdge}
         />
         <SeerrStatusDownloads x={act().x} y={dl().y} bars={dl().bars} />
+        <RequestProgressPanel
+          x={cfp() ? cfp().x : 0}
+          y={cfp() ? cfp().y : 0}
+          panel={cfp() && cfp().panel}
+          hint={cfp() && cfp().hint}
+          tick={cfTick()}
+          accent={tokens().focus}
+        />
         <UpNextCard
           ref={(n) => (refs.upnext = n)}
           x={un().x}
