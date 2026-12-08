@@ -32,6 +32,7 @@ import {
   recsLists,
   totalPagesOf,
   wellRated,
+  withFreshStatus,
 } from './rowsModel.js'
 
 const ROW_LIMIT = 20
@@ -115,8 +116,7 @@ const listRow = async (spec) => {
 // A recs.json title with the library's state read again, since the file is written once a day.
 const freshStatus = async (raw) => {
   const type = mediaTypeOf(raw)
-  const d = await quiet(type === 'movie' ? seerrApi.getMovie(raw.id) : seerrApi.getTv(raw.id), null)
-  return d && d.mediaInfo !== undefined ? { ...raw, mediaType: type, mediaInfo: d.mediaInfo || null } : { ...raw, mediaType: type }
+  return withFreshStatus(raw, await quiet(type === 'movie' ? seerrApi.getMovie(raw.id) : seerrApi.getTv(raw.id), null))
 }
 
 const recsRow = async (spec, ctx) => {

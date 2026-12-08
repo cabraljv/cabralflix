@@ -39,6 +39,14 @@ const statusOf = (raw) => raw && raw.mediaInfo && raw.mediaInfo.status
 export const isAvailable = (raw) => statusOf(raw) === 4 || statusOf(raw) === 5
 export const isBlocklisted = (raw) => statusOf(raw) === 6
 
+// A recs.json title with Seerr's current state over the file's (written once a day). `details` is Seerr's answer for
+// the title, or null when the call failed, which keeps the file's state. Seerr leaves mediaInfo out for a title it holds
+// nothing on, such as one whose request was deleted, so a missing mediaInfo clears the file's.
+export const withFreshStatus = (raw, details) => {
+  const type = mediaTypeOf(raw)
+  return details ? { ...raw, mediaType: type, mediaInfo: details.mediaInfo || null } : { ...raw, mediaType: type }
+}
+
 // Adult titles stay off, going by TMDB's flag or these words (as pages/Seerr/seerrModels.js does).
 const NSFW_PATTERNS = [
   /\bsex\b/i,
