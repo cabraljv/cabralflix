@@ -34,6 +34,11 @@ export const TEXT_NAVBAR = true
 // The first-run setup wizard. Off on the TV: what it asks (nav position, media bar, home rows, details style) is
 // what the switches above already decide, so its answers would change nothing. Settings can still run it.
 export const SETUP_WIZARD = false
+// Settings as the web fork has it (fc900e2, c1d04e2): no live preview, the list takes the width, and no Appearance
+// category, Kids Mode or Parental Controls.
+export const SETTINGS_PREVIEW = false
+export const SETTINGS_HIDDEN_CATEGORIES = ['appearance']
+export const SETTINGS_HIDDEN_ROWS = ['family', 'kidsMode', 'parentalControls']
 
 // TMDB network ids of the networks the nav opens.
 export const NETWORKS = {

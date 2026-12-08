@@ -1,4 +1,5 @@
 import $L from '../../services/i18n.js';
+import {trimSchema} from '../../fork/settingsTrim.js';
 import {isSignInPinEnabled} from '../../utils/signInPin.js';
 import {isTrickplayOn} from '../../utils/trickplayLayout.js';
 import {mediaPreviewMode, mediaPreviewSettings} from '../../utils/mediaPreviewMode.js';
@@ -261,7 +262,7 @@ const pickedLabels = (picked, options, emptyLabel) => {
 	return labels.length > 0 ? labels.join(', ') : emptyLabel;
 };
 
-export const SETTINGS_SCHEMA = [
+const UPSTREAM_SETTINGS_SCHEMA = [
 	{
 		id: 'account',
 		when: (ctx) => !ctx.settings.kidsModeEnabled,
@@ -1459,6 +1460,9 @@ export const SETTINGS_SCHEMA = [
 		]
 	}
 ];
+
+// Cabralflix: what the fork leaves out of Settings (fork/settingsTrim.js).
+export const SETTINGS_SCHEMA = trimSchema(UPSTREAM_SETTINGS_SCHEMA);
 
 export const SCHEMA_BY_KEY = SETTINGS_SCHEMA.reduce((acc, category) => {
 	category.subcategories.forEach((sub) => {

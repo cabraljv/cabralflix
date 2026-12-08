@@ -20,6 +20,7 @@ import ClearDataDialog from '../../ui/components/settings/ClearDataDialog.jsx'
 import LivePreview from '../../ui/components/settings/LivePreview.jsx'
 import { dp, textWidth } from '../../ui/components/settings/look.js'
 import { palette } from '../../ui/components/settings/palette.js'
+import { SETTINGS_PREVIEW } from '../../fork/cabralflix.js'
 import { layoutRows, setColumnWidth, COLUMN_W } from '../../ui/components/settings/layoutRows.js'
 import { searchBlock } from '../../ui/components/settings/blocks.js'
 import { nextStop } from '../../ui/components/settings/focusStops.js'
@@ -72,7 +73,8 @@ export default function Settings(props) {
   // Opened on one screen (the nav's Friends), Settings is a side drawer over the page, with the
   // categories under that screen so Back walks out the usual way.
   const drawer = Boolean(props.initial && SCREENS[props.initial])
-  setColumnWidth(drawer ? DRAWER_W : dp(440))
+  // Cabralflix: with no live preview the list takes the page's width.
+  setColumnWidth(drawer ? DRAWER_W : SETTINGS_PREVIEW ? dp(440) : 1920 - 2 * COL_X)
   onCleanup(() => setColumnWidth(dp(440)))
   const colX = () => (drawer ? 1920 - DRAWER_W : COL_X)
   const colY = () => (drawer ? 0 : COL_Y)
@@ -603,7 +605,7 @@ export default function Settings(props) {
   }
 
   const toChips = () => {
-    if (!previewRef) return
+    if (!previewRef || !SETTINGS_PREVIEW) return
     setZone('chips')
     setTrying(null)
     previewRef.setFocus()
@@ -1131,7 +1133,7 @@ export default function Settings(props) {
       </view>
 
       {column(COL_X, COL_Y, 33.39)}
-      <view>
+      <view alpha={SETTINGS_PREVIEW ? 1 : 0}>
         <LivePreview
           ref={(n) => (previewRef = n)}
           x={PREVIEW_X}
