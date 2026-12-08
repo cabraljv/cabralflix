@@ -3,11 +3,13 @@ import { highMs } from '../../tier.js'
 import { hex } from '../../color.js'
 import LoopMarquee from '../home/LoopMarquee.jsx'
 import { tx } from '../../fx.js'
+import LiveRequestBand from '../../../fork/LiveRequestBand.jsx'
 
 // One tile of the requests grid: a whole 2:3 poster with its type badge, the status band at its
 // foot and the round action buttons over it, then a caption of one height. Purely visual.
 // `focusAt` is the index of the focused tile and `subAt` the action button that has focus there
-// (1 for the first), which takes the ring from the tile.
+// (1 for the first), which takes the ring from the tile. Cabralflix: an approved request also gets the live strip
+// (fork/LiveRequestBand.jsx), which asks while `active()` holds.
 // tile: a RequestsModels.requestTile model. The numbers are RequestsModels.GRID's: a 262 wide
 // tile, its 246 by 369 poster 8 in, and the caption from 389.
 const COVER = { resizeMode: { type: 'cover' } }
@@ -41,6 +43,7 @@ export default function RequestsTile(props) {
         </text>
       </view>
       <view x={8} y={370} width={246} height={7} borderRadius={[0, 0, 8, 8]} color={t().stripe} />
+      <LiveRequestBand request={t().request} x={8} y={8} w={246} h={369} radius={8} active={props.active} />
       <view x={4} y={4} width={254} height={377} borderRadius={12} color="#00000000" border={RING} alpha={on() ? 1 : 0} />
       <view>
         <Index each={t().actions}>

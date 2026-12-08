@@ -3,7 +3,8 @@ import { For, Show, batch, createEffect, createMemo, createSignal, on, onCleanup
 import Spinner from '../ui/components/Spinner.jsx'
 import SeerrMediaRow, { CORE_GAP } from '../ui/components/seerr/SeerrMediaRow.jsx'
 import DiscoverRow from '../pages/Seerr/DiscoverRow.jsx'
-import { SCRIM, discoverSizes, tileCards } from '../pages/Seerr/Discover.jsx'
+import SeerrPill from '../ui/components/seerr/SeerrPill.jsx'
+import { SCRIM, cachedRequestsBadge, discoverSizes, placePills, readRequestsBadge, tileCards } from '../pages/Seerr/Discover.jsx'
 import { openSeerrItem, openSeerrShortcut } from '../pages/Seerr/seerrModels.js'
 import { posterMarks } from '../ui/components/seerr/look.js'
 import { modernCard } from '../ui/components/home/cards.js'
@@ -34,12 +35,17 @@ import { createContext, loadMore, loadSpec, mapLimit } from './rowsSource.js'
 //   plan      () => specs of fork/rowsModel.js, or a Promise of them (a network page reads its provider first)
 //   navView   the nav section the page marks
 //   title     a heading over the rows (network and genre pages)
-// The rows load in the plan's order, a few at a time, and show as they arrive. Up from the first row goes to the nav,
-// Back on a scrolled page goes to the first row first.
+// The rows load in the plan's order, a few at a time, and show as they arrive. Up from the first row goes to the
+// Search and Requests pills at the top right (as on Seerr Discover and the web fork's pages), then to the nav. Back
+// on a scrolled page goes to the first row first. The requests and Continue Watching rows are read again every 20 s
+// while the page shows, and as it comes back, so a request's band keeps up.
 const LOAD_CONCURRENCY = 3
 const ROWS_TOP = 212
 const TITLE_ROOM = 84
 const INSET = 134
+const PILLS_TOP = 139
+const LIVE_ROWS = ['requests', 'resume']
+const LIVE_MS = 20000
 
 const withHidden = (card, name, value) => Object.defineProperty(card, name, { value, enumerable: false, writable: true })
 
@@ -111,12 +117,16 @@ export default function RowsPage(props) {
   const [grows, setGrows] = createSignal({})
   const [backdrop, setBackdrop] = createSignal('')
   const [more, setMore] = createSignal({})
-  const my = { curs: {}, backdropTimer: null, alive: true, started: false, focused: false }
+  const [zone, setZone] = createSignal('rows')
+  const [pillCur, setPillCur] = createSignal(0)
+  const [badge, setBadge] = createSignal(cachedRequestsBadge())
+  const my = { curs: {}, backdropTimer: null, liveTimer: null, alive: true, started: false, focused: false, plan: null, got: null }
   const rowNodes = {}
   let root
   onCleanup(() => {
     my.alive = false
     clearTimeout(my.backdropTimer)
+    clearInterval(my.liveTimer)
   })
 
   const s = () => settings.all()
@@ -209,7 +219,17 @@ export default function RowsPage(props) {
   })
   const list = keyed(shownRows, (r) => `${r.kind}|${r.key}`)
 
+  const pills = createMemo(() => placePills(badge()))
+  const showPills = () => seerrState().available && rows().length > 0
+  const openPill = (id) => {
+    if (id === 'search') router.to('/search', { preferRequests: true })
+    else router.to('/seerr/requests', { tab: 'requests' })
+  }
+  const loadBadge = () =>
+    readRequestsBadge(seerrApi.getUser().catch(() => null)).then((n) => my.alive && setBadge(n))
+
   const zoneNode = () => {
+    if (zone() === 'pills') return null
     const row = rows()[rowIndex()]
     return (row && rowNodes[row.key]) || null
   }
@@ -228,10 +248,13 @@ export default function RowsPage(props) {
       setPending(false)
       return
     }
+    loadBadge()
     const plan = (await props.plan()) || []
     if (!my.alive) return
     const ctx = createContext()
     const got = new Array(plan.length).fill(null)
+    my.plan = plan
+    my.got = got
     await mapLimit(plan, LOAD_CONCURRENCY, async (spec, i) => {
       const loaded = await loadSpec(spec, ctx)
       if (!my.alive) return
@@ -246,7 +269,31 @@ export default function RowsPage(props) {
         setTimeout(() => my.alive && focusZone(), 0)
       }
     })
-    if (my.alive) setPending(false)
+    if (!my.alive) return
+    setPending(false)
+    if (!props.page || props.page.active()) startLive()
+  }
+  const startLive = () => {
+    clearInterval(my.liveTimer)
+    my.liveTimer = setInterval(() => !document.hidden && refreshLive(), LIVE_MS)
+  }
+
+  // The rows that move on their own (requests, Continue Watching) read again. A read that comes back empty keeps
+  // what's there, so a failed call doesn't wipe a row.
+  const refreshLive = async () => {
+    if (!my.plan || !my.got || my.refreshing) return
+    my.refreshing = true
+    const ctx = createContext()
+    await Promise.all(
+      my.plan.map(async (spec, i) => {
+        if (LIVE_ROWS.indexOf(spec.kind) < 0) return
+        const fresh = await loadSpec(spec, ctx)
+        if (!my.alive || !fresh || !fresh.length || !fresh.some((r) => r && r.items && r.items.length)) return
+        my.got[i] = fresh
+      }),
+    )
+    my.refreshing = false
+    if (my.alive) setSlots(my.got.slice())
   }
 
   const onRowMore = async (i) => {
@@ -282,6 +329,7 @@ export default function RowsPage(props) {
     }),
   )
   const onRowFocus = (i, card) => {
+    if (zone() !== 'rows') setZone('rows')
     setRowIndex(i)
     const row = rows()[i]
     if (row) my.focusKey = row.key
@@ -325,6 +373,13 @@ export default function RowsPage(props) {
       () => !props.page || props.page.active(),
       (a) => {
         if (a && props.navView) store.navSection = props.navView
+        clearInterval(my.liveTimer)
+        my.liveTimer = null
+        if (!a || !my.got) return
+        // Back from a title's page: its request may have moved.
+        refreshLive()
+        loadBadge()
+        startLive()
       },
     ),
   )
@@ -352,23 +407,57 @@ export default function RowsPage(props) {
         return true
       }}
       onUp={() => {
+        if (zone() === 'pills') return focusNav()
         if (rowIndex() > 0) {
           setRowIndex(rowIndex() - 1)
+          focusZone()
+          return true
+        }
+        // The pills sit between the rows and the nav, and Up lands on Requests.
+        if (showPills()) {
+          batch(() => {
+            setZone('pills')
+            setPillCur(pills().length - 1)
+          })
           focusZone()
           return true
         }
         return focusNav()
       }}
       onDown={() => {
-        if (rowIndex() < rows().length - 1) {
+        if (zone() === 'pills') {
+          batch(() => {
+            setZone('rows')
+            setRowIndex(0)
+          })
+          focusZone()
+        } else if (rowIndex() < rows().length - 1) {
           setRowIndex(rowIndex() + 1)
           focusZone()
         }
         return true
       }}
-      onLeft={() => true}
-      onRight={() => true}
+      onLeft={() => {
+        if (zone() === 'pills' && pillCur() > 0) setPillCur(pillCur() - 1)
+        return true
+      }}
+      onRight={() => {
+        if (zone() === 'pills' && pillCur() < pills().length - 1) setPillCur(pillCur() + 1)
+        return true
+      }}
+      onEnter={() => {
+        if (zone() === 'pills' && showPills()) openPill(pills()[pillCur()].id)
+        return true
+      }}
       onBack={() => {
+        if (zone() === 'pills') {
+          batch(() => {
+            setZone('rows')
+            setRowIndex(0)
+          })
+          focusZone()
+          return true
+        }
         if (rowIndex() > 0) {
           batch(() => setRowIndex(0))
           focusZone()
@@ -427,6 +516,23 @@ export default function RowsPage(props) {
             }}
           </For>
         </view>
+      </view>
+      <view>
+        <Show when={showPills()}>
+          <For each={pills()}>
+            {(p) => (
+              <SeerrPill
+                x={p.x}
+                y={PILLS_TOP}
+                label={p.label}
+                icon={p.icon}
+                badge={p.badge}
+                focused={zone() === 'pills' && pillCur() === p.i}
+                ring={t().focus}
+              />
+            )}
+          </For>
+        </Show>
       </view>
       <view>
         <Show when={pending() && !rows().length}>

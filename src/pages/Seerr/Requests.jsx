@@ -622,9 +622,12 @@ export default function Requests(props) {
         return true
       }}
     >
-      <text x={headerX()} y={shifts.header} fontFamily={headerFont} fontSize={45} lineHeight={58.5} color="#e6e6e6ff">
-        {headerTitle}
-      </text>
+      {/* Cabralflix: under the top nav the heading sat on the nav's items, and the Requests tab already says it. */}
+      <Show when={navOnLeft()}>
+        <text x={headerX()} y={shifts.header} fontFamily={headerFont} fontSize={45} lineHeight={58.5} color="#e6e6e6ff">
+          {headerTitle}
+        </text>
+      </Show>
 
       <view>
         <For each={tabPills()}>
@@ -670,7 +673,7 @@ export default function Requests(props) {
             <For each={tileList.keys()}>
               {(k) => {
                 const e = tileList.item(k)
-                return <RequestsTile x={e().x} y={e().y} tile={e().model} focusAt={focusAt()} subAt={sub()} />
+                return <RequestsTile x={e().x} y={e().y} tile={e().model} focusAt={focusAt()} subAt={sub()} active={props.page.active} />
               }}
             </For>
           </view>
