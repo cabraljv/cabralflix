@@ -4,6 +4,7 @@ import IncompleteBadge from './IncompleteBadge.jsx'
 import AnimeCardPill from './AnimeCardPill.jsx'
 import LabelSet from './LabelSet.jsx'
 import SeerrBanner from './SeerrBanner.jsx'
+import PosterBand from '../../../fork/PosterBand.jsx'
 import { labelSets, watchMarks } from './cardMarks.js'
 import { cssShift, uiFont } from '../../text.js'
 import { shadowColor } from '../../theme.js'
@@ -306,6 +307,9 @@ export default function ClassicCard(props) {
       />
       <Show when={c().banner}>
         <SeerrBanner w={c().w} h={c().h} card={c()} inset={props.focused ? 4 : L().border.w} radius={radius()} ms={0} />
+      </Show>
+      <Show when={c().band}>
+        <PosterBand band={c().band} item={c().raw} w={c().w} h={c().h} inset={props.focused ? 4 : L().border.w} radius={radius()} />
       </Show>
       {/* Marks arrive after the card has drawn, so each keeps its place in a container of its own. */}
       <view>

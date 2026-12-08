@@ -3,6 +3,7 @@ import IncompleteBadge from './IncompleteBadge.jsx'
 import AnimeCardPill from './AnimeCardPill.jsx'
 import LabelSet from './LabelSet.jsx'
 import SeerrBanner from './SeerrBanner.jsx'
+import PosterBand from '../../../fork/PosterBand.jsx'
 import { BADGE_SHADOW, DOT_SHADOW, MISSING_SHADOW, SEERR_COLORS, SEERR_ICONS, serverBadgeW, useMarks } from './ClassicCard.jsx'
 import { labelSets } from './cardMarks.js'
 import { cssShift, uiFont } from '../../text.js'
@@ -275,6 +276,9 @@ export default function ModernCard(props) {
       </Show>
       <Show when={c().banner}>
         <SeerrBanner w={props.w} h={c().h} card={c()} inset={props.focused ? 4 : L().border.w} radius={L().classicRadius} modern ms={L().openMs} />
+      </Show>
+      <Show when={c().band}>
+        <PosterBand band={c().band} item={c().raw} w={props.w} h={c().h} inset={props.focused ? 4 : L().border.w} radius={L().modernRadius} />
       </Show>
       <view>
         <Show when={seen().incomplete}>

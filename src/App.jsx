@@ -18,6 +18,7 @@ import SeasonalTheme from './ui/components/shell/SeasonalTheme.jsx'
 import Screensaver from './ui/components/shell/Screensaver.jsx'
 import MergedCopyPicker from './ui/components/modals/MergedCopyPicker.jsx'
 import ItemMenuHost from './ui/components/modals/ItemMenuHost.jsx'
+import RequestHelpHost from './fork/RequestHelpHost.jsx'
 import PartyLayer from './ui/components/party/PartyLayer.jsx'
 import { badgeNotes, chatNote, muteChat } from './ui/components/shell/notifications.js'
 import { PageStack, isInside } from './app/PageStack.jsx'
@@ -603,6 +604,7 @@ const Shell = (props) => {
         </Show>
       </view>
       <ItemMenuHost />
+      <RequestHelpHost />
       <MergedCopyPicker ref={(n) => (pickerRef = n)} />
       <Toast />
       <view>
