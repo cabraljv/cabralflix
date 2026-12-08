@@ -31,6 +31,9 @@ export const REQUEST_BY_SEASON = true
 export const NETFLIX_DETAILS = true
 // The Netflix-style text nav replaces the icon nav.
 export const TEXT_NAVBAR = true
+// The first-run setup wizard. Off on the TV: what it asks (nav position, media bar, home rows, details style) is
+// what the switches above already decide, so its answers would change nothing. Settings can still run it.
+export const SETUP_WIZARD = false
 
 // TMDB network ids of the networks the nav opens.
 export const NETWORKS = {

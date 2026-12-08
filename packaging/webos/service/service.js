@@ -7,7 +7,7 @@
  * CA store predates the current Let's Encrypt roots. The app falls back to this
  * service for those servers (src/services/secureFetch.js).
  *
- * Method: luna://org.moonfin.webos.service/fetch
+ * Method: luna://com.cabraljv.cabralflix.service/fetch
  *   params: { url, method, headers, body, timeoutMs, insecure }
  *   reply (success): { returnValue: true, status, headers, body }
  *   reply (failure): { returnValue: false, errorText, errorClass: 'cert'|'network' }
@@ -22,7 +22,7 @@ var path = require('path');
 var tls = require('tls');
 var childProcess = require('child_process');
 
-var service = new Service('org.moonfin.webos.service');
+var service = new Service('com.cabraljv.cabralflix.service');
 
 // Passing `ca` replaces the default trust list, so Node's built-in roots (when the
 // runtime exposes them) go in beside the bundled Let's Encrypt ones, or every other
@@ -184,7 +184,7 @@ function appManager (method, params, callback) {
 // the old instance is still closing only reaches that instance, and a page closing
 // itself can take several seconds.
 service.register('relaunch', function (message) {
-	var appId = 'org.moonfin.webos';
+	var appId = 'com.cabraljv.cabralflix';
 	var tries = 0;
 	appManager('dev/closeByAppId', {id: appId}, function (closed) {
 		if (!closed || !closed.returnValue) {
