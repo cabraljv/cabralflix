@@ -237,8 +237,11 @@ export default function RowsPage(props) {
       if (!my.alive) return
       got[i] = loaded
       setSlots(got.slice())
-      // The first row to arrive takes focus when the page has it.
-      if (!my.focused && rows().length && props.page && props.page.active()) {
+      // Focus goes to the plan's first row with something in it, once every row before it has loaded, so a row
+      // arriving late never lands above the one focused.
+      const waiting = got.findIndex((g) => g === null)
+      const first = got.findIndex((g) => g && g.length)
+      if (!my.focused && first >= 0 && (waiting < 0 || first < waiting) && (!props.page || props.page.active())) {
         my.focused = true
         setTimeout(() => my.alive && focusZone(), 0)
       }
@@ -270,9 +273,18 @@ export default function RowsPage(props) {
     if (!r || (grows()[r.key] || 0) === h) return
     setGrows({ ...grows(), [r.key]: h })
   }
+  // A row loading above the focused one moves it down, and the focus follows it.
+  createEffect(
+    on(rows, (list) => {
+      if (!my.focusKey) return
+      const at = list.findIndex((r) => r.key === my.focusKey)
+      if (at >= 0 && at !== rowIndex()) setRowIndex(at)
+    }),
+  )
   const onRowFocus = (i, card) => {
     setRowIndex(i)
     const row = rows()[i]
+    if (row) my.focusKey = row.key
     if (row) my.curs[row.key] = card.idx
     if (!row || row.kind === 'tile') return
     const item = card.item
@@ -297,7 +309,9 @@ export default function RowsPage(props) {
     if (src.type !== 'tile') return openSeerrItem(router, card.item)
     if (card.kind === 'shortcut') return openSeerrShortcut(router, card.shortcut)
     if (card.kind === 'genre') {
-      const tv = src.items[card.idx] && src.items[card.idx].mediaType === 'tv'
+      const it = src.items[card.idx] || {}
+      if (it._genreKey) return router.to(genreRoute(it._genreKey))
+      const tv = it.mediaType === 'tv'
       const g = genreByTmdb(card.genreId, tv)
       if (g) return router.to(genreRoute(g.key))
       return router.to(`/seerr/browse/genre/${tv ? 'tv' : 'movie'}/${card.genreId}`, { name: card.genreName })

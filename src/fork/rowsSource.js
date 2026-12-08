@@ -14,6 +14,7 @@ import { MOVIE_STUDIOS, STREAMING_NETWORKS, pickShortcutBackdrops, seerrShortcut
 import { isSupportedSlider, loadDiscoverSliders, loadSliderPage } from '../utils/seerrSliders.js'
 import { shuffled } from '../utils/shuffled.js'
 import { getRecs } from './cabralflixApi.js'
+import { GENRES } from './genreCatalog.js'
 import { isoDay } from './posterOverlay.js'
 import { matchProvider, resolveWatchRegion } from './seerrDiscover.js'
 import {
@@ -21,6 +22,7 @@ import {
   SEED_COUNT,
   composePage,
   dedupe,
+  genreBackdrops,
   discoverParams,
   filterItems,
   genreRowsFor,
@@ -305,6 +307,26 @@ const networkGenresRows = async (spec, ctx) => {
   return manyDiscover(networkGenreRows(spec, tv, movie))
 }
 
+// The Genres page (spec §7.1): the fork's genres as tiles, GENRES_PER_ROW to a row, each on the first backdrop of its
+// film and series genres not yet taken by an earlier tile.
+export const GENRES_PER_ROW = 5
+const genreCatalogRows = async (spec, ctx) => {
+  const [movie, tv] = await Promise.all([ctx.movieGenres(), ctx.tvGenres()])
+  const paths = genreBackdrops(GENRES, movie, tv)
+  const tiles = GENRES.map((g, i) => ({
+    id: g.movieId != null ? g.movieId : g.tvId,
+    name: g.name,
+    mediaType: g.movieId != null ? 'movie' : 'tv',
+    backdrops: paths[i] ? [paths[i]] : [],
+    _genreKey: g.key,
+  }))
+  const rows = []
+  for (let i = 0; i < tiles.length; i += GENRES_PER_ROW) {
+    rows.push(tileRow({ key: `${spec.key}-${i / GENRES_PER_ROW}`, title: i ? '' : spec.title }, 'genre', tiles.slice(i, i + GENRES_PER_ROW)))
+  }
+  return rows
+}
+
 // The watch provider standing for a network in the region, for networkPlan(). Null when TMDB has none.
 export const networkProvider = async (name, ctx) => {
   const region = await ctx.region()
@@ -347,6 +369,9 @@ export const loadSpec = async (spec, ctx) => {
         break
       case 'networkGenres':
         rows = await networkGenresRows(spec, ctx)
+        break
+      case 'genreCatalog':
+        rows = await genreCatalogRows(spec, ctx)
         break
       default:
         rows = []
