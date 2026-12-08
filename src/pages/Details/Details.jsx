@@ -79,6 +79,10 @@ import { drawsMinimalist } from './minimalist/minimalistRules.js'
 import { drawsStage } from './stage/stageRules.js'
 import { STYLES, MODALS } from './parts.js'
 import { alphaHex } from '../../ui/themeColor.js'
+import { NETFLIX_STYLE, forkDetailStyle } from '../../fork/details/requestFlow.js'
+import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/details/requestActions.js'
+import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
+import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
 
 // Every item type opens here, people, albums and artists included. Modern draws on this page, and
 // the other styles draw in their own components (parts.js) from what it loads and works out.
@@ -161,14 +165,14 @@ export default function Details(props) {
   // Which style draws this item. Every style but Classic hands a playlist to Modern, and a style
   // with no component falls back to Modern too.
   const styleOf = (it) => {
-    const st = settings().detailScreenStyle
+    const st = forkDetailStyle(settings().detailScreenStyle)
     // Quick Look draws its drawer only for what Stage draws, and its full page is Modern.
     if (props.quickLook) return STYLES.v8 ? 'v8' : 'v2'
     if (st === 'v8') return 'v2'
     if (st === 'v2' || (it && it.Type === 'Playlist' && st !== 'v1')) return 'v2'
     // Minimalist hands what it doesn't draw to Spotlight, and Stage, Premiere and Frost to Modern.
     if (it && st === 'v5' && !drawsMinimalist(it.Type)) return STYLES.v3 ? 'v3' : 'v2'
-    if (it && (st === 'v6' || st === 'v7' || st === 'v9') && !drawsStage(it.Type)) return 'v2'
+    if (it && (st === 'v6' || st === 'v7' || st === 'v9' || st === NETFLIX_STYLE) && !drawsStage(it.Type)) return 'v2'
     return STYLES[st] ? st : 'v2'
   }
   const pickStyle = (it) => {
@@ -207,6 +211,7 @@ export default function Details(props) {
     m.pl = { sortBy: PLAYLIST_SORT_ORDER, sortDirection: SORT_DIR_ASC, playedFilter: PLAYED_ALL, favoriteOnly: false, mediaTypeFilter: null, seed: 42 }
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
+    cf.stop()
     batch(() => {
       setScroll(0)
       setZone('actions')
@@ -299,6 +304,7 @@ export default function Details(props) {
           m.seerrDone = true
           paintSoon()
           armSeerrPoll()
+          cf.sync(m.seerr)
           maybeSettle(ctx)
         }),
       loadRatings(item).then((r) => {
@@ -469,7 +475,10 @@ export default function Details(props) {
     const split = splitCastAndCrew(L.cast, 20, t === 'Episode')
     const cast = showsSection('cast') ? split.cast : []
     const crew = showsSection('crew') ? split.crew : []
-    const similar = isPerson || showsSection('moreLikeThis') ? L.similar : []
+    // Cabralflix: More Like This takes Seerr's recommendations, and Seerr's own rows of them leave.
+    const mlt = isPerson ? { similar: L.similar, seerr: m.seerr } : moreLikeThis(L.similar, m.seerr)
+    const seerr = mlt.seerr
+    const similar = isPerson || showsSection('moreLikeThis') ? mlt.similar : []
     const filmography = isPerson ? splitFilmography(L.similar, showsSection, s.personPageSortOption) : null
     const parentCollections = showsSection('collections') ? L.parentCollections : []
     const showsMissing = s.seerrShowMissingCollectionItems !== false
@@ -567,7 +576,7 @@ export default function Details(props) {
           episodeRatings: L.episodeRatings,
           playlistTracks,
           upcomingText: m.upcoming,
-          seerr: m.seerr,
+          seerr,
         })
     const ratings = isPerson ? [] : ratingEntries(ratingValues(it, s, m.ratings))
     const overviewText = cleanOverview(isPerson && !showsSection('biography') ? '' : it.Overview || '')
@@ -577,7 +586,7 @@ export default function Details(props) {
     const actionInput = {
       item: it,
       settings: s,
-      seerr: m.seerr,
+      seerr,
       seerrOnly: isSeerrOnlyItem(it),
       serverUrl: server,
       playlistTracks: t === 'Playlist' ? playlistTracks : undefined,
@@ -612,7 +621,7 @@ export default function Details(props) {
         supportsSelection, audioStreams, techChips, techSize, cast, crew, similar, filmography, parentCollections, collectionSections,
         collectionItems, nextUp, extras, studios, studioCards, playlistTracks, playlistBar, runtime, endsAt, ratingStyle, hasTrailer,
         admin, hideDescription, logoUrl, logoLive, logoSize: m.logo, posterUrl, born, birthPlace, meta, ratings, mdbRatings: m.ratings,
-        overviewText, tagline: tagline || '', seerr: m.seerr, upcoming: m.upcoming, actionInput, settled: m.settled,
+        overviewText, tagline: tagline || '', seerr, upcoming: m.upcoming, actionInput, settled: m.settled,
         bookSeriesItem: m.bookSeries, incomplete, anime,
       })
       return
@@ -664,7 +673,7 @@ export default function Details(props) {
       collectionSections, seasons: L.seasons, episodes: L.episodes, personMovies: filmography ? filmography.movies : [],
       personSeries: filmography ? filmography.series : [], albumTracks: L.albumTracks, artistAlbums: L.artistAlbums,
       collectionItems, cast, crew, studios, studioCards, chapters: showsSection('chapters') ? it.Chapters : undefined,
-      similar, reviews: L.reviews, seerr: m.seerr, tracks: t === 'Playlist' ? playlistTracks : L.albumTracks,
+      similar, reviews: L.reviews, seerr, tracks: t === 'Playlist' ? playlistTracks : L.albumTracks,
       playlistItems: t === 'BoxSet' && !showsSection('playlistOrder') ? [] : L.playlistItems,
       collectionSort: L.collectionSort, collectionPlaylistLoading: L.collectionPlaylistLoading, contentW, playlistBar,
       seasonMarker: (season) => (s.showSeerrAvailabilityBadges !== false ? (m.seerr.seasonMarkers || NO_SEASONS).get(season.IndexNumber) : null),
@@ -689,7 +698,7 @@ export default function Details(props) {
     if (id === 'details') {
       return { kind: 'details', info: { item: m.item, mediaSource: d.mediaSource, audio: m.tracks.audio, subtitle: m.tracks.subtitle, w: d.contentW }, height: 600 }
     }
-    if (id === 'seerr') return { kind: 'seerr', seerr: { seerr: m.seerr, w: d.contentW }, height: 600 }
+    if (id === 'seerr') return { kind: 'seerr', seerr: { seerr: d.seerr, w: d.contentW }, height: 600 }
     const laid = layoutTab(id, d)
     return { kind: 'cells', cells: laid.cells, headings: laid.headings, height: laid.height }
   }
@@ -887,7 +896,10 @@ export default function Details(props) {
         () => toast($L('Marked as complete')),
         () => toast($L('Unable to mark as complete')),
       )
-    } else if (id.indexOf('seerr') === 0) modal('openSeerr', id, m.seerr, it)
+    } else if (id.indexOf('seerr') === 0) {
+      // Cabralflix: a request with nothing to pick goes at once, without the sheet.
+      if (!sendOneClick(id, m.seerr, onSeerrRefresh)) modal('openSeerr', id, m.seerr, it)
+    }
   }
   // The modals hand back what the viewer picked.
   const onTracksPicked = (kind, i) => {
@@ -937,8 +949,35 @@ export default function Details(props) {
     if (seerr) {
       m.seerr = isSeerrOnlyItem(it) ? seerrOnlyOverlay(seerr) : seerr
       paint()
+      cf.sync(m.seerr)
     }
     armSeerrPoll()
+  }
+  // Cabralflix: the request's progress on the homelab's status API, polled while the title is on its way. Once it's
+  // in the library a Seerr-only page turns into the library's (Play), and a library page reads its lists again.
+  const cf = createRequestTracker({
+    isPaused: () => appHidden() || !isActive() || (page && getActivePage() !== page),
+    onReady: (p) => {
+      const it = m.item
+      if (!it) return
+      if (isSeerrOnlyItem(it)) return router.to(`/details/${p.jellyfinId}`, detailsData(props.server), { replace: true })
+      reloadSeriesEpisodes()
+      onSeerrRefresh()
+    },
+  })
+  // Cabralflix: a series' episodes are read again every 20 s while it's arriving or has none yet.
+  const reloadSeriesEpisodes = () => {
+    const it = m.item
+    if (!it || isSeerrOnlyItem(it) || (it.Type !== 'Series' && it.Type !== 'Episode')) return
+    const ctx = m.ctx
+    refreshSeriesEpisodes(m.api, it, (r) => withoutBlockedItems(r.Items || [], it.OfficialRating))
+      .then((patch) => ctx.set(patch))
+      .catch(() => {})
+  }
+  const episodesTick = () => {
+    const it = m.item
+    if (!it || isSeerrOnlyItem(it) || appHidden() || !isActive()) return
+    if (shouldReloadEpisodes({ item: it, lists: m.lists, progress: cf.progress() })) reloadSeriesEpisodes()
   }
   // Get a different release hides while its removal runs, and focus goes back to the start of the
   // row. The reload after it brings the row up to date.
@@ -1247,6 +1286,14 @@ export default function Details(props) {
     },
     onSeerrRefresh,
     onSeerrSwapping,
+    // Cabralflix: the request's progress (a signal), a poll right away, and a season's own request.
+    cfProgress: () => cf.progress(),
+    cfPollNow: () => cf.pollNow(),
+    cfRequestSeason: (n) =>
+      requestSeason(m.seerr, n).then((ok) => {
+        if (ok) onSeerrRefresh()
+        return ok
+      }),
     onItemRefreshed,
     onTracksPicked,
     onSettingsChanged: paint,
@@ -1279,6 +1326,8 @@ export default function Details(props) {
       unsubIncomplete()
     })
     createEffect(on(() => props.id, start))
+    const episodesTimer = setInterval(episodesTick, EPISODES_RELOAD_MS)
+    onCleanup(() => clearInterval(episodesTimer))
   })
   // A setting changed here or synced from the server, or a theme's face landed, which measures
   // differently: lay the page out again.
@@ -1299,6 +1348,7 @@ export default function Details(props) {
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
     clearTimeout(paintTimer)
+    cf.stop()
   })
 
   const v2 = () => style() === 'v2'
@@ -1374,7 +1424,7 @@ export default function Details(props) {
         return false
       }}
     >
-      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook ? 0 : 1} />
+      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook || (style() === NETFLIX_STYLE && !loading()) ? 0 : 1} />
       <view
         alpha={backdrop() ? 1 : 0}
         width={1920}

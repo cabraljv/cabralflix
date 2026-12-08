@@ -28,6 +28,7 @@ import {
   tmdbEpisodeText,
 } from './seasons.js'
 import { shouldReloadEpisodes } from './episodesReload.js'
+import { moreLikeThis } from './moreLikeThis.js'
 
 // The fork always draws the Netflix page.
 assert.equal(forkDetailStyle('v9'), NETFLIX_STYLE)
@@ -201,5 +202,22 @@ assert.equal(shouldReloadEpisodes({ item: { Type: 'Series' }, lists: { ...loaded
 assert.equal(shouldReloadEpisodes({ item: { Type: 'Episode' }, lists: { ...loaded, episodes: [] }, progress: null }), true)
 assert.equal(shouldReloadEpisodes({ item: { Type: 'Movie' }, lists: { ...loaded, seriesEpisodes: [] }, progress: { stage: 'searching' } }), false)
 assert.equal(shouldReloadEpisodes({ item: { Type: 'Series' }, lists: { playListsLoaded: false }, progress: null }), false, 'first load not in')
+
+// More Like This.
+const mltLib = [{ Id: 'j' }]
+const mltSeerr = { isActive: true, pieces: { chips: true, recommendations: true, similar: true }, recommendationCards: [{ Id: 'r' }], similarCards: [{ Id: 's' }] }
+const mlt = moreLikeThis(mltLib, mltSeerr)
+assert.deepEqual(mlt.similar, [{ Id: 'r' }], 'recommendations first')
+assert.equal(mlt.seerr.pieces.recommendations, false)
+assert.equal(mlt.seerr.pieces.similar, false)
+assert.equal(mlt.seerr.pieces.chips, true)
+assert.equal(mlt.seerr.hasTabContent, true)
+assert.equal(mltSeerr.pieces.recommendations, true, 'the overlay itself is left alone')
+assert.deepEqual(moreLikeThis(mltLib, { ...mltSeerr, recommendationCards: [] }).similar, [{ Id: 's' }], 'then similar')
+const mltNone = { ...mltSeerr, recommendationCards: [], similarCards: [] }
+assert.deepEqual(moreLikeThis(mltLib, mltNone).similar, mltLib, 'then the library')
+assert.equal(moreLikeThis(mltLib, mltNone).seerr, mltNone)
+assert.deepEqual(moreLikeThis(mltLib, { isActive: false }).similar, mltLib)
+assert.deepEqual(moreLikeThis(null, null).similar, [])
 
 console.log('details checks passed')

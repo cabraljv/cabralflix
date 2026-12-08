@@ -53,6 +53,7 @@ import { findEveryCopy } from './services/mergedTitleReads.js'
 import { hasMultipleServers } from './services/multiServerManager.js'
 import * as remoteControl from './services/remoteControl.js'
 import { offerRemoteSearch } from './pages/Search/remoteSearch.js'
+import { forkDetailStyle } from './fork/details/requestFlow.js'
 
 if (import.meta.env.VITE_LAB) import('./ui/components/shell/lab/Lab.jsx')
 
@@ -320,7 +321,7 @@ const Shell = (props) => {
     // A title only in Seerr (/seerr/item/:mediatype/:id) opens in the drawer too. A book opened from
     // its series is never drawn there, and keeps the series for its page.
     const seerr = /^\/seerr\/item\/(tv|movie)\/(\d+)/.exec(path)
-    if ((!seerr && path.indexOf('/details/') !== 0) || s.detailScreenStyle !== 'v8' || isKidsMode(s) || (to.data && to.data.bookSeries)) return false
+    if ((!seerr && path.indexOf('/details/') !== 0) || forkDetailStyle(s.detailScreenStyle) !== 'v8' || isKidsMode(s) || (to.data && to.data.bookSeries)) return false
     if (/^\/(details|person|player|seerr\/item)/.test(routePath())) return false
     const id = seerr ? seerr[2] : to.params && to.params.id
     if (!id) return false

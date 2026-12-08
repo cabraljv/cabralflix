@@ -2,6 +2,7 @@
 // it, each handed to `set` as it lands so the page fills in behind the hero. `alive()` says whether
 // the page still wants this item.
 import $L from '../../services/i18n.js'
+import { forkDetailStyle } from '../../fork/details/requestFlow.js'
 import { api, getServerType, getServerUrl } from '../../services/jellyfinApi.js'
 import { isBlocked as isContentBlocked, isBlockedNow, observeItem } from '../../services/blockedContentGate.js'
 import { withoutBlockedItems } from '../../services/parentalControls.js'
@@ -161,8 +162,8 @@ export const loadLists = async (data, { set, get, alive, collection }) => {
   let boxSetMembers = []
 
   if (t === 'Series') {
-    const style = s.detailScreenStyle
-    const wantsEpisodes = ['v4', 'v5', 'v6', 'v7', 'v9'].indexOf(style) >= 0
+    const style = forkDetailStyle(s.detailScreenStyle)
+    const wantsEpisodes = ['v4', 'v5', 'v6', 'v7', 'v9', 'v10'].indexOf(style) >= 0
     const [seasonsData, nextUpData, episodesData] = await Promise.all([
       api.getSeasons(id).catch(() => null),
       api.getNextUp(1, id).catch(() => null),
@@ -190,7 +191,7 @@ export const loadLists = async (data, { set, get, alive, collection }) => {
 
   if (t === 'Episode') {
     const seasonId = data.SeasonId || data.ParentId
-    const wantsWholeSeries = Boolean(data.SeriesId) && ['v3', 'v5', 'v6', 'v7', 'v9'].indexOf(s.detailScreenStyle) >= 0 &&
+    const wantsWholeSeries = Boolean(data.SeriesId) && ['v3', 'v5', 'v6', 'v7', 'v9', 'v10'].indexOf(forkDetailStyle(s.detailScreenStyle)) >= 0 &&
       sectionVisibility(s.hiddenDetailSectionsTv)('moreEpisodes')
     resolveParentCast({ apiClient: api, seasonId, seriesId: data.SeriesId }).then((parentActors) => {
       if (alive() && parentActors && parentActors.length) set({ cast: mergeEpisodePeople({ episodePeople: data.People || [], parentActors }) })

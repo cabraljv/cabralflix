@@ -102,7 +102,7 @@ const normalizeHomeRowsStyle = (value) => {
   return value === 'v1' || value === 'v2' || value === 'carousel' ? value : 'v2'
 }
 
-const DETAIL_STYLE_NAMES = { v1: 'classic', v2: 'modern', v3: 'spotlight', v4: 'nouveau', v5: 'minimalist', v6: 'stage', v7: 'premiere', v8: 'quickLook', v9: 'frost' }
+const DETAIL_STYLE_NAMES = { v1: 'classic', v2: 'modern', v3: 'spotlight', v4: 'nouveau', v5: 'minimalist', v6: 'stage', v7: 'premiere', v8: 'quickLook', v9: 'frost', v10: 'netflix' }
 const detailStyleFromServer = (value) =>
   Object.prototype.hasOwnProperty.call(DETAIL_STYLE_NAMES, value)
     ? value
