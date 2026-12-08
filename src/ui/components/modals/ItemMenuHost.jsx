@@ -6,6 +6,7 @@ import { focusActivePage } from '../../../state/pages.js'
 import { getStore } from '../../../state/store.js'
 import { detailsData, playRoute } from '../../../state/libraryRoutes.js'
 import { detailTokens } from '../../../pages/Details/modern/tokens.js'
+import { openHelpForItem } from '../../../fork/requestHelp.js'
 
 // The long press menu for every card outside Details, with the dialogs its entries open, drawn by
 // App over the nav. A held card calls openItemMenu(item, options) with the menu options
@@ -14,7 +15,8 @@ import { detailTokens } from '../../../pages/Details/modern/tokens.js'
 let host = null
 
 // Whether the menu opened: false when the item offers nothing, so the hold can act as a press.
-export const openItemMenu = (item, options) => (host && item ? host(item, options || {}) : false)
+// Cabralflix: a request stuck searching opens "What is happening" instead (fork/requestHelp.js).
+export const openItemMenu = (item, options) => openHelpForItem(item, options || {}) || (host && item ? host(item, options || {}) : false)
 
 export default function ItemMenuHost() {
   let modals = null
