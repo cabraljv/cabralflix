@@ -4,7 +4,7 @@
 import { lazy } from 'solid-js'
 import { defineRoutes } from './app/router.js'
 import Startup from './pages/Startup.jsx'
-import Home from './pages/Home.jsx'
+import Home from './fork/CfHome.jsx'
 import PinGate from './pages/Shell/PinGate.jsx'
 
 // Details and its styles were a fifth of the code webOS compiled before its first frame, and a
