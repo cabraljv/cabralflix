@@ -82,6 +82,8 @@ import { alphaHex } from '../../ui/themeColor.js'
 import { NETFLIX_STYLE, forkDetailStyle, isReady, panelHeight, progressPanel, withProgressButton } from '../../fork/details/requestFlow.js'
 import RequestProgressPanel from '../../fork/RequestProgressPanel.jsx'
 import { openRequestHelp } from '../../fork/requestHelp.js'
+import { seasonsTabData } from '../../fork/details/seasonsTab.js'
+import { getTvSeason } from '../../services/seerrApi.js'
 import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/details/requestActions.js'
 import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
 import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
@@ -206,6 +208,7 @@ export default function Details(props) {
     m.chosen = { audio: false, subtitle: false }
     m.seerr = idleSeerr()
     m.seerrDone = false
+    m.cfSeasons = { n: null, eps: new Map(), loading: new Set() }
     m.ratings = []
     m.companies = null
     m.upcoming = ''
@@ -689,6 +692,7 @@ export default function Details(props) {
       collectionSort: L.collectionSort, collectionPlaylistLoading: L.collectionPlaylistLoading, contentW, playlistBar,
       seasonMarker: (season) => (s.showSeerrAvailabilityBadges !== false ? (m.seerr.seasonMarkers || NO_SEASONS).get(season.IndexNumber) : null),
       bookSeriesItem: m.bookSeries, books: m.bookSeries ? m.bookSeries.Members : [], animeSeries: anime && anime.series,
+      cfSeasons: isSeerrOnlyItem(it) ? seasonsTabData(m.seerr, m.cfSeasons, loadCfSeason) : null,
     }
     const tabs = tabsFor(tabData)
     const expanded = s.detailExpandedTabs !== false
@@ -863,6 +867,8 @@ export default function Details(props) {
   const onCellSelect = (cell) => {
     const it = cell.item
     const t = m.item.Type
+    // Cabralflix: a TMDB episode of a series not in the library has nothing to open.
+    if (it && it._cfTmdb) return
     // A Seerr-only title's cast are TMDB people, who open on Seerr's person page.
     if (cell.kind === 'person' && isSeerrOnlyItem(m.item)) return router.to(`/seerr/person/${it.Id}`, { name: it.Name })
     if (cell.kind === 'person') return router.to(`/person/${it.Id}`)
@@ -1024,7 +1030,32 @@ export default function Details(props) {
       armSeerrPoll()
     }, ms)
   }
+  // Cabralflix: the Seasons tab of a Seerr-only series. A season's TMDB episodes are read once, and a pill picks a
+  // season, or asks for the picked one.
+  const loadCfSeason = (n) => {
+    const st = m.cfSeasons
+    const gen = m.gen
+    getTvSeason(m.seerr.mediaId, n)
+      .then((r) => (r && r.episodes) || [], () => [])
+      .then((list) => {
+        if (gen !== m.gen) return
+        st.loading.delete(n)
+        st.eps.set(n, list)
+        paint()
+      })
+  }
+  const onCfSeasonPill = (id) => {
+    const st = m.cfSeasons
+    if (id[0] === 's') {
+      st.n = Number(id.slice(1))
+      return paint()
+    }
+    if (id === 'request' && st.n != null) {
+      requestSeason(m.seerr, st.n).then((ok) => ok && onSeerrRefresh())
+    }
+  }
   const onPill = (id) => {
+    if (String(id).indexOf('cfs:') === 0) return onCfSeasonPill(id.slice(4))
     const pl = m.pl
     const apply = (patch) => {
       Object.assign(pl, patch)
