@@ -49,7 +49,7 @@ const rightBadge = (e, w, t) => {
     const d = e.dot
     return { show: 1, x: w - 10 - d.size, y: 10, w: d.size, r: d.size / 2, fill: d.fill, bw: 2, ring: d.ring, ix: d.iconAt, iy: d.iconAt, iw: d.iconSize, src: `icons/${d.icon}.webp`, ink: d.iconColor }
   }
-  if (e.missing) return { show: 1, x: w - 39, y: 7, w: 32, r: 16, fill: '#6366f1ff', bw: 0, ring: '#00000000', ix: 3, iy: 3, iw: 26, src: 'icons/nav_seerr.webp', ink: '#ffffffff' }
+  if (e.missing) return { show: 1, x: w - 39, y: 7, w: 32, r: 16, fill: '#e50914ff', bw: 0, ring: '#00000000', ix: 3, iy: 3, iw: 26, src: 'icons/nav_seerr.webp', ink: '#ffffffff' }
   if (e.played) {
     return { show: 1, x: w - 47, y: 10, w: 37, r: 18.5, fill: t.badgeWatched || '#e50914e6', bw: 1.5, ring: t.onBadge || '#ffffffff', ix: 7.5, iy: 7.5, iw: 22, src: 'icons/d/watched.webp', ink: t.onBadge || '#ffffffff' }
   }

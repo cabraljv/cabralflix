@@ -11,7 +11,7 @@ export const OVERLAY_COLORS = {
   amber: '#f59e0bf2',
   gray: '#475569f2',
   blue: '#e50914f2',
-  red: '#dc2626f2',
+  red: '#ea580cf2',
 }
 const WHITE = '#ffffffff'
 const BLACK = '#000000ff'

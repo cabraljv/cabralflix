@@ -188,7 +188,7 @@ export default function SettingsList(props) {
                     x={26.71}
                     y={s().y + 35.09 + faces().sectionDy}
                     maxWidth={COLUMN_W - 53.6}
-                    color={p().accent}
+                    color={p().accentInk}
                   >
                     {s().text}
                   </text>

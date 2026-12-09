@@ -13,11 +13,12 @@ import { lineCount } from '../../ui/components/player/look.js'
 import { advancedLayout, moveFocus, pickerDialog } from '../../ui/components/seerr/SeerrDialogLayout.js'
 import { advancedRows, resolveAdvanced } from '../../ui/components/seerr/SeerrDialogModels.js'
 import { focusNav } from '../../app/focus.js'
-import { router } from '../../app/router.js'
+import { router, current } from '../../app/router.js'
 import { getStore } from '../../state/store.js'
 import * as seerrApi from '../../services/seerrApi.js'
 import { MEDIA_STATUS } from '../../utils/seerrStatus.js'
 import { openSeerrItem } from './seerrModels.js'
+import { TEXT_NAVBAR } from '../../fork/cabralflix.js'
 import { focusScrollFor } from './browseGrid.js'
 import { firstSelectable, isPartRequestable, partStatus, partYear, sheetLayout } from './collectionParts.js'
 
@@ -27,7 +28,7 @@ import { firstSelectable, isPartRequestable, partStatus, partYear, sheetLayout }
 // picker draw over the nav.
 const NO_PICKS = { serverId: null, profileId: null, rootFolderId: null }
 const NONE = []
-const DOT = { available: '#22c55eff', requested: '#6366f1ff', pending: '#eab308ff' }
+const DOT = { available: '#22c55eff', requested: '#e50914ff', pending: '#eab308ff' }
 const CARD_PITCH = 244
 const ROW_W = 1776
 // The dialog's body sits under its title and line, and keeps 33px of padding under it.
@@ -364,7 +365,24 @@ export default function Collection(props) {
       spinner.animate({ rotation: Math.PI * 2 }, { duration: 1000, easing: 'linear', loop: true }).start()
     }),
   )
-  createEffect(on(props.page.active, (a) => a && (store.navSection = 'seerr')))
+  // Cabralflix: the page draws from the top, so the top nav hides while it's on top, as on Details. It hides
+  // after the page it covers has had its say (Details shows the nav as it's covered), and the page that comes
+  // back on top sets its own.
+  createEffect(
+    on(props.page.active, (a) => {
+      if (!a) {
+        // A page under it with no nav rule of its own (the catalog rows) gets the nav back.
+        const own = /^\/(details|seerr\/item|seerr\/collection|player|trailer)\//
+        if (TEXT_NAVBAR) setTimeout(() => !own.test((current() || {}).path || '') && (store.navVisible = true), 0)
+        return
+      }
+      store.navSection = 'seerr'
+      if (TEXT_NAVBAR) setTimeout(() => props.page.active() && (store.navVisible = false), 0)
+    }),
+  )
+  onCleanup(() => {
+    if (TEXT_NAVBAR) store.navVisible = true
+  })
   onMount(() => {
     store.navSection = 'seerr'
     if (root) root.setFocus()
@@ -381,7 +399,7 @@ export default function Collection(props) {
       color="#000000ff"
       onUp={() => {
         if (zone() === 'parts' && showRequest()) setZone('button')
-        else if (!navOnLeft()) return focusNav()
+        else if (!navOnLeft() && !TEXT_NAVBAR) return focusNav()
         return true
       }}
       onDown={() => {

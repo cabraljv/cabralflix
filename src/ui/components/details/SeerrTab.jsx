@@ -74,8 +74,8 @@ export default function SeerrTab(props) {
       const cta = $L('View Collection')
       const ctaW = textWidth(cta, 20, 'bold')
       text('bannerText', 75, y + 25, $L('Part of {name}').replace('{name}', c.name || ''), 24, 'bold', '#ffffffff')
-      text('bannerCta', 1162 - 31 - 24 - ctaW, y + 25, cta, 20, 'bold', '#e50914ff')
-      out.imgs.push({ k: 'bannerChevron', x: 1162 - 31 - 24, y: y + 29.5, w: 24, h: 24, src: 'icons/d/chevronRight.webp', r: 0, fit: 'contain', color: '#e50914ff' })
+      text('bannerCta', 1162 - 31 - 24 - ctaW, y + 25, cta, 20, 'bold', '#ffffffff')
+      out.imgs.push({ k: 'bannerChevron', x: 1162 - 31 - 24, y: y + 29.5, w: 24, h: 24, src: 'icons/d/chevronRight.webp', r: 0, fit: 'contain', color: '#ffffffff' })
       y += 83
     }
     if (sr.pieces.facts) {

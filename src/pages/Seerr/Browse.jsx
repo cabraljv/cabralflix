@@ -222,7 +222,7 @@ export default function Browse(props) {
     }
     if (label) {
       const w = textWidth(label, 18, 'bold') + 20
-      badge = { text: label, x, w, color: status === 4 || status === 5 ? '#22c55eff' : '#6366f1ff' }
+      badge = { text: label, x, w, color: status === 4 || status === 5 ? '#22c55eff' : '#e50914ff' }
       x += w + 13
     }
     if (e.mediaType) text(e.mediaType === 'tv' ? $L('Series') : $L('Movie'))

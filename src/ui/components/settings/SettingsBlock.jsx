@@ -74,7 +74,7 @@ export default function SettingsBlock(props) {
                     x={b().w / 2}
                     mountX={0.5}
                     y={21.69 + reDy(23.37, 23.37 * px(), rowUiFont('medium'))}
-                    color={b().sid === props.focusSid ? p().strong : b().primary ? p().onButtonNormal : p().accent}
+                    color={b().sid === props.focusSid ? p().strong : b().primary ? p().onButtonNormal : p().accentInk}
                   >
                     {b().label || ' '}
                   </text>

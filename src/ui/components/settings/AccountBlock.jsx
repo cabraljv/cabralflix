@@ -179,7 +179,7 @@ export default function AccountBlock(props) {
                   width={40.07}
                   height={40.07}
                   src={'icons/settings/' + pr().icon + '.webp'}
-                  color={on() ? p().soft : pr().active ? p().accent : p().caption}
+                  color={on() ? p().soft : pr().active ? p().accentInk : p().caption}
                 />
                 <text
                   fontFamily={bold()}
@@ -424,7 +424,7 @@ export default function AccountBlock(props) {
                     />
                   </Show>
                 </view>
-                <text fontFamily={bold()} fontSize={14} lineHeight={33} x={21} y={tc().footY + 1.19} color={p().accent}>
+                <text fontFamily={bold()} fontSize={14} lineHeight={33} x={21} y={tc().footY + 1.19} color={p().accentInk}>
                   {tc().action || ' '}
                 </text>
               </view>

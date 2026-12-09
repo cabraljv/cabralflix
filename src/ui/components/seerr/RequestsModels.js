@@ -28,10 +28,10 @@ export const tileHeight = (split) => Math.round(((232 - 16) * 1.5 + 142 + (split
 // A status chip: fill at 80%, a border of the hue and light text of it, uppercase.
 const CHIP = {
   pending: ['#eab308', '#eab308cc', '#fbf1d3'],
-  requested: ['#8b8dfa', '#8b8dfacc', '#eaeafe'],
+  requested: ['#737373', '#737373cc', '#ffffff'],
   available: ['#22c55e', '#22c55ecc', '#d7f5e2'],
-  error: ['#ef4444', '#ef4444cc', '#fcdddd'],
-  approved: ['#e50914', '#e50914cc', '#d1eff9'],
+  error: ['#f97316', '#f97316cc', '#ffffff'],
+  approved: ['#e50914', '#e50914cc', '#ffffff'],
 }
 export const statusChip = (label, color) => {
   const [border, fill, ink] = CHIP[color] || CHIP.approved
@@ -39,7 +39,7 @@ export const statusChip = (label, color) => {
   return { text, border, fill, ink, w: Math.round(spacedWidth(text, 18, 'bold', 0.4) + 26), font: uiFont('bold') }
 }
 
-const STRIPES = { pending: '#eab308', requested: '#8b8dfa', available: '#22c55e', error: '#ef4444', approved: '#e50914' }
+const STRIPES = { pending: '#eab308', requested: '#737373', available: '#22c55e', error: '#f97316', approved: '#e50914' }
 
 // The tile's round icon buttons, laid out across the poster's foot.
 const ICONS = {

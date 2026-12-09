@@ -196,7 +196,7 @@ export default function Dialog(props) {
                   width={b().w}
                   height={54}
                   borderRadius={16}
-                  color={on() ? (props.variant === 'exit' && b().primary ? '#00b4ecff' : '#e50914ff') : '#ffffff1a'}
+                  color={on() ? '#e50914ff' : '#ffffff1a'}
                   border={{ width: 1, color: hex(on() ? '#ffffffff' : NONE) }}
                 >
                   <text

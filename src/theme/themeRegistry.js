@@ -50,7 +50,7 @@ const moonfinTheme = parseThemeSpec({
 		statusRequested: '#FFE50914',
 		statusPending: '#FFEAB308',
 		statusDownloading: '#FFE50914',
-		statusError: '#FFEF4444',
+		statusError: '#FFF97316',
 		mediaTypeBadgeMovie: '#B3000000',
 		mediaTypeBadgeShow: '#B3000000'
 	}
