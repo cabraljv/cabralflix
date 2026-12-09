@@ -2,6 +2,20 @@ import $L from '../../services/i18n.js'
 import { For, Show, batch, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js'
 import { Dynamic } from '@solidtv/solid'
 import ActionButtons from '../../ui/components/details/ActionButtons.jsx'
+import LabeledActions from '../../fork/LabeledActions.jsx'
+import { createBackdropTrailer } from '../../fork/details/backdropTrailer.js'
+import {
+  DETAIL_ACTIONS_FIRST,
+  DETAIL_ACTIONS_VISIBLE,
+  DETAIL_BACK_BUTTON,
+  DETAIL_LABELED_ACTIONS,
+  DETAIL_TRAILER,
+} from '../../fork/cabralflix.js'
+// Cabralflix: labeled pills in place of Modern's round buttons.
+const RowActions = DETAIL_LABELED_ACTIONS ? LabeledActions : ActionButtons
+const ROW_OPTIONS = DETAIL_LABELED_ACTIONS
+  ? { maxVisibleButtons: DETAIL_ACTIONS_VISIBLE, overflowAsMenu: true, omitTrackButtons: true, first: DETAIL_ACTIONS_FIRST }
+  : undefined
 import TabBar from '../../ui/components/details/TabBar.jsx'
 import TabCells from '../../ui/components/details/TabCells.jsx'
 import UpNextCard from '../../ui/components/details/UpNextCard.jsx'
@@ -11,7 +25,7 @@ import SeerrTab from '../../ui/components/details/SeerrTab.jsx'
 import SeerrStatusDownloads, { downloadsLayout, pollSeerr, withDownloads } from '../../ui/components/seerr/SeerrStatusDownloads.jsx'
 import { byKey } from '../../ui/components/details/keyed.js'
 import { appHidden } from '../../ui/components/details/env.js'
-import { fontFor } from '../../ui/text.js'
+import { cssShift, fontFor, uiFont } from '../../ui/text.js'
 import { hex } from '../../ui/color.js'
 import { textWidth, whenReady, wrapLines } from '../../ui/components/details/measure.js'
 import { getServerType, getServerUrl, getApiKey } from '../../services/jellyfinApi.js'
@@ -226,6 +240,7 @@ export default function Details(props) {
     clearTimeout(seerrPoll)
     clearTimeout(metaTimer)
     cf.stop()
+    stopTrailer()
     batch(() => {
       setScroll(0)
       setZone('actions')
@@ -269,6 +284,23 @@ export default function Details(props) {
       if (data && !awaitsMetadata(data)) start()
       else watchMetadata(ctx, tries + 1)
     }, METADATA_RETRY_MS)
+  }
+
+  // Cabralflix: the Back button in the nav bar's place, and the trailer behind the page.
+  const backButton = () => DETAIL_BACK_BUTTON && !props.quickLook
+  const [backFocused, setBackFocused] = createSignal(false)
+  const [trailerOn, setTrailerOn] = createSignal(false)
+  const trailer = DETAIL_TRAILER && !props.quickLook ? createBackdropTrailer({ onPlaying: setTrailerOn }) : null
+  const startTrailer = () => {
+    if (trailer && m.item && isActive() && !appHidden()) trailer.start(m.item)
+  }
+  const stopTrailer = () => {
+    if (trailer) trailer.stop()
+    setTrailerOn(false)
+  }
+  const goBack = () => {
+    if (props.quickLook && props.onQuickLookClose) return props.onQuickLookClose()
+    router.back()
   }
 
   const loadAll = async (ctx) => {
@@ -318,6 +350,7 @@ export default function Details(props) {
       paint()
     })
     settleTimer = setTimeout(() => settle(ctx), ACTIONS_WAIT_MS)
+    startTrailer()
     if (!props.mediatype && awaitsMetadata(item)) watchMetadata(ctx, 0)
     setTimeout(() => {
       if (ctx.alive() && isActive()) focusZone('actions')
@@ -691,7 +724,7 @@ export default function Details(props) {
     m.hero = laid
     setOv(laid.overview ? { show: true, x: laid.overview.x, y: laid.overview.y, text: overviewText, font: fontFor(overviewText), box: laid.overview.box } : NO_OV)
 
-    const row = actionRow(actionInput)
+    const row = actionRow(actionInput, ROW_OPTIONS)
     m.behind = row.behind
     // Cabralflix: while the title is on its way its progress leads a Seerr-only row and takes the bars' place.
     const prog = untrack(cf.progress)
@@ -790,7 +823,7 @@ export default function Details(props) {
       if (styled && styled.setFocus) styled.setFocus()
       return
     }
-    const ref = refs[{ overview: 'overview', actions: 'actions', upnext: 'upnext', tabs: 'tabs', cells: cellsRef() }[z]]
+    const ref = refs[{ overview: 'overview', actions: 'actions', upnext: 'upnext', tabs: 'tabs', back: 'back', cells: cellsRef() }[z]]
     if (ref) ref.setFocus()
     scrollToZone()
   }
@@ -828,7 +861,9 @@ export default function Details(props) {
       setScroll(0)
       return true
     }
-    if (!navOnLeft()) focusNav()
+    // Cabralflix: no nav bar on this page, only Back above everything.
+    if (backButton()) focusZone('back')
+    else if (!navOnLeft()) focusNav()
     return true
   }
 
@@ -986,7 +1021,8 @@ export default function Details(props) {
   }
   // A playlist's page has no nav.
   const showNav = () => {
-    if (!props.quickLook) store.navVisible = !(m.item && m.item.Type === 'Playlist')
+    if (props.quickLook) return
+    store.navVisible = backButton() ? false : !(m.item && m.item.Type === 'Playlist')
   }
   // Identify, artwork and Seerr's sheets change what this page shows, so it loads that again.
   // Identify can move the item to a new id, which opens as its own page.
@@ -1445,14 +1481,21 @@ export default function Details(props) {
   if (page) {
     createEffect(
       on(page.active, (on) => {
-        if (!on) return
+        if (!on) {
+          // Cabralflix: the page under this one has its nav back, and the trailer stops.
+          if (backButton()) store.navVisible = true
+          stopTrailer()
+          return
+        }
         store.navSection = ''
         showNav()
+        if (m.item && m.settled) startTrailer()
       }),
     )
   }
   onCleanup(() => {
-    if (m.item && m.item.Type === 'Playlist') store.navVisible = true
+    if ((m.item && m.item.Type === 'Playlist') || backButton()) store.navVisible = true
+    if (trailer) trailer.dispose()
     m.gen++
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
@@ -1534,9 +1577,10 @@ export default function Details(props) {
         return false
       }}
     >
-      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook || (style() === NETFLIX_STYLE && !loading()) ? 0 : 1} />
+      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook || trailerOn() || (style() === NETFLIX_STYLE && !loading()) ? 0 : 1} />
       <view
-        alpha={backdrop() ? 1 : 0}
+        alpha={backdrop() && !trailerOn() ? 1 : 0}
+        transition={{ alpha: { duration: 600, easing: 'ease' } }}
         width={1920}
         height={1080}
         src={backdrop() || undefined}
@@ -1642,7 +1686,7 @@ export default function Details(props) {
           tokens={tokens()}
           onOverviewToggle={onOverviewToggle}
         />
-        <ActionButtons
+        <RowActions
           ref={(n) => (refs.actions = n)}
           x={act().x}
           y={act().y}
@@ -1740,6 +1784,29 @@ export default function Details(props) {
             />
           )}
         </Show>
+      </view>
+
+      <view alpha={backButton() && !loading() ? 1 : 0}>
+        <view
+          ref={(n) => (refs.back = n)}
+          x={58}
+          y={36}
+          width={150}
+          height={58}
+          borderRadius={29}
+          color={backFocused() ? '#ffffffff' : '#ffffff26'}
+          onFocusChanged={setBackFocused}
+          onEnter={() => (goBack(), true)}
+          onDown={() => (focusZone(ov().show && ov().box && ov().box.canToggle ? 'overview' : 'actions'), true)}
+          onUp={() => true}
+          onLeft={() => true}
+          onRight={() => true}
+        >
+          <view x={22} y={15} width={28} height={28} src="icons/arrow_back.webp" color={backFocused() ? '#0a0a0cff' : '#ffffffff'} />
+          <text x={60} y={cssShift(22)} fontFamily={uiFont('bold')} fontSize={22} lineHeight={58} color={backFocused() ? '#0a0a0cff' : '#ffffffff'}>
+            {$L('Back')}
+          </text>
+        </view>
       </view>
 
       <view>

@@ -98,3 +98,12 @@ export const NAV_ITEMS = [
 export const NORMALIZE_SUBTITLES = true
 // The subtitle language when the profile names none (Bazarr fetches pt-BR and English).
 export const DEFAULT_SUBTITLE_LANGUAGE = 'por'
+// The details page as core has it on the web, made for a remote: no nav bar, only a Back button at the top; the
+// actions as labeled pills (Play/Resume white, the rest gray, the focused one white) with the rarely used ones behind
+// More; the title's trailer playing muted behind the page; and recommendations before the cast.
+export const DETAIL_BACK_BUTTON = true
+export const DETAIL_LABELED_ACTIONS = true
+export const DETAIL_ACTIONS_VISIBLE = 5
+export const DETAIL_ACTIONS_FIRST = ['seerrRequest', 'seerrCancel', 'seerrRequest4k', 'seerrCancel4k', 'trailer', 'favorite', 'watched', 'personalRating']
+export const DETAIL_TRAILER = true
+export const DETAIL_TABS_FIRST = ['seasons', 'cfSeasons', 'episodes', 'similar', 'collection']

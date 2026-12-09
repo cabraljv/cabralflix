@@ -94,7 +94,11 @@ export const actionRow = (p, o = {}) => {
   // A Seerr-only title has nothing to play, so only Seerr's buttons and the trailer stay.
   const offered = p.seerrOnly ? seerrOnlyRow(shown) : shown
   const kids = isKidsMode(s)
-  const rest = splitSlots(kids ? kidsModeButtons(offered, true) : arrange(offered, { order: s[DETAIL_ORDER_KEY], hidden: s[DETAIL_HIDDEN_KEY] }))
+  const arranged = splitSlots(kids ? kidsModeButtons(offered, true) : arrange(offered, { order: s[DETAIL_ORDER_KEY], hidden: s[DETAIL_HIDDEN_KEY] }))
+  // Cabralflix: `first` (ids) come first, in that order, so what's used most stays out of More.
+  const first = o.first || []
+  const rank = (b) => (first.indexOf(b.id) >= 0 ? first.indexOf(b.id) : first.length)
+  const rest = first.length ? arranged.map((b, i) => ({ b, i })).sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i).map((x) => x.b) : arranged
   const hasPosition = (it.UserData && it.UserData.PlaybackPositionTicks > 0) || false
   const showsResume = !p.seerrOnly && !isPerson && hasPosition && !isBook
   const showsPlay = !p.seerrOnly && !isPerson && (isBook ? p.isReadableBook : true) && (t !== 'Playlist' || (p.playlistTracks ? p.playlistTracks.length > 0 : true))
@@ -121,5 +125,5 @@ export const actionRow = (p, o = {}) => {
   })
   if (!split.needsOverflow) return { buttons: lead.concat(rest), behind: [] }
   const keep = Math.max(0, split.visibleCount - lead.length)
-  return { buttons: lead.concat(rest.slice(0, keep), [{ id: 'more', icon: 'moreHoriz', label: $L('More Actions') }]), behind: rest.slice(keep) }
+  return { buttons: lead.concat(rest.slice(0, keep), [{ id: 'more', icon: 'moreHoriz', label: o.first ? $L('More') : $L('More Actions') }]), behind: rest.slice(keep) }
 }

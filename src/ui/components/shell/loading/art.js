@@ -269,8 +269,8 @@ export const labelImage = (text, size, spacing, face) =>
     ctx.font = measure.font
     ctx.textBaseline = 'alphabetic'
     const fill = ctx.createLinearGradient(0, 0, w, 0)
-    fill.addColorStop(0, '#aa5cc3')
-    fill.addColorStop(1, '#00a4dc')
+    fill.addColorStop(0, '#ffffff') // Cabralflix: white to light gray, not Moonfin's purple and blue
+    fill.addColorStop(1, '#b3b3b3')
     ctx.fillStyle = fill
     // Each letter at the width of the run before it, so kerning stays as CSS has it.
     const baseline = Math.round(0.927734 * size)

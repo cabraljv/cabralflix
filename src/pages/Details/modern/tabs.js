@@ -21,6 +21,7 @@ import { sortLabel } from '../nouveau/nouveauCollectionSort.js'
 import { collectionPlaylistItems } from '../collectionPlaylist.js'
 import { captionHeight } from './caption.js'
 import { seasonsTabCells } from '../../../fork/details/seasonsTab.js'
+import { DETAIL_TABS_FIRST } from '../../../fork/cabralflix.js'
 import { getImageUrl as tmdbImageUrl } from '../../../services/seerrApi.js'
 
 const GRID_GAP = 30
@@ -59,7 +60,9 @@ export const tabsFor = (d) => {
   if (d.similar.length) list.push({ id: 'similar', label: $L('More Like This') })
   if (d.reviews.length) list.push({ id: 'reviews', label: $L('Reviews') })
   if (d.seerr.hasTabContent) list.push({ id: 'seerr', label: d.seerr.displayName })
-  return list
+  // Cabralflix: recommendations (and a season's episodes) before the cast, as core's page has them.
+  const head = DETAIL_TABS_FIRST.filter((id) => list.some((x) => x.id === id)).map((id) => list.find((x) => x.id === id))
+  return head.concat(list.filter((x) => DETAIL_TABS_FIRST.indexOf(x.id) < 0))
 }
 
 // Equal cells wrapped into rows across the content width.

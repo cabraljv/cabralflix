@@ -130,8 +130,13 @@ export default function PlayerOsd(props) {
     const w = b ? textWidth(b.label, 18, 'bold') + 32 : 0
     return { on: !!b, label: (b && b.label) || ' ', x: Math.max(12, Math.min(1908 - w, x - w / 2)), w }
   })
+  // Cabralflix: the Netflix-style bar's focus is a plain, quiet gray disc, with no ring around it.
   const ring = createMemo(() =>
-    isLive() ? { fill: '#00a4dc4d', border: { width: 1, color: hex(t().focus) } } : { fill: '#ffffff38', border: { width: 3, color: hex('#ffffff') } }
+    isLive()
+      ? { fill: '#00a4dc4d', border: { width: 1, color: hex(t().focus) } }
+      : nf()
+        ? { fill: '#ffffff29', border: { width: 0, color: hex('#ffffff00') } }
+        : { fill: '#ffffff38', border: { width: 3, color: hex('#ffffff') } }
   )
   const ringAlpha = () => {
     const b = focusBtn()
