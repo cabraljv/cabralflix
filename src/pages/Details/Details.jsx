@@ -10,6 +10,7 @@ import {
   DETAIL_BACK_BUTTON,
   DETAIL_LABELED_ACTIONS,
   DETAIL_TRAILER,
+  LIBRARY_MOVIE_NO_REQUEST,
 } from '../../fork/cabralflix.js'
 // Cabralflix: labeled pills in place of Modern's round buttons.
 const RowActions = DETAIL_LABELED_ACTIONS ? LabeledActions : ActionButtons
@@ -288,6 +289,7 @@ export default function Details(props) {
 
   // Cabralflix: the Back button in the nav bar's place, and the trailer behind the page.
   const backButton = () => DETAIL_BACK_BUTTON && !props.quickLook
+  const noRequestButtons = (it) => LIBRARY_MOVIE_NO_REQUEST && it && it.Type === 'Movie' && !isSeerrOnlyItem(it)
   const [backFocused, setBackFocused] = createSignal(false)
   const [trailerOn, setTrailerOn] = createSignal(false)
   const trailer = DETAIL_TRAILER && !props.quickLook ? createBackdropTrailer({ onPlaying: setTrailerOn }) : null
@@ -649,7 +651,7 @@ export default function Details(props) {
     const actionInput = {
       item: it,
       settings: s,
-      seerr,
+      seerr: noRequestButtons(it) ? { ...seerr, showsRequest: false, showsRequest4k: false } : seerr,
       seerrOnly: isSeerrOnlyItem(it),
       serverUrl: server,
       playlistTracks: t === 'Playlist' ? playlistTracks : undefined,
@@ -829,6 +831,8 @@ export default function Details(props) {
   }
   const scrollToZone = (cell) => {
     const z = untrack(zone)
+    // Cabralflix: the buttons sit in the first screen, so focusing them shows the whole top again (logo, Back).
+    if (backButton() && (z === 'actions' || z === 'overview' || z === 'back')) return setScroll(0)
     let item = null
     let container = null
     if (z === 'actions') item = container = { y: untrack(act).y, h: 75 }
@@ -958,7 +962,11 @@ export default function Details(props) {
     } else if (id === 'goToSeries') router.to(`/details/${it.SeriesId}`, detailsData(props.server))
     else if (id === 'version' || id === 'audio' || id === 'subtitles')
       modal('openTracks', id, { item: it, tracks: m.tracks, preferExternal: settings().preferExternalSubtitles === true })
-    else if (id === 'trailer') modal('openTrailer', it)
+    else if (id === 'trailer') {
+      // Cabralflix: the background trailer lets go of the video before the full-screen one asks for it.
+      stopTrailer()
+      modal('openTrailer', it)
+    }
     else if (id === 'watched' || id === 'favorite') toggle(id)
     else if (id === 'personalRating') modal('openRating', it, normalizeRatingStyle(settings().personalRatingStyle))
     else if (id === 'playlist') modal('openAddTo', 'playlist', it)
@@ -1786,7 +1794,7 @@ export default function Details(props) {
         </Show>
       </view>
 
-      <view alpha={backButton() && !loading() ? 1 : 0}>
+      <view alpha={backButton() && !loading() && (scroll() < 4 || zone() === 'back') ? 1 : 0} transition={{ alpha: { duration: 150 } }}>
         <view
           ref={(n) => (refs.back = n)}
           x={58}

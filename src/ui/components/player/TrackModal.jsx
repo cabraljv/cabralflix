@@ -168,7 +168,7 @@ export default function TrackModal(props) {
                       transition={{ color: { duration: 150, easing: 'ease-out' } }}
                       color={row().divider ? t().os(0.08) : isCur(row().i) ? t().accentA(0.3) : '#00000000'}
                     >
-                      <view alpha={row().divider ? 0 : 1} x={36} y={(row().h - 30) / 2} width={30} height={30} src={row().icon} color={row().iconColor} />
+                      <view alpha={row().divider || row().plain ? 0 : 1} x={36} y={(row().h - 30) / 2} width={30} height={30} src={row().icon} color={row().iconColor} />
                       <text
                         alpha={row().divider ? 0 : 1}
                         fontFamily={row().labelFont}

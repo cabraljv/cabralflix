@@ -1,3 +1,4 @@
+import { SEERR_LABEL } from '../fork/cabralflix.js'
 // Whether this server offers Seerr through the Moonfin plugin. The answer is kept per server and
 // token, so a user switch asks again.
 // shortcut: no Plex sign-in to Seerr, no settings stream and no useMoonfinPlugin gate (that
@@ -34,7 +35,8 @@ const probe = async (server, token) => {
     enabled,
     authenticated,
     available: authenticated,
-    displayName: (config && config.displayName) || 'Seerr',
+    // Cabralflix: shown as SEERR_LABEL, whatever the server calls it.
+    displayName: SEERR_LABEL || (config && config.displayName) || 'Seerr',
     user: authenticated
       ? {
           displayName: status.displayName,

@@ -119,6 +119,7 @@ export default function RowsPage(props) {
   const [more, setMore] = createSignal({})
   const [zone, setZone] = createSignal('rows')
   const [pillCur, setPillCur] = createSignal(0)
+  const [navAway, setNavAway] = createSignal(false)
   const [badge, setBadge] = createSignal(cachedRequestsBadge())
   const my = { curs: {}, backdropTimer: null, liveTimer: null, alive: true, started: false, focused: false, plan: null, got: null }
   const rowNodes = {}
@@ -401,13 +402,18 @@ export default function RowsPage(props) {
       color="#101010ff"
       linearGradient={SCRIM}
       forwardFocus={() => {
+        setNavAway(false)
         const el = zoneNode()
         if (!el) return false
         el.setFocus()
         return true
       }}
       onUp={() => {
-        if (zone() === 'pills') return focusNav()
+        if (zone() === 'pills') {
+          // The pill stops drawing focused while the nav has it.
+          setNavAway(true)
+          return focusNav()
+        }
         if (rowIndex() > 0) {
           setRowIndex(rowIndex() - 1)
           focusZone()
@@ -527,7 +533,7 @@ export default function RowsPage(props) {
                 label={p.label}
                 icon={p.icon}
                 badge={p.badge}
-                focused={zone() === 'pills' && pillCur() === p.i}
+                focused={zone() === 'pills' && !navAway() && pillCur() === p.i}
                 ring={t().focus}
               />
             )}

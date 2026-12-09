@@ -107,7 +107,7 @@ export const actionRow = (p, o = {}) => {
   if (showsResume) {
     lead.push(o.longLabels
       ? { id: 'resume', icon: 'play', label: $L('Resume from {position}').replace('{position}', p.resumeTimeText), primary: true, long }
-      : { id: 'resume', icon: 'play', label: $L('Resume'), detail: p.resumeTimeText, primary: true, long })
+      : { id: 'resume', icon: 'play', label: $L('Resume'), detail: o.first ? `${$L('from')} ${p.resumeTimeText}` : p.resumeTimeText, primary: true, long })
   }
   if (showsPlay) {
     lead.push({

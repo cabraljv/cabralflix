@@ -14,7 +14,7 @@ import MiniPlayer from '../ui/components/music/MiniPlayer.jsx'
 // Cabralflix: the Netflix-style text nav (spec §1). The avatar at the left opens the account, then the text items left
 // aligned (scrolling sideways when they don't fit), and the clock at the right. An item is a pill: white 38% focused,
 // white 24% when it's the page on screen (store.navSection), clear otherwise; its text white and bold when focused or
-// selected, white 70% otherwise. Same box as the classic top bar (y 30, 92 tall), so pages lay out alike.
+// selected, white 70% otherwise. Cabralflix: the focused pill is white with dark ink. Same box as the classic top bar (y 30, 92 tall), so pages lay out alike.
 const ROW_X = 170
 const ROW_W = 1570
 const H = 60
@@ -22,7 +22,9 @@ const PAD = 28
 const GAP = 8
 const SIZE = 28
 
-const FOCUS_FILL = '#ffffff61'
+// Focus is white with dark ink (as everywhere in the app), so it never looks like the page on screen.
+const FOCUS_FILL = '#ffffffff'
+const FOCUS_INK = '#0a0a0cff'
 const SELECTED_FILL = '#ffffff3d'
 const INK = '#ffffffff'
 const DIM_INK = '#ffffffb3'
@@ -142,7 +144,7 @@ export default function TextNavBar(props) {
                     mountX={0.5}
                     y={(H - SIZE) / 2 + 1.5 + faceDy(SIZE, true)}
                     lineHeight={1}
-                    color={on() || sel() ? INK : DIM_INK}
+                    color={on() ? FOCUS_INK : sel() ? INK : DIM_INK}
                   >
                     {p.label}
                   </text>

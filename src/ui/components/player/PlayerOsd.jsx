@@ -36,6 +36,8 @@ export default function PlayerOsd(props) {
   const [active, setActive] = createSignal(false)
   const [ringA, setRingA] = createSignal(0)
   const [ringB, setRingB] = createSignal(0)
+  const [ringWA, setRingWA] = createSignal(0)
+  const [ringWB, setRingWB] = createSignal(0)
   const [flip, setFlip] = createSignal(false)
   const [logoSrc, setLogoSrc] = createSignal('')
   const [logoAspect, setLogoAspect] = createSignal(0)
@@ -106,17 +108,24 @@ export default function PlayerOsd(props) {
     const s = props.slots
     return (s && s[where] && s[where][i]) || ''
   }
+  // Cabralflix: in the Netflix-style bar the right group are labeled pills (Audio & Subtitles, More...).
+  const labeledW = (btn) => Math.round(20 + 34 + 12 + textWidth(btn.label || '', 24, 'bold') + 26)
   const btns = createMemo(() => {
     const b = props.buttons || { top: [], bottom: [] }
     const sz = size()
-    const xs = nf() ? netflixXs(b.top.length, b.bottom.length, sz).xs : buttonXs(b.top.length, b.bottom.length, sz)
+    const widths = list().map((btn, n) => (nf() && n >= b.top.length ? labeledW(btn) : sz))
+    const xs = nf() ? netflixXs(b.top.length, widths.slice(b.top.length), sz).xs : buttonXs(b.top.length, b.bottom.length, sz)
     const icon = isLive() ? 36 : 42
     return list().map((btn, n) => ({
       key: btn.id,
       x: xs[n],
+      w: widths[n],
+      labeled: widths[n] !== sz,
+      label: btn.label || '',
       src: `icons/${btn.icon}.webp`,
-      ix: (sz - icon) / 2,
-      is: icon,
+      ix: widths[n] !== sz ? 20 : (sz - icon) / 2,
+      iy: widths[n] !== sz ? (sz - 34) / 2 : (sz - icon) / 2,
+      is: widths[n] !== sz ? 34 : icon,
       color: btn.color || (btn.active ? ACTIVE : '#ffffff'),
       alpha: btn.disabled ? 0.3 : 1,
       chip: isLive(),
@@ -126,7 +135,10 @@ export default function PlayerOsd(props) {
   const focusBtn = () => ((active() || props.held) && row() === 'bottom' ? list()[cur()] || null : null)
   const tip = createMemo(() => {
     const b = focusBtn()
-    const x = b ? (btns()[cur()] || {}).x + size() / 2 : 0
+    const bb = btns()[cur()] || {}
+    // A labeled pill says what it is; only the round icons get a tooltip.
+    if (bb.labeled) return { on: false, label: ' ', x: 0, w: 0 }
+    const x = b ? bb.x + size() / 2 : 0
     const w = b ? textWidth(b.label, 18, 'bold') + 32 : 0
     return { on: !!b, label: (b && b.label) || ' ', x: Math.max(12, Math.min(1908 - w, x - w / 2)), w }
   })
@@ -155,16 +167,17 @@ export default function PlayerOsd(props) {
 
   const moveTo = (i) => {
     const x = (btns()[i] || {}).x || 0
+    const w = (btns()[i] || {}).w || size()
     // Already there: the showing ring only needs to sit on the button, which a new model can move.
     if (i === cur()) {
-      if (flip()) setRingB(x)
-      else setRingA(x)
+      if (flip()) setRingB(x), setRingWB(w)
+      else setRingA(x), setRingWA(w)
       return
     }
     const f = !flip()
     setFlip(f)
-    if (f) setRingB(x)
-    else setRingA(x)
+    if (f) setRingB(x), setRingWB(w)
+    else setRingA(x), setRingWA(w)
     setCur(i)
   }
   // Focusing the button row lands on play and pause.
@@ -184,8 +197,9 @@ export default function PlayerOsd(props) {
         const c = Math.max(0, i)
         setCur(c)
         const x = (btns()[c] || {}).x || 0
-        if (flip()) setRingB(x)
-        else setRingA(x)
+        const w = (btns()[c] || {}).w || size()
+        if (flip()) setRingB(x), setRingWB(w)
+        else setRingA(x), setRingWA(w)
       },
       { defer: true }
     )
@@ -263,7 +277,7 @@ export default function PlayerOsd(props) {
         return true
       }}
     >
-      <view width={1920} height={1080} color="#0000004d" />
+      <view alpha={nf() ? 0 : 1} width={1920} height={1080} color="#0000004d" />
       <TrickplayPreview
         cover
         tp={props.tp}
@@ -404,6 +418,18 @@ export default function PlayerOsd(props) {
         >
           {(props.netflix && props.netflix.remaining) || ' '}
         </text>
+        <text
+          alpha={nf() && props.seeking ? 1 : 0}
+          fontFamily={boldFont}
+          fontSize={26}
+          lineHeight={33}
+          x={Math.max(60, Math.min(BAR.X + barW() - 60, thumbX()))}
+          mountX={0.5}
+          y={lay().barY - 50}
+          color="#ffffffff"
+        >
+          {(props.netflix && props.netflix.at) || ' '}
+        </text>
         <view x={thumbX()} y={lay().barY + 3} width={21} height={21} mountX={0.5} mountY={0.5} scale={barFocused() ? 1.3 : 1}>
           <view width={21} height={21} borderRadius={10.5} color={CLEAR} shadow={THUMB_SHADOW} />
           <view width={21} height={21} borderRadius={10.5} color={barFocused() ? '#ffffffff' : props.barColors ? props.barColors.thumb : t().rangeThumb} />
@@ -489,7 +515,7 @@ export default function PlayerOsd(props) {
       <view y={lay().btnY} width={1920} height={size()}>
         <view
           x={ringA()}
-          width={size()}
+          width={ringWA() || size()}
           height={size()}
           borderRadius={size() / 2}
           color={ring().fill}
@@ -499,7 +525,7 @@ export default function PlayerOsd(props) {
         />
         <view
           x={ringB()}
-          width={size()}
+          width={ringWB() || size()}
           height={size()}
           borderRadius={size() / 2}
           color={ring().fill}
@@ -512,9 +538,20 @@ export default function PlayerOsd(props) {
             {(k) => {
               const b = kept.item(k)
               return (
-                <view x={b().x} width={size()} height={size()} alpha={b().alpha}>
+                <view x={b().x} width={b().w || size()} height={size()} alpha={b().alpha}>
                   <view alpha={b().chip ? 1 : 0} width={size()} height={size()} borderRadius={size() / 2} color="#ffffff24" border={CHIP_BORDER} />
-                  <view x={b().ix} y={b().ix} width={b().is} height={b().is} src={b().src} color={b().color} />
+                  <view x={b().ix} y={b().iy} width={b().is} height={b().is} src={b().src} color={b().color} />
+                  <text
+                    alpha={b().labeled ? 1 : 0}
+                    x={b().ix + b().is + 12}
+                    y={cssShift(24)}
+                    fontFamily={boldFont}
+                    fontSize={24}
+                    lineHeight={size()}
+                    color="#ffffffff"
+                  >
+                    {b().labeled ? b().label : ' '}
+                  </text>
                 </view>
               )
             }}

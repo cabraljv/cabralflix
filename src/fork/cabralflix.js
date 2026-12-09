@@ -107,3 +107,9 @@ export const DETAIL_ACTIONS_VISIBLE = 5
 export const DETAIL_ACTIONS_FIRST = ['seerrRequest', 'seerrCancel', 'seerrRequest4k', 'seerrCancel4k', 'trailer', 'favorite', 'watched', 'personalRating']
 export const DETAIL_TRAILER = true
 export const DETAIL_TABS_FIRST = ['seasons', 'cfSeasons', 'episodes', 'similar', 'collection']
+// What the app calls Seerr on screen (its tab on Details, Search's filter): household members don't know "Seerr".
+export const SEERR_LABEL = 'Catalog'
+// A movie in the library offers no Request or Cancel Request (Seerr's state lags the library by up to a minute).
+export const LIBRARY_MOVIE_NO_REQUEST = true
+// No update checks against Moonfin's GitHub releases (the fork's TV app is installed by hand).
+export const NO_UPDATE_CHECK = true

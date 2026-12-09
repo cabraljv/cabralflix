@@ -41,8 +41,8 @@ import { listenRemoteSearch, pendingRemoteSearch } from './remoteSearch.js'
 import { menuHold } from '../../ui/components/modals/menuHold.js'
 import { initialCardCount } from '../../utils/rowWindow.js'
 
-// The route isn't kept alive, so coming back from a result opens a fresh Search. Recent searches
-// stay on this device.
+// Cabralflix: the route is kept alive, so Back from a result lands on the same query and results. Recent searches
+// stay on this device, saved when a result is opened.
 const SEARCH_DEBOUNCE_MS = 400
 const MIN_SEARCH_LENGTH = 2
 const GLOBAL_FETCH_LIMIT = 240
@@ -203,7 +203,7 @@ export default function Search(props) {
   const [nativeOpen, setNativeOpen] = createSignal(false)
   const [unified, setUnified] = createSignal(false)
   const [caretOn, setCaretOn] = createSignal(true)
-  const placeholder = $L('Search movies, shows, music, and more...')
+  const placeholder = $L('Search movies and shows...')
   const clearLabel = $L('Clear')
   const clearW = Math.round(textWidth(clearLabel, 16) + 42)
   const font = uiFont()
@@ -350,7 +350,7 @@ export default function Search(props) {
     if (hasResults() || showRecent()) return null
     if (loading()) return null
     if (query().trim().length < MIN_SEARCH_LENGTH) {
-      return { k: 'empty', title: $L('Search for content'), sub: $L('Find movies, TV shows, music, and more'), y: 454 }
+      return { k: 'empty', title: $L('Search for content'), sub: $L('Find movies and TV shows'), y: 454 }
     }
     return { k: 'none', title: $L('No results found'), sub: $L('Try a different search term'), y: 348 }
   })
@@ -548,7 +548,7 @@ export default function Search(props) {
           if (found.length && id === my.req) showResults(found)
         })
       }
-      remember(q)
+      // Cabralflix: a query is remembered once a result is opened from it (openCard), not on every pause in typing.
       // Focus goes to the All tab unless a keyboard has the field.
       if (!kbOpen() && !nativeOpen()) later(() => hasResults() && !remoteActive() && focusAllTab(), 50)
       // Seerr and games load after the library results so the rows appear first.
@@ -577,7 +577,8 @@ export default function Search(props) {
     try {
       const res = await seerrApi.search(q)
       if (id !== my.req) return
-      const found = ((res && res.results) || []).filter((r) => r.mediaType !== 'person').slice(0, SEERR_CAP)
+      // Cabralflix: adult titles stay out of the household's search.
+      const found = ((res && res.results) || []).filter((r) => r.mediaType !== 'person' && !r.adult).slice(0, SEERR_CAP)
       setSeerrResults(found)
       if (props.preferRequests && found.length) {
         // Requests arrive after the rest, so the search moves over to them unless another tab was picked.
@@ -727,6 +728,8 @@ export default function Search(props) {
     setScroll(focusScroll(scroll(), top + musicTop(), top + card.h + musicTop(), old ? old.contentH : contentH()))
   }
   const openCard = (card) => {
+    const q = query().trim()
+    if (q.length >= MIN_SEARCH_LENGTH) remember(q)
     if (card.kind === 'seerr') return openSeerrItem(router, card.raw)
     if (card.kind === 'game') {
       const game = card.raw

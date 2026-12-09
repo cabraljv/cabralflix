@@ -7,8 +7,8 @@ import { getReleases, swapVersion } from './cabralflixApi.js'
 import { currentLine, versionRows } from './versionSwap.js'
 
 // Cabralflix: "Change version" for a library movie. Lists the versions the server's profile accepts (Radarr's
-// interactive search, about 10 s), "Automatic" first. OK on one asks to confirm (the file on disk is deleted), and
-// Replace sends it; the page then follows the new version's progress. Up and Down pick, Back goes back or closes.
+// interactive search, about 10 s), "Automatic" first. OK on one asks to confirm (the file on disk is deleted), the
+// confirm starting on Cancel, and Replace sends it; the page then follows the new version's progress. Up and Down pick, Back goes back or closes.
 // Props: `target` ({ type, tmdbId, title }), `held`, `onClose()`, `onSwapped(message)`, `ref`.
 const W = 1120
 const PAD = 40
@@ -98,7 +98,8 @@ export default function VersionSwapDialog(props) {
   const onEnter = () => {
     if (guard.down()) return true
     const s = state()
-    if (s === 'list') setState('confirm'), setConfirmBtn(0)
+    // Replacing deletes the file on the server, so the confirm starts on Cancel.
+    if (s === 'list') setState('confirm'), setConfirmBtn(1)
     else if (s === 'confirm') confirmBtn() === 0 ? send() : setState('list')
     else if (s === 'error' && props.onClose) props.onClose()
     return true
@@ -117,7 +118,7 @@ export default function VersionSwapDialog(props) {
     const row = picked()
     if (!row) return ''
     return row.release
-      ? `Replace the current file with ${row.title}? The current file is deleted now.`
+      ? `Replace the current file with ${row.release.title || row.title} (${row.title})? The current file is deleted now.`
       : 'Block the current version and let the server pick the next best one? The current file is deleted now.'
   }
 

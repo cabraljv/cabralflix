@@ -126,11 +126,18 @@ export const netflixLayout = ({ fetching } = {}) => {
   out.top = top - 60
   return out
 }
-export const netflixXs = (leftCount, rightCount, size) => {
+// `right` is how many right buttons there are (each `size` wide) or their widths (labeled pills).
+export const netflixXs = (leftCount, right, size) => {
+  const widths = Array.isArray(right) ? right : Array.from({ length: right }, () => size)
   const xs = []
   for (let i = 0; i < leftCount; i++) xs.push(PAD_X + i * (size + NETFLIX.GAP))
-  const rightStart = 1920 - PAD_X - rightCount * size - Math.max(0, rightCount - 1) * NETFLIX.GAP
-  for (let i = 0; i < rightCount; i++) xs.push(rightStart + i * (size + NETFLIX.GAP))
+  const rightW = widths.reduce((a, w) => a + w, 0) + Math.max(0, widths.length - 1) * NETFLIX.GAP
+  const rightStart = 1920 - PAD_X - rightW
+  let x = rightStart
+  widths.forEach((w) => {
+    xs.push(x)
+    x += w + NETFLIX.GAP
+  })
   const leftEnd = leftCount ? xs[leftCount - 1] + size : PAD_X
   return { xs, titleX: leftEnd + 32, titleW: Math.max(0, rightStart - 32 - (leftEnd + 32)) }
 }

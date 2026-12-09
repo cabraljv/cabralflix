@@ -1,3 +1,4 @@
+import {NO_UPDATE_CHECK} from '../fork/cabralflix.js';
 // Checks GitHub's releases for a newer version at most once a day, and stays quiet about one the
 // user dismissed. A release only counts when it carries this platform's package.
 
@@ -134,6 +135,7 @@ export const formatReleaseNotes = (notes) => {
 // The settings row wants an answer either way, unlike the launch check below
 // that stays quiet when a version was dismissed or nothing is new.
 export const checkForUpdatesDetailed = async () => {
+	if (NO_UPDATE_CHECK) return {updateAvailable: false, currentVersion: getCurrentVersion()};
 	const currentVersion = getCurrentVersion();
 	try {
 		const releaseInfo = await fetchLatestRelease();
@@ -165,6 +167,8 @@ export const downloadOtaUpdate = (manifest, onProgress) => window.__moonfinOta.d
 // The newer release to offer, or null. forceCheck skips the daily cooldown, and
 // includeDismissed offers a version the user closed before.
 export const checkForUpdates = async (forceCheck = false, {includeDismissed = false} = {}) => {
+	// Cabralflix: the TV app is installed by hand from the fork, so Moonfin's releases never apply.
+	if (NO_UPDATE_CHECK) return null;
 	if (!forceCheck) {
 		const shouldCheck = await shouldCheckForUpdate();
 		if (!shouldCheck) {

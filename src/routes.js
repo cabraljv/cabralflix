@@ -63,8 +63,8 @@ defineRoutes([
   { path: '/genres', component: Genres, keepAlive: true },
   { path: '/genres/:id', component: Genres, keepAlive: true },
   { path: '/favorites', component: Favorites, keepAlive: true },
-  // Search isn't kept alive, so Back from a result lands on a fresh one.
-  { path: '/search', component: Search },
+  // Cabralflix: Search is kept alive, so Back from a result lands on the same query and results.
+  { path: '/search', component: Search, keepAlive: true },
   { path: '/seerr', component: SeerrDiscover, keepAlive: true },
   { path: '/seerr/requests', component: SeerrRequests, keepAlive: true },
   // A title only Seerr knows opens on Details.

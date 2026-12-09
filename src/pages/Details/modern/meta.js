@@ -26,7 +26,7 @@ export const metaPieces = ({ item, settings: s, year, officialRating, runtime, e
       case 'parentalRating':
         return officialRating ? [{ kind: 'text', text: officialRating }] : []
       case 'runtimeAndSeasons': {
-        if (t === 'Series' && seasonCount) return [{ kind: 'text', text: $L('{count} Seasons').replace('{count}', seasonCount) }]
+        if (t === 'Series' && seasonCount) return [{ kind: 'text', text: seasonCount === 1 ? $L('1 Season') : $L('{count} Seasons').replace('{count}', seasonCount) }]
         if (t === 'Season' && episodes.length) return [{ kind: 'text', text: $L('{count} Episodes').replace('{count}', episodes.length) }]
         if (t === 'Episode' && item.ParentIndexNumber != null && item.IndexNumber != null) {
           let label = `S${item.ParentIndexNumber}:E${item.IndexNumber}`
@@ -41,7 +41,8 @@ export const metaPieces = ({ item, settings: s, year, officialRating, runtime, e
           if (ticks > 0) parts.push({ kind: 'runtime', text: formatDuration(ticks) })
           return parts
         }
-        if (runtime) return endsAt ? [{ kind: 'runtime', text: runtime }, { kind: 'text', text: endsAt }] : [{ kind: 'runtime', text: runtime }]
+        // Cabralflix: no "Ends at" on a title that can't play yet (only in the catalog).
+        if (runtime) return endsAt && item._seerrMediaId == null && item._seerrImdbId == null ? [{ kind: 'runtime', text: runtime }, { kind: 'text', text: endsAt }] : [{ kind: 'runtime', text: runtime }]
         return []
       }
       case 'status':
