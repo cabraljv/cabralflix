@@ -120,3 +120,46 @@ export const osdButtons = (f, s) => {
   }
   return { top, bottom }
 }
+
+// Cabralflix: video's controls as core's Netflix-style bar (video_player_screen.dart, _buildNetflixRow): play and
+// pause, 10 s back and forward on the left (top), the title in the middle, then next, episodes, one Audio & Subtitles
+// button and More on the right (bottom). Everything else waits behind More (`more`, opened as a list). Live TV keeps
+// its own row.
+export const netflixOsdButtons = (f, s) => {
+  if (f.isLive) return osdButtons(f, s)
+  const top = [
+    { id: 'playPause', icon: f.isPaused ? 'osd_Play' : 'osd_Pause', label: f.isPaused ? $L('Play') : $L('Pause'), action: 'playPause' },
+    { id: 'back10', icon: 'osd_Replay10', label: $L('Back 10 seconds'), action: 'back10' },
+    { id: 'fwd10', icon: 'osd_Forward10', label: $L('Forward 10 seconds'), action: 'fwd10' },
+  ]
+  const bottom = []
+  if (f.hasNextTrack) bottom.push({ id: 'nextTrack', icon: 'osd_Next', label: $L('Next'), action: 'nextTrack' })
+  else if (f.nextEpisode) bottom.push({ id: 'next', icon: 'osd_Next', label: $L('Next Episode'), action: 'next' })
+  if (f.canBrowseEpisodes) bottom.push({ id: 'episodes', icon: 'osd_Episodes', label: $L('Episodes'), action: 'episodes' })
+  if (f.audioCount > 1 || f.subtitleCount > 0 || f.canDownload) {
+    bottom.push({ id: 'tracks', icon: 'osd_Chat', label: $L('Audio & Subtitles'), action: 'tracks' })
+  }
+  const more = []
+  if (f.inParty) {
+    more.push({ id: 'partyChat', label: $L('Chat'), action: 'partyChat' }, { id: 'party', label: $L('Your watch party'), action: 'party' })
+  }
+  if (f.canFavorite) more.push({ id: 'favorite', label: f.isFavorite ? $L('Remove from Favorites') : $L('Add to Favorites'), action: 'favorite' })
+  if (f.chapterCount > 0) more.push({ id: 'chapters', label: $L('Chapters'), action: 'chapter' })
+  if (f.hasCast) more.push({ id: 'castAndCrew', label: $L('Cast & Crew'), action: 'cast' })
+  more.push(
+    { id: 'quality', label: $L('Playback Quality'), action: 'quality' },
+    { id: 'zoom', label: $L('Zoom').concat(` (${zoomLabel(f.zoomMode)})`), action: 'zoom' },
+    { id: 'sleep', label: $L('Sleep timer'), action: 'sleep' },
+    { id: 'restart', label: $L('Restart'), action: 'prevTrack' },
+    { id: 'info', label: $L('Playback Information'), action: 'info' }
+  )
+  bottom.push({ id: 'more', icon: 'more_horiz', label: $L('More'), action: 'more' })
+  return { top, bottom, more }
+}
+
+// "Kung Fu Panda 4", or "Severance  E3  In Perpetuity" for an episode, as the bar's middle shows it.
+export const netflixTitle = (item) => {
+  if (!item) return ''
+  if (!item.SeriesName) return item.Name || ''
+  return [item.SeriesName, item.IndexNumber != null ? `E${item.IndexNumber}` : '', item.Name || ''].filter(Boolean).join('  ')
+}

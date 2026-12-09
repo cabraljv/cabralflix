@@ -110,3 +110,27 @@ export const logoCrop = (result) => {
   const at = (p, span) => (span === 1 ? 0 : (p / 100) * (1 - span))
   return { left: at(pos[0], across), across, top: at(pos[1], down), down }
 }
+
+// Cabralflix: core's Netflix-style bar. The seek bar runs shorter, with the time left to its right, and one row of
+// buttons under it: the left group from the left edge, the right group ending at the right edge, the title between.
+export const NETFLIX = { TIME_W: 150, BAR_W: BAR.W - 150, GAP: 12 }
+export const netflixLayout = ({ fetching } = {}) => {
+  const btnY = 1080 - 24 - BTN
+  const barY = btnY - 40
+  let top = barY - 24
+  const out = { btnY, barY }
+  if (fetching) {
+    out.fetchY = top - FETCH_H
+    top = out.fetchY - 12
+  }
+  out.top = top - 60
+  return out
+}
+export const netflixXs = (leftCount, rightCount, size) => {
+  const xs = []
+  for (let i = 0; i < leftCount; i++) xs.push(PAD_X + i * (size + NETFLIX.GAP))
+  const rightStart = 1920 - PAD_X - rightCount * size - Math.max(0, rightCount - 1) * NETFLIX.GAP
+  for (let i = 0; i < rightCount; i++) xs.push(rightStart + i * (size + NETFLIX.GAP))
+  const leftEnd = leftCount ? xs[leftCount - 1] + size : PAD_X
+  return { xs, titleX: leftEnd + 32, titleW: Math.max(0, rightStart - 32 - (leftEnd + 32)) }
+}

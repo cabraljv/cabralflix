@@ -71,7 +71,7 @@ import { audioTrackDetail, numberedTrackName, sortSubtitleStreams, subtitleTrack
 import { getItemSecondarySubtitlePref, saveSecondarySubtitlePref, saveSubtitlePref, saveAudioPref } from '../../services/subtitlePrefs.js'
 import { resolveInitialSubtitle } from './initialSubtitle.js'
 import { asServerAudioStream, directPlayAudio, resolveSeriesAudio } from './initialAudio.js'
-import { osdButtons } from './osdButtons.js'
+import { netflixOsdButtons, netflixTitle } from './osdButtons.js'
 import { trackShortcutAction } from './trackShortcut.js'
 import { remoteShortcut } from '../../utils/keys.js'
 import { getVideoDisplayAspectRatio } from './aspectRatioUtils.js'
@@ -151,10 +151,15 @@ const MODALS = {
   cast: 'castModal',
   channels: 'carousel',
   quality: 'track',
+  // Cabralflix: the Netflix-style bar's Audio & Subtitles and More lists.
+  tracksMenu: 'track',
+  moreMenu: 'track',
   download: 'subsearch',
   record: 'record',
 }
 const TEXT_GLOW = { color: '#000000ff', x: 0, y: 0, blur: 12 }
+// Cabralflix: the lowest the subtitle lines sit while the Netflix-style bar shows (above its tooltip).
+const SUB_ABOVE_BAR = 845
 
 const clock = (sec0) => {
   let sec1 = sec0
@@ -328,7 +333,7 @@ export default function Player(props) {
     return dim > 0 ? 1 - dim / 100 : 1
   }
   const osdBtns = createMemo(() =>
-    osdButtons(
+    netflixOsdButtons(
       {
         isPaused: s.paused,
         isLive: s.isLive,
@@ -354,6 +359,14 @@ export default function Player(props) {
       settings.all() || {}
     )
   )
+  // Cabralflix: while the Netflix-style bar shows, the subtitle lines move up above it (and its tooltip) rather
+  // than sit on the seek bar.
+  const subLineY = () => (osdShown() && osdNetflix() ? Math.min(s.subY, SUB_ABOVE_BAR - s.subH) : s.subY)
+  // Cabralflix: the Netflix-style bar's title and time left (video only).
+  const osdNetflix = createMemo(() => {
+    if (s.isLive || !s.osdHead) return null
+    return { title: s.osdHead.nfTitle || s.osdHead.name || '', remaining: clock(Math.max(0, (s.dur || 0) - shownPosition())) }
+  })
   // The six time slots, each set by its own setting (playbackTimeAboveLeft and the rest).
   const osdSlots = createMemo(() => {
     const st = settings.all() || {}
@@ -700,8 +713,9 @@ export default function Player(props) {
   function headFor(item) {
     if (s.isLive) return { live: true, name: item.Name || 'Live TV', badge: item.ChannelNumber || '', program: '' }
     const logo = getLogoUrl(item._serverUrl || getServerUrl(), item, { maxWidth: 800, quality: 90 })
-    if (item.SeriesName) return { logo, name: item.SeriesName, line: `S${item.ParentIndexNumber}:E${item.IndexNumber} - ${item.Name}` }
-    return { logo, name: item.Name, line: '' }
+    const nfTitle = netflixTitle(item)
+    if (item.SeriesName) return { logo, name: item.SeriesName, line: `S${item.ParentIndexNumber}:E${item.IndexNumber} - ${item.Name}`, nfTitle }
+    return { logo, name: item.Name, line: '', nfTitle }
   }
   // The program airing on the channel, for the top bar and the timeline, checked every minute.
   function loadLiveProgram(item) {
@@ -1745,7 +1759,23 @@ export default function Player(props) {
     else if (kind === 'channels') fillCarousel()
     else if (kind === 'download') openSubtitleSearch()
     else if (kind === 'record') refs.record.open(recording(), my.item)
-    else if (kind === 'quality') {
+    else if (kind === 'tracksMenu') {
+      const audio = (my.info.audioStreams || []).find((st) => st.index === my.audioIndex)
+      const sub = (my.info.subtitleStreams || []).find((st) => st.index === my.subIndex)
+      track.open({
+        title: $L('Audio & Subtitles'),
+        rows: [
+          { id: 'audio', label: $L('Audio'), detail: (audio && audio.displayTitle) || '' },
+          { id: 'subtitles', label: $L('Subtitles'), detail: sub ? sub.displayTitle || '' : $L('None') },
+          ...cancelRows,
+        ],
+      })
+    } else if (kind === 'moreMenu') {
+      track.open({
+        title: $L('More'),
+        rows: (osdBtns().more || []).map((b) => ({ id: b.action, label: b.label })).concat(cancelRows),
+      })
+    } else if (kind === 'quality') {
       const chosen = my.quality == null ? null : my.quality
       track.open({
         title: $L('Max Bitrate'),
@@ -1782,6 +1812,11 @@ export default function Player(props) {
     if (kind === 'subs' && id === 'appearance') return openPanel('subSettings')
     if (kind === 'subs' && id === 'download') return openPanel('download')
     if (kind === 'subSlot') return openPanel(id === 'secondary' ? 'secSubs' : 'subs')
+    if (kind === 'tracksMenu') return openPanel(id === 'audio' ? 'audio' : secondaryOffered() ? 'subSlot' : 'subs')
+    if (kind === 'moreMenu') {
+      closePanel()
+      return onOsdAction(id)
+    }
     if (kind === 'secSubs' && id === 'offset') return openPanel('secOffset')
     if (kind === 'secSubs' && id === 'appearance') return openPanel('secAppearance')
     closePanel()
@@ -1993,7 +2028,12 @@ export default function Player(props) {
     } else if (action === 'forward') {
       dropScrub()
       seekBy(skipForwardSeconds(settings.all()))
-    } else if (action === 'next') playNextNow()
+    } else if (action === 'back10' || action === 'fwd10') {
+      dropScrub()
+      seekBy(action === 'back10' ? -10 : 10)
+    } else if (action === 'tracks') openPanel('tracksMenu')
+    else if (action === 'more') openPanel('moreMenu')
+    else if (action === 'next') playNextNow()
     // Nothing is queued behind a video, so Previous restarts it.
     else if (action === 'prevTrack') {
       dropScrub()
@@ -2931,7 +2971,7 @@ export default function Player(props) {
         texture={s.subTex}
         color="#ffffffff"
         x={s.subX}
-        y={s.subY}
+        y={subLineY()}
         width={s.subW}
         height={s.subH}
       />
@@ -2942,6 +2982,7 @@ export default function Player(props) {
         shown={osdShown()}
         dim={osdDim()}
         head={s.osdHead}
+        netflix={osdNetflix()}
         slots={osdSlots()}
         progress={progress()}
         buffered={s.buffered}
