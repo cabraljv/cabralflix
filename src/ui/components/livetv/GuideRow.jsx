@@ -10,8 +10,8 @@ import { tx } from '../../fx.js'
 // its own container so the layers keep their order.
 const NO_CELL = { x: 0, w: 0, a: 0 }
 const CONTAIN = { resizeMode: { type: 'contain' } }
-const CH_EDGE = { width: 1.5, color: hex('#00a4dcb3') }
-const CELL_EDGE = { width: 3, color: hex('#00a4dc') }
+const CH_EDGE = { width: 1.5, color: hex('#e50914b3') }
+const CELL_EDGE = { width: 3, color: hex('#e50914') }
 const BAR_R = [4, 0, 0, 4]
 const byK = (it) => it.k
 
@@ -60,7 +60,7 @@ export default function GuideRow(props) {
   return (
     <view y={props.y || 0} width={1850} height={87}>
       <view x={9} width={278} height={87} borderRadius={14.5} color="#353940f0" alpha={onCh() ? 0 : 1} />
-      <view x={9} width={278} height={87} borderRadius={14.5} color="#00a4dc29" border={CH_EDGE} alpha={onCh() ? 1 : 0} />
+      <view x={9} width={278} height={87} borderRadius={14.5} color="#e5091429" border={CH_EDGE} alpha={onCh() ? 1 : 0} />
       <view>
         <For each={logo.keys()}>{(k) => <view x={22} y={1} width={91} height={85} src={k} textureOptions={CONTAIN} />}</For>
       </view>
@@ -80,7 +80,7 @@ export default function GuideRow(props) {
           {(k) => {
             const n = num.item(k)
             return (
-              <view x={n().x} y={8.5} width={n().w} height={33} borderRadius={10} color={onCh() ? '#00a4dc' : '#ffffff1f'}>
+              <view x={n().x} y={8.5} width={n().w} height={33} borderRadius={10} color={onCh() ? '#e50914' : '#ffffff1f'}>
                 <text fontFamily={uiFont('bold')} fontSize={19} x={9} y={n().ty} lineHeight={33} color={onCh() ? '#062430' : '#ffffffd9'}>
                   {n().text}
                 </text>
@@ -102,7 +102,7 @@ export default function GuideRow(props) {
       >
         {ch().name}
       </text>
-      <view x={296} width={1} height={87} color="#8ec8f054" />
+      <view x={296} width={1} height={87} color="#ffffff33" />
 
       <view x={297} y={3} width={1553} height={81}>
         <view>
@@ -208,7 +208,7 @@ export default function GuideRow(props) {
               const p = progress.item(k)
               return (
                 <view x={p().x} y={75} width={p().w} height={6} color="#404040" alpha={p().a}>
-                  <view width={p().fill} height={6} color="#00a4dc" />
+                  <view width={p().fill} height={6} color="#e50914" />
                 </view>
               )
             }}

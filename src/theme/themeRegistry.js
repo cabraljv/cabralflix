@@ -3,7 +3,7 @@ import {parseThemeSpec} from './themeSpec';
 const moonfinTheme = parseThemeSpec({
 	schemaVersion: 1,
 	id: 'moonfin',
-	displayName: 'Moonfin',
+	displayName: 'Cabralflix',
 	colors: {
 		background: '#FF101010',
 		onBackground: '#FFFFFFFF',
@@ -11,38 +11,48 @@ const moonfinTheme = parseThemeSpec({
 		onSurface: '#FFFFFFFF',
 		surfaceVariant: '#FF252525',
 		scrim: '#CC000000',
-		accent: '#FF00A4DC',
+		accent: '#FFE50914',
 		onAccent: '#FFFFFFFF',
 		buttonNormal: '#FF2A2A2A',
 		buttonFocused: '#FFFFFFFF',
 		buttonDisabled: '#FF1E1E1E',
 		buttonActive: '#FF3A3A3A',
 		onButtonNormal: '#FFFFFFFF',
-		onButtonFocused: '#FF00A4DC',
+		onButtonFocused: '#FF141414',
 		onButtonDisabled: '#FF666666',
 		inputBackground: '#FF2A2A2A',
 		inputFocused: '#FF3A3A3A',
 		inputBorder: '#FF404040',
-		inputBorderFocused: '#FF00A4DC',
+		inputBorderFocused: '#FFE50914',
 		rangeTrack: '#FF404040',
-		rangeProgress: '#FF00A4DC',
-		rangeThumb: '#FF00A4DC',
+		rangeProgress: '#FFE50914',
+		rangeThumb: '#FFE50914',
 		seekbarBuffered: '#80FFFFFF',
-		badgeBackground: '#FF00A4DC',
+		badgeBackground: '#FFE50914',
 		onBadge: '#FFFFFFFF',
-		badgeUnplayed: '#FF00A4DC',
+		badgeUnplayed: '#FFE50914',
 		badgeWatched: '#FF22C55E',
 		recordingActive: '#FFEF4444',
 		recordingScheduled: '#FFF59E0B'
 	},
 	borders: {
 		cardBorder: {color: '#00000000', width: 1},
-		chipBorder: {color: '#558EC8F0', width: 1},
-		focusBorder: {color: '#FF00A4DC', width: 2},
+		chipBorder: {color: '#33FFFFFF', width: 1},
+		focusBorder: {color: '#FFE50914', width: 2},
 		cardRadius: 8,
 		chipRadius: 999,
-		chipBackground: '#1F8EC8F0',
+		chipBackground: '#1AFFFFFF',
 		focusGlow: []
+	},
+	// Cabralflix: the logo's red for anything in progress, and neutral type tags, instead of blue and purple.
+	semantic: {
+		statusAvailable: '#FF22C55E',
+		statusRequested: '#FFE50914',
+		statusPending: '#FFEAB308',
+		statusDownloading: '#FFE50914',
+		statusError: '#FFEF4444',
+		mediaTypeBadgeMovie: '#B3000000',
+		mediaTypeBadgeShow: '#B3000000'
 	}
 });
 

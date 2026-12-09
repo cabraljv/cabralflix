@@ -69,7 +69,7 @@ export default function SocialRow(props) {
       ))}
       {each(avatars, (t) => (
         <view x={t().x} y={t().y} width={56} height={56}>
-          <view width={56} height={56} borderRadius={28} color="#00a4dc40" />
+          <view width={56} height={56} borderRadius={28} color="#e5091440" />
           <text fontFamily={t().font} fontSize={24} lineHeight={33} x={28} mountX={0.5} y={13.54} color="#ffffffff">
             {t().letter || ' '}
           </text>
@@ -128,7 +128,7 @@ export default function SocialRow(props) {
         </text>
       ))}
       {each(checks, (t) => (
-        <view x={t().right - 30} y={t().mid - 15} width={30} height={30} src="icons/ach/check_circle.webp" color="#00a4dcff" />
+        <view x={t().right - 30} y={t().mid - 15} width={30} height={30} src="icons/ach/check_circle.webp" color="#e50914ff" />
       ))}
       {each(chevrons, (t) => (
         <view
@@ -141,7 +141,7 @@ export default function SocialRow(props) {
         />
       ))}
       {each(unreads, (t) => (
-        <view x={t().right - t().w} y={t().mid - 18} width={t().w} height={36} borderRadius={18} color="#00a4dcff">
+        <view x={t().right - t().w} y={t().mid - 18} width={t().w} height={36} borderRadius={18} color="#e50914ff">
           <text fontFamily={t().font} fontSize={20} lineHeight={33} x={t().w / 2} mountX={0.5} y={3.2} color="#ffffffff">
             {String(t().count)}
           </text>

@@ -54,11 +54,11 @@ assert.deepEqual(titles(sortItems(items, 'size', 'zzz')), [])
 assert.equal(items[0].title, 'beta')
 
 // The disk card: fractions, legend and alert colors.
-const ok = diskModel({ total: 1e12, used: 5e11, free: 5e11 }, items, '#00a4dcff')
+const ok = diskModel({ total: 1e12, used: 5e11, free: 5e11 }, items, '#e50914ff')
 assert.equal(ok.usedFrac, 0.5)
 assert.equal(ok.libFrac, 0.019)
 assert.equal(ok.level, 'accent')
-assert.equal(ok.color, '#00a4dcff')
+assert.equal(ok.color, '#e50914ff')
 assert.equal(ok.free, '500 GB')
 assert.equal(ok.of, 'free of 1.0 TB')
 assert.deepEqual(

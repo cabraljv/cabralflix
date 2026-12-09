@@ -124,7 +124,7 @@ export default function Requests(props) {
       return {
         key: tab.id, x: at, w, h, label: tab.label, textY: (h - 33) / 2 + 2.5,
         badge: badgeW ? { text: String(tab.count), w: badgeW, x: 34.6 + textW + 12, y: (h - 38) / 2 } : null,
-        fill: selected ? '#00a4dc2e' : '#ffffff0f', border: selected ? '#00a4dc99' : '#00000000',
+        fill: selected ? '#e509142e' : '#ffffff0f', border: selected ? '#e5091499' : '#00000000',
         ink: selected || focused ? '#ffffffff' : '#ffffffa6', ring: focused ? 1 : 0,
       }
     })
@@ -148,7 +148,7 @@ export default function Requests(props) {
       const focused = zone() === 'filters' && !thread() && i === filterCur()
       return {
         key: `${view()}-${id}`, id, x: at, w, label, countText, countX: 22.6 + textW + 9.6,
-        fill: selected ? '#00a4dc29' : '#ffffff0f', border: selected ? '#00a4dc99' : '#ffffff2e',
+        fill: selected ? '#e5091429' : '#ffffff0f', border: selected ? '#e5091499' : '#ffffff2e',
         ink: selected || focused ? '#ffffffff' : '#ffffffa6', ring: focused ? 1 : 0,
       }
     })
@@ -639,7 +639,7 @@ export default function Requests(props) {
                 {p.label}
               </text>
               <Show when={p.badge}>
-                <view x={p.badge.x} y={p.badge.y} width={p.badge.w} height={38} borderRadius={19} color="#00a4dcff">
+                <view x={p.badge.x} y={p.badge.y} width={p.badge.w} height={38} borderRadius={19} color="#e50914ff">
                   <text x={10.8} y={3.9} fontFamily={boldFont} fontSize={18} lineHeight={33} color="#ffffffff">
                     {p.badge.text}
                   </text>
@@ -659,7 +659,7 @@ export default function Requests(props) {
               <text x={22.6} y={10} fontFamily={pillFont} fontSize={21.6} lineHeight={33} color={c.ink}>
                 {c.label}
               </text>
-              <text x={c.countX} y={10} fontFamily={boldFont} fontSize={21.6} lineHeight={33} color="#00a4dcff">
+              <text x={c.countX} y={10} fontFamily={boldFont} fontSize={21.6} lineHeight={33} color="#e50914ff">
                 {c.countText}
               </text>
             </view>

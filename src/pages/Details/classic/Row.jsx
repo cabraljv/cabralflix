@@ -39,8 +39,8 @@ const NEON_GLOW = glowShadow({ color: '#ff2e9233', x: 0, y: 0, blur: 14, spread:
 const COUNT_SHADOW = glowShadow({ color: '#00000099', x: 0, y: 1.5, blur: 4, spread: 0 }).shadow
 const SEASON_SHADOW = glowShadow({ color: '#00000099', x: 0, y: 8, blur: 24, spread: 0 }).shadow
 const DEFAULT_T = {
-  focus: '#ffffffff', accent: '#00a4dcff', onSurface: '#ffffffff', recordingActive: '#ff4757ff', badgeWatched: '#00a4dcff', badgeUnplayed: '#00a4dcff', onBadge: '#ffffffff', surface: '#111111ff',
-  os: () => '#ffffff0f', accentA: () => '#00a4dcff',
+  focus: '#ffffffff', accent: '#e50914ff', onSurface: '#ffffffff', recordingActive: '#ff4757ff', badgeWatched: '#e50914ff', badgeUnplayed: '#e50914ff', onBadge: '#ffffffff', surface: '#111111ff',
+  os: () => '#ffffff0f', accentA: () => '#e50914ff',
 }
 const NO_ROW = { k: '', cells: [], title: '', kind: 'none', mode: 'none', cardsY: 0, clipX: 0, clipW: 0, h: 0 }
 const GONE = {
@@ -356,7 +356,7 @@ export default function ClassicRow(props) {
     return (
       <view x={c().x} width={520} height={250}>
         <view width={520} height={250} borderRadius={16} color={p.on ? '#34343cd1' : '#24242ab8'} />
-        <view width={520} height={250} borderRadius={16} color="#00000001" border={{ width: 3, color: hex('#00a4dcff') }} alpha={p.on ? 1 : 0} />
+        <view width={520} height={250} borderRadius={16} color="#00000001" border={{ width: 3, color: hex('#e50914ff') }} alpha={p.on ? 1 : 0} />
         <view x={27} y={31} width={56} height={56} borderRadius={28} color="#ffffff29">
           <text letterSpacing={sp()} y={13.5} fontFamily={bold()} fontSize={26} lineHeight={34} maxWidth={56} contain="width" textAlign="center" color="#ffffffff">
             {c().initial}
@@ -428,10 +428,10 @@ export default function ClassicRow(props) {
         <text letterSpacing={sp()} x={75} y={27} fontFamily={c().labelFont} fontSize={24} lineHeight={33} maxWidth={868} maxLines={1} color="#ffffffff">
           {c().label}
         </text>
-        <text letterSpacing={sp()} x={c().ctaX} y={27} fontFamily={bold()} fontSize={20} lineHeight={33} color="#00a4dcff">
+        <text letterSpacing={sp()} x={c().ctaX} y={27} fontFamily={bold()} fontSize={20} lineHeight={33} color="#e50914ff">
           {c().cta}
         </text>
-        <view x={1107} y={29.5} width={24} height={24} src="icons/d/chevronRight.webp" color="#00a4dcff" />
+        <view x={1107} y={29.5} width={24} height={24} src="icons/d/chevronRight.webp" color="#e50914ff" />
         <view width={1162} height={83} borderRadius={12} color="#00000001" border={{ width: 3, color: hex(p.on ? '#ffffffff' : '#ffffff1f') }} />
       </view>
     )
@@ -485,7 +485,7 @@ export default function ClassicRow(props) {
     return (
       <view x={c().x} width={c().w} height={c().h}>
         <view width={c().w} height={c().h} borderRadius={8} color="#ffffff1f" alpha={p.on ? 1 : 0} />
-        <view width={c().w} height={c().h} borderRadius={8} color="#00000001" border={{ width: 2, color: hex('#00a4dc99') }} alpha={p.on ? 1 : 0} />
+        <view width={c().w} height={c().h} borderRadius={8} color="#00000001" border={{ width: 2, color: hex('#e5091499') }} alpha={p.on ? 1 : 0} />
         <text letterSpacing={sp()}
           x={16}
           y={(c().h - 33) / 2 + 2}

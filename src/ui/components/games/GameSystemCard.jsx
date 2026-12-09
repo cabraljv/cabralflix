@@ -45,7 +45,7 @@ export default function GameSystemCard(props) {
       transition={{ scale: { duration: 150, easing: 'ease' } }}
     >
       <view x={-4} y={-4} width={433.5} height={191} borderRadius={16} color="#00000000" shadow={NEON_GLOW} alpha={props.focused && neon() ? 1 : 0} />
-      <view x={-4} y={-4} width={433.5} height={191} borderRadius={16} color={neon() ? '#00a4dc' : '#ffffff'} alpha={props.focused ? 1 : 0} />
+      <view x={-4} y={-4} width={433.5} height={191} borderRadius={16} color={neon() ? '#e50914' : '#ffffff'} alpha={props.focused ? 1 : 0} />
       <view width={TILE_W} height={TILE_H} borderRadius={12} color="#ffffff14" />
       <view x={1} y={1} width={423.5} height={181} borderRadius={11} color={t().bg} />
       <view>
@@ -64,7 +64,7 @@ export default function GameSystemCard(props) {
         maxWidth={249.5}
         maxLines={2}
         textShadow={NAME_SHADOW}
-        color={neon() ? '#00a4dc' : '#ffffff'}
+        color={neon() ? '#e50914' : '#ffffff'}
       >
         {t().name}
       </text>

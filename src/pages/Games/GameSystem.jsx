@@ -32,7 +32,7 @@ const GRID_VIEW = 754
 // The focused game's block, which the Show Media Details setting takes out of the column.
 const INFO_H = 152
 const BACKDROP_KINDS = ['snap', 'title', 'boxart']
-const ACCENT = '#00a4dc'
+const ACCENT = '#e50914'
 const RING = { width: 3, color: hex('#ffffff') }
 const LETTER_RING = { width: 1, color: hex(ACCENT) }
 

@@ -11,7 +11,7 @@ const SORT_LABELS = { number: 'Channel Number', name: 'Name', favoritesFirst: 'F
 
 // The button colors stay fixed under every theme, but the faces follow the theme's font, so these
 // are read when a popup opens.
-export const BTN = () => ({ color: ACCENT, focusBg: '#00a4dc40', font: uiFont('medium') })
+export const BTN = () => ({ color: ACCENT, focusBg: '#e5091440', font: uiFont('medium') })
 const DANGER = () => ({ color: '#e0685c', focusBg: '#e0685c40', font: uiFont('medium') })
 // Recordings' own danger red.
 export const REC_DANGER = () => ({ color: '#f44336', focusBg: '#f4433640', font: uiFont('medium') })
@@ -74,7 +74,7 @@ export const programPopup = ({ program, channel, now, clockDisplay }) => {
   return m
 }
 
-const optionRow = (k, y, w) => ({ k, y, x: 0, w, h: 69, r: 12, focusBg: '#00a4dc40', icons: [], texts: [] })
+const optionRow = (k, y, w) => ({ k, y, x: 0, w, h: 69, r: 12, focusBg: '#e5091440', icons: [], texts: [] })
 
 export const sortPopup = (sortBy) => {
   const options = []
@@ -151,7 +151,7 @@ export const seriesPopup = (selected, titleStyle = null) => {
     body: (ctx) => {
       SERIES_EPISODE_CHOICES.forEach((choice, i) => {
         const on = choice.key === selected
-        const o = { k: choice.key, id: choice.key, x: ctx.x, y: i * 108, w: ctx.w, h: 108, r: 0, focusBg: '#00a4dc4d', icons: [], texts: [] }
+        const o = { k: choice.key, id: choice.key, x: ctx.x, y: i * 108, w: ctx.w, h: 108, r: 0, focusBg: '#e509144d', icons: [], texts: [] }
         o.icons.push({ k: 'i', x: 36, y: 39, s: 30, r: 0, src: on ? 'icons/track_selected.webp' : 'icons/track_unselected.webp', color: on ? ACCENT : '#ffffff8c', border: { w: 0, color: '#00000000' } })
         const label = $L(choice.label)
         const detail = $L(choice.detail)

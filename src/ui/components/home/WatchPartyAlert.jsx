@@ -66,7 +66,7 @@ export default function WatchPartyAlert(props) {
         <view y={bodyH()} width={640} height={5} color="#2a2a2aff">
           <view
             height={5}
-            color="#00a4dcff"
+            color="#e50914ff"
             width={running() ? 0 : 640}
             transition={tx(running() ? { width: { duration: 8000, easing: 'linear' } } : undefined)}
           />

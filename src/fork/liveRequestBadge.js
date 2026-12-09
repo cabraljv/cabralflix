@@ -10,7 +10,7 @@ const AVAILABLE = 5
 export const LIVE_FILLS = {
   ready: '#16a34af2',
   warn: '#d97706f2',
-  busy: '#2563ebf2',
+  busy: '#e50914f2',
 }
 
 // { type, tmdbId } to follow for a Seerr request, or null: only an approved HD request whose title isn't in the

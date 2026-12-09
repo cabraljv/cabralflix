@@ -22,7 +22,7 @@ const NONE = '#00000000'
 const COVER = { resizeMode: { type: 'cover' } }
 // The header, banner and chips keep the default blue whatever the theme. Only the rows' See All
 // follows it.
-const SHEET_ACCENT = '#00a4dc'
+const SHEET_ACCENT = '#e50914'
 const sheetGlow = (alpha, blur) => ({ color: shadowColor(SHEET_ACCENT + Math.round(alpha * 255).toString(16)), x: 0, y: 0, blur, spread: 1 })
 const CHIP_GLOW = sheetGlow(0.45, 14)
 const HERO_GLOW = sheetGlow(0.47, 18)
@@ -296,7 +296,7 @@ export default function ClassicMusic(props) {
                 {(src) => <view x={1} y={1} width={220} height={220} src={src} textureOptions={COVER} />}
               </Show>
             </view>
-            <text fontFamily={uiFont('bold')} fontSize={11} letterSpacing={1} x={245} y={lineY(56.5, 33, 11)} color="#00a4dcff">
+            <text fontFamily={uiFont('bold')} fontSize={11} letterSpacing={1} x={245} y={lineY(56.5, 33, 11)} color="#e50914ff">
               {$L('JUMP BACK IN')}
             </text>
             <text fontFamily={fontFor((props.featured && props.featured.Name) || '', 'bold')} fontSize={24} x={245} y={lineY(56.5 + 39, 33, 24)} maxWidth={1454} maxLines={1} color="#ffffffff">
@@ -306,7 +306,7 @@ export default function ClassicMusic(props) {
               {subtitleFor(props.featured)}
             </text>
             <view x={1723} y={85} width={52} height={52} borderRadius={26} color={NONE} shadow={PLAY_GLOW} alpha={heroFocus() ? 1 : 0} />
-            <view x={1723} y={85} width={52} height={52} borderRadius={26} color="#00a4dcff">
+            <view x={1723} y={85} width={52} height={52} borderRadius={26} color="#e50914ff">
               <view x={10} y={10} width={32} height={32} src="icons/mus_play.webp" color="#ffffffff" />
             </view>
           </view>
@@ -325,7 +325,7 @@ export default function ClassicMusic(props) {
                 const f = () => chipFocus() === ch().i
                 return (
                   <view x={ch().x} width={ch().w} height={55}>
-                    <view width={ch().w} height={55} borderRadius={22} color={f() ? '#00a4dcff' : '#ffffff17'} border={{ width: 1, color: hex(f() ? SHEET_ACCENT : NONE) }} />
+                    <view width={ch().w} height={55} borderRadius={22} color={f() ? '#e50914ff' : '#ffffff17'} border={{ width: 1, color: hex(f() ? SHEET_ACCENT : NONE) }} />
                     <view x={19} y={15.5} width={24} height={24} src={'icons/' + ch().icon + '.webp'} color={f() ? '#ffffffff' : '#ffffffcc'} />
                     <text fontFamily={uiFont('bold')} fontSize={15} x={53} y={lineY(11, 33, 15)} color={f() ? '#ffffffff' : '#ffffffcc'}>
                       {ch().label}
@@ -364,14 +364,14 @@ export default function ClassicMusic(props) {
       <view x={60} y={16} width={62} height={62} borderRadius={31} color={NONE} shadow={CHIP_GLOW} alpha={homeFocus() ? 1 : 0} />
       <view x={1798} y={16} width={62} height={62} borderRadius={31} color={NONE} shadow={CHIP_GLOW} alpha={filterFocus() ? 1 : 0} />
       <view x={60} y={16} width={62} height={62}>
-        <view width={62} height={62} borderRadius={31} color={homeFocus() ? '#00a4dcff' : '#ffffff17'} border={{ width: 1, color: hex(homeFocus() ? SHEET_ACCENT : NONE) }} />
+        <view width={62} height={62} borderRadius={31} color={homeFocus() ? '#e50914ff' : '#ffffff17'} border={{ width: 1, color: hex(homeFocus() ? SHEET_ACCENT : NONE) }} />
         <view x={19} y={19} width={24} height={24} src="icons/nav_home.webp" color={homeFocus() ? '#ffffffff' : '#ffffffcc'} />
       </view>
       <text fontFamily={uiFont()} fontSize={34} x={136} y={lineY(31, 42, 34) - 3} maxWidth={1648} contain="width" textAlign="center" maxLines={1} color="#ffffffff">
         {title()}
       </text>
       <view x={1798} y={16} width={62} height={62}>
-        <view width={62} height={62} borderRadius={31} color={filterFocus() ? '#00a4dcff' : '#ffffff17'} border={{ width: 1, color: hex(filterFocus() ? SHEET_ACCENT : NONE) }} />
+        <view width={62} height={62} borderRadius={31} color={filterFocus() ? '#e50914ff' : '#ffffff17'} border={{ width: 1, color: hex(filterFocus() ? SHEET_ACCENT : NONE) }} />
         <view x={19} y={19} width={24} height={24} src="icons/mus_filter.webp" color={filterFocus() ? '#ffffffff' : '#ffffffcc'} />
       </view>
       <view>

@@ -17,7 +17,7 @@ const { sortPopup, programPopup } = await import('./livetvPopups.js')
 assert.equal(ROW_H, 87)
 // The window spans three hours across the 1553 wide program area.
 assert.equal(Math.round(PX * 30 * 60000 * 10) / 10, 258.8)
-assert.equal(rgba('0, 164, 220', 0.14), '#00a4dc24')
+assert.equal(rgba('229, 9, 20', 0.14), '#e5091424')
 assert.equal(collapse('Mon  8:00 AM –  9:00 AM'), 'Mon 8:00 AM – 9:00 AM')
 
 const ws = Date.UTC(2026, 10, 23, 15, 0)
@@ -28,7 +28,7 @@ const cell = (p, kind = 'program') => ({ kind, start: Math.max(ws, Date.parse(p.
 const [live] = cellModels([cell(prog(ws - 30 * 60000, 60))], ws, now, 'No program data')
 assert.equal(live.marker.length, 1)
 assert.equal(live.progress.length, 1)
-assert.equal(live.bg, '#00a4dc24')
+assert.equal(live.bg, '#e5091424')
 assert.equal(live.title[0].lines, 2)
 // An episode line takes the second line, so the title stays on one.
 const [ep] = cellModels([cell(prog(ws + 60 * 60000, 60, { EpisodeTitle: 'Pilot' }))], ws, now, 'No program data')

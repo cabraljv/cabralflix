@@ -225,13 +225,13 @@ export default function Stage(props) {
         out.imgs.push({ k: 'favI', x: L + 19, y: PAD_TOP + 19, w: 25, h: 25, src: 'icons/d/favorite.webp', color: onBadge })
       }
       if (ud.Played) {
-        out.rects.push({ k: 'seen', x: L + POSTER_W - 53, y: PAD_TOP + 10, w: 43, h: 43, r: 21.5, color: t.badgeWatched || '#00a4dce6', bw: 1.5, bc: onBadge })
+        out.rects.push({ k: 'seen', x: L + POSTER_W - 53, y: PAD_TOP + 10, w: 43, h: 43, r: 21.5, color: t.badgeWatched || '#e50914e6', bw: 1.5, bc: onBadge })
         out.imgs.push({ k: 'seenI', x: L + POSTER_W - 53 + 8.5, y: PAD_TOP + 18.5, w: 26, h: 26, src: 'icons/d/watched.webp', color: onBadge })
       }
       const progress = ud.PlayedPercentage || 0
       if (progress > 0 && progress < 100) {
         out.rects.push({ k: 'track', x: L + 10, y: PAD_TOP + posterH - 20, w: POSTER_W - 20, h: 10, r: 5, color: '#0000008a' })
-        out.rects.push({ k: 'fill', x: L + 10, y: PAD_TOP + posterH - 20, w: ((POSTER_W - 20) * progress) / 100, h: 10, r: 5, color: t.accent || '#00a4dcff' })
+        out.rects.push({ k: 'fill', x: L + 10, y: PAD_TOP + posterH - 20, w: ((POSTER_W - 20) * progress) / 100, h: 10, r: 5, color: t.accent || '#e50914ff' })
       }
       const actY = PAD_TOP + posterH + 28
       const actH = 86 + (m.buttons.length > 1 ? 24 + 86 : 0) + 34

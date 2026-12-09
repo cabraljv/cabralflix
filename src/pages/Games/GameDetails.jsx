@@ -112,7 +112,7 @@ export default function GameDetails(props) {
     const labelY = 3 + cssShift(39, uiFont('bold'))
     return placeButtons(list, textWidth).map((b, i) => {
       const focused = st.pageFocused && st.zone === 'actions' && st.cur === i && !st.picker && !st.unsupported
-      const fill = focused ? '#e6e6e6' : b.kind === 'primary' ? '#00a4dc' : b.kind === 'core' ? '#2e74e0' : '#7d848c'
+      const fill = focused ? '#e6e6e6' : b.kind === 'primary' ? '#e50914' : b.kind === 'core' ? '#2e74e0' : '#7d848c'
       return { ...b, focused, fill, labelY, ink: focused ? '#4c5059' : '#e6e6e6', fillAlpha: b.disabled ? 0.585 : 1, inkAlpha: b.disabled ? 0.4 : 1 }
     })
   })
@@ -400,7 +400,7 @@ export default function GameDetails(props) {
             failed: () => (st.posterShown = false),
           }}
         />
-        <text x={96} y={209} fontFamily={fontFor(info().kicker, 'bold')} fontSize={20} lineHeight={33} letterSpacing={2.8} color="#00a4dc">
+        <text x={96} y={209} fontFamily={fontFor(info().kicker, 'bold')} fontSize={20} lineHeight={33} letterSpacing={2.8} color="#e50914">
           {info().kicker}
         </text>
         <text x={96} y={pos().title + 4} fontFamily={fontFor(info().title, 'bold')} fontSize={72} lineHeight={77.76} maxWidth={ROW_W} color="#ffffff">

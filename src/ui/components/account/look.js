@@ -34,7 +34,7 @@ export const switcherColors = () => {
 }
 
 // The sign-in screens aren't themed.
-const LOGIN_ACCENT = '#00a4dc'
+const LOGIN_ACCENT = '#e50914'
 export const loginColors = () => ({ accent: LOGIN_ACCENT, base: '#ffffff', badgeInk: '#04131a' })
 
 // One line's width from ui/text.js, an estimate until textReady() resolves.

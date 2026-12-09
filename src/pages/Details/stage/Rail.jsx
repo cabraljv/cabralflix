@@ -51,7 +51,7 @@ const rightBadge = (e, w, t) => {
   }
   if (e.missing) return { show: 1, x: w - 39, y: 7, w: 32, r: 16, fill: '#6366f1ff', bw: 0, ring: '#00000000', ix: 3, iy: 3, iw: 26, src: 'icons/nav_seerr.webp', ink: '#ffffffff' }
   if (e.played) {
-    return { show: 1, x: w - 47, y: 10, w: 37, r: 18.5, fill: t.badgeWatched || '#00a4dce6', bw: 1.5, ring: t.onBadge || '#ffffffff', ix: 7.5, iy: 7.5, iw: 22, src: 'icons/d/watched.webp', ink: t.onBadge || '#ffffffff' }
+    return { show: 1, x: w - 47, y: 10, w: 37, r: 18.5, fill: t.badgeWatched || '#e50914e6', bw: 1.5, ring: t.onBadge || '#ffffffff', ix: 7.5, iy: 7.5, iw: 22, src: 'icons/d/watched.webp', ink: t.onBadge || '#ffffffff' }
   }
   return OFF
 }
@@ -68,7 +68,7 @@ export default function StageRail(props) {
   const [cur, setCur] = createSignal(0)
   const [scroll, setScroll] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
-  const t = () => props.tokens || { focus: '#00a4dcff' }
+  const t = () => props.tokens || { focus: '#e50914ff' }
   const ring = () => hex(t().focus)
   const zoom = () => props.zoom !== false
   const isOn = createSelector(() => (focused() ? cur() : -1))
@@ -340,7 +340,7 @@ export default function StageRail(props) {
                         <view x={c().rb.ix} y={c().rb.iy} width={c().rb.iw} height={c().rb.iw} src={c().rb.src} color={c().rb.ink} />
                       </view>
                       <view alpha={c().progress > 0 ? 1 : 0} x={10} y={c().ah - 20} width={c().aw - 20} height={10} borderRadius={5} color="#0000008a">
-                        <view width={(c().aw - 20) * c().progress} height={10} borderRadius={5} color={t().accent || '#00a4dcff'} />
+                        <view width={(c().aw - 20) * c().progress} height={10} borderRadius={5} color={t().accent || '#e50914ff'} />
                       </view>
                       <view
                         alpha={on() ? 1 : 0}

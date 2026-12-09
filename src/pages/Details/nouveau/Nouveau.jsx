@@ -252,7 +252,7 @@ export default function Nouveau(props) {
   const railsK = byKey(rails, NO_RAIL)
   const piecesK = byKey(footPieces, NO_PIECE)
   const semi = () => uiFont('bold')
-  const t = () => tokens() || { focus: '#00a4dcff', accent: '#0a84ffff', buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff' }
+  const t = () => tokens() || { focus: '#e50914ff', accent: '#e50914ff', buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff' }
 
   let root = null
   let actionsRef = null

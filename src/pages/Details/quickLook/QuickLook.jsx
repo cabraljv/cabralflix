@@ -78,8 +78,8 @@ export default function QuickLook(props) {
   const [seasons, setSeasons] = createSignal([])
   const [seasonsPos, setSeasonsPos] = createSignal(NONE)
   const [seasonCur, setSeasonCur] = createSignal(0)
-  const [openRing, setOpenRing] = createSignal('#00a4dcff')
-  const [accent, setAccent] = createSignal('#00a4dcff')
+  const [openRing, setOpenRing] = createSignal('#e50914ff')
+  const [accent, setAccent] = createSignal('#e50914ff')
   const [dl, setDl] = createSignal({ x: 0, y: 0, bars: downloadsLayout(null) })
 
   // What the drawer holds outside the signals.
@@ -152,7 +152,7 @@ export default function QuickLook(props) {
         const rgb = surfaceRgb()
         setSurface(hexOf(rgb))
         setOpenRing(bag.tokens.focus)
-        setAccent(bag.tokens.accent || '#00a4dcff')
+        setAccent(bag.tokens.accent || '#e50914ff')
         setBackdrop(s.detailsBackdropEnabled !== false && bag.backdropUrl ? bag.backdropUrl : '')
         setFade(scrimSrc(quickLookFade(rgb)))
         const row = actionRow(bag.actionInput, { omitTrackButtons: true, buttonCap: QUICK_LOOK_BUTTON_CAP, overflowAsMenu: true, longLabels: true })

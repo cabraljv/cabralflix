@@ -65,11 +65,11 @@ export default function Card(props) {
         </Show>
         <Show when={c().progress > 0.01}>
           <view x={10} y={props.h - 16} width={props.w - 20} height={6} borderRadius={3} color="#000000aa">
-            <view height={6} borderRadius={3} color="#00a4dcff" width={(props.w - 20) * c().progress} />
+            <view height={6} borderRadius={3} color="#e50914ff" width={(props.w - 20) * c().progress} />
           </view>
         </Show>
         <Show when={c().played}>
-          <view x={props.w - 42} y={10} width={32} height={32} borderRadius={16} color="#00a4dcff">
+          <view x={props.w - 42} y={10} width={32} height={32} borderRadius={16} color="#e50914ff">
             <view x={6} y={6} width={20} height={20} src="icons/check.webp" />
           </view>
         </Show>

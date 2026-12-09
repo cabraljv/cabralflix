@@ -22,7 +22,7 @@ export default function SocialShowcase(props) {
                 height={137}
                 borderRadius={12}
                 color="#1e1e1eff"
-                border={{ width: 1, color: hex('#00a4dcff') }}
+                border={{ width: 1, color: hex('#e50914ff') }}
                 alpha={s().sid === props.focusSid ? 1 : 0}
               />
               <view x={33} y={9} width={84} height={84} borderRadius={22} color={s().fill} border={{ width: 1, color: hex(s().edge) }} />

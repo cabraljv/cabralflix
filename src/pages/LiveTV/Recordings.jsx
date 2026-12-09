@@ -490,8 +490,8 @@ export default function Recordings(props) {
               const p = pills.item(k)
               return (
                 <view x={p().x} y={p().y} width={p().w} height={p().h}>
-                  <view width={p().w} height={p().h} borderRadius={30} color={p().on ? '#00a4dcb3' : '#ffffff1a'} alpha={pillOn(p().i) ? 0 : 1} />
-                  <view width={p().w} height={p().h} borderRadius={30} color="#00a4dc" alpha={pillOn(p().i) ? 1 : 0} />
+                  <view width={p().w} height={p().h} borderRadius={30} color={p().on ? '#e50914b3' : '#ffffff1a'} alpha={pillOn(p().i) ? 0 : 1} />
+                  <view width={p().w} height={p().h} borderRadius={30} color="#e50914" alpha={pillOn(p().i) ? 1 : 0} />
                   <text fontFamily={font} fontSize={20} x={21} y={p().ty} lineHeight={1} color={p().on || pillOn(p().i) ? '#ffffff' : '#ffffffcc'}>
                     {p().label}
                   </text>
@@ -502,7 +502,7 @@ export default function Recordings(props) {
         </view>
         <view x={1815} y={30} width={69} height={47}>
           <view width={69} height={47} borderRadius={30} color="#ffffff1a" alpha={pillOn(3) ? 0 : 1} />
-          <view width={69} height={47} borderRadius={30} color="#00a4dc" alpha={pillOn(3) ? 1 : 0} />
+          <view width={69} height={47} borderRadius={30} color="#e50914" alpha={pillOn(3) ? 1 : 0} />
           <view x={21} y={10} width={27} height={27} src="icons/arrow_back.webp" color={pillOn(3) ? '#ffffff' : '#ffffffcc'} />
         </view>
 

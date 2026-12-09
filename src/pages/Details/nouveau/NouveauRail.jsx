@@ -70,7 +70,7 @@ export default function NouveauRail(props) {
   const [focused, setFocused] = createSignal(false)
   const r = () => props.rail || NO_RAIL
   const w = () => props.view || 1688
-  const t = () => props.tokens || { focus: '#00a4dcff', accent: '#0a84ffff' }
+  const t = () => props.tokens || { focus: '#e50914ff', accent: '#e50914ff' }
   const ring = () => hex(t().focus)
   const bold = () => uiFont('bold')
   const regular = () => uiFont('regular')

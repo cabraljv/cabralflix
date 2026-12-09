@@ -51,12 +51,12 @@ const CHIP_CLIP = dp(8)
 const RADIUS = 23.37
 const NONE = '#00000000'
 const CHIP_BORDER = { width: 1, color: hex('#ffffff38') }
-const CHIP_FOCUS_BORDER = { width: 1, color: hex('#00a4dcb8') }
+const CHIP_FOCUS_BORDER = { width: 1, color: hex('#e50914b8') }
 const OPTION_BORDER = { width: 1, color: hex('#ffffff24') }
 const RING = { width: 1.67, color: hex('#ffffff24') }
 // The focused chip's glow, and the plain ring the low tier draws instead.
-const CHIP_GLOW = glowShadow({ color: '#00a4dc99', x: 0, y: 0, blur: 10.02, spread: 3.34 }).shadow
-const CHIP_RING = glowShadow({ color: '#00a4dce6', x: 0, y: 0, blur: 0, spread: 3.34 }).shadow
+const CHIP_GLOW = glowShadow({ color: '#e5091499', x: 0, y: 0, blur: 10.02, spread: 3.34 }).shadow
+const CHIP_RING = glowShadow({ color: '#e50914e6', x: 0, y: 0, blur: 0, spread: 3.34 }).shadow
 const FRAME_SHADOW = glowShadow({ color: '#00000080', x: 0, y: 26.71, blur: 66.78, spread: 0 }).shadow
 
 // The first library of one of [types] in the order the server lists them, which is the user's own.

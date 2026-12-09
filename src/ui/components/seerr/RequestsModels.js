@@ -31,7 +31,7 @@ const CHIP = {
   requested: ['#8b8dfa', '#8b8dfacc', '#eaeafe'],
   available: ['#22c55e', '#22c55ecc', '#d7f5e2'],
   error: ['#ef4444', '#ef4444cc', '#fcdddd'],
-  approved: ['#00a4dc', '#00a4dccc', '#d1eff9'],
+  approved: ['#e50914', '#e50914cc', '#d1eff9'],
 }
 export const statusChip = (label, color) => {
   const [border, fill, ink] = CHIP[color] || CHIP.approved
@@ -39,7 +39,7 @@ export const statusChip = (label, color) => {
   return { text, border, fill, ink, w: Math.round(spacedWidth(text, 18, 'bold', 0.4) + 26), font: uiFont('bold') }
 }
 
-const STRIPES = { pending: '#eab308', requested: '#8b8dfa', available: '#22c55e', error: '#ef4444', approved: '#00a4dc' }
+const STRIPES = { pending: '#eab308', requested: '#8b8dfa', available: '#22c55e', error: '#ef4444', approved: '#e50914' }
 
 // The tile's round icon buttons, laid out across the poster's foot.
 const ICONS = {
@@ -138,7 +138,7 @@ export const requestTile = (request, index, { queueResponse, viewer, split }) =>
     image: media.posterPath ? getImageUrl(media.posterPath, 'w342') : '',
     badge,
     badgeW: Math.round(spacedWidth(badge, 15, 'bold', 0.8) + 18),
-    badgeColor: isMovie ? '#3b82f6d9' : '#8b5cf6d9',
+    badgeColor: '#000000b3',
     badgeFont: uiFont('bold'),
     stripe: STRIPES[info.color] || STRIPES.approved,
     actions,

@@ -8,7 +8,7 @@ import TrickplayPreview from './TrickplayPreview.jsx'
 import SubtitleFetchIndicator from './SubtitleFetchIndicator.jsx'
 import { BAR, BTN, LIVE_BTN, NETFLIX, bottomLayout, buttonXs, logoCrop, logoHeight, netflixLayout, netflixXs, topLayout } from './osdLayout.js'
 
-const ACTIVE = '#00a4dc'
+const ACTIVE = '#e50914'
 const CLEAR = '#00000000'
 const FADE = { duration: 300, easing: 'ease' }
 const RING_FADE = { duration: 200, easing: 'ease' }
@@ -145,7 +145,7 @@ export default function PlayerOsd(props) {
   // Cabralflix: the Netflix-style bar's focus is a plain, quiet gray disc, with no ring around it.
   const ring = createMemo(() =>
     isLive()
-      ? { fill: '#00a4dc4d', border: { width: 1, color: hex(t().focus) } }
+      ? { fill: '#e509144d', border: { width: 1, color: hex(t().focus) } }
       : nf()
         ? { fill: '#ffffff29', border: { width: 0, color: hex('#ffffff00') } }
         : { fill: '#ffffff38', border: { width: 3, color: hex('#ffffff') } }
@@ -333,7 +333,7 @@ export default function PlayerOsd(props) {
       >
         {top().title || ' '}
       </text>
-      <view alpha={isLive() && top().badge ? 1 : 0} x={24} y={top().badgeY || 0} width={top().badgeW || 1} height={45} borderRadius={6} color="#00a4dcff">
+      <view alpha={isLive() && top().badge ? 1 : 0} x={24} y={top().badgeY || 0} width={top().badgeW || 1} height={45} borderRadius={6} color="#e50914ff">
         <text fontFamily={boldFont} fontSize={24} lineHeight={33} x={15} y={8} color="#ffffffff">
           {top().badge || ' '}
         </text>

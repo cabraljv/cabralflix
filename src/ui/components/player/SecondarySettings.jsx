@@ -15,7 +15,7 @@ const KEYS = ['secondarySubtitleSize', 'secondarySubtitleOffset', 'secondarySubt
 const SHADOW = { color: shadowColor('#000000cc'), x: 0, y: 15, blur: 50, spread: 0 }
 const KNOB_SHADOW = { color: shadowColor('#00000080'), x: 0, y: 3, blur: 6, spread: 0 }
 const EDGE = { width: 1, color: hex('#ffffff26') }
-const FOCUS_EDGE = { width: 1, color: hex('#00a4dc') }
+const FOCUS_EDGE = { width: 1, color: hex('#e50914') }
 const FADE = { duration: 200 }
 
 export default function SecondarySettings(props) {
@@ -115,7 +115,7 @@ export default function SecondarySettings(props) {
                 <text fontFamily={labelFont} fontSize={24} x={31} y={20.44} color="#ffffffff">
                   {s().label}
                 </text>
-                <text fontFamily={valueFont} fontSize={24} x={649} y={20.44} mountX={1} color="#00a4dcff">
+                <text fontFamily={valueFont} fontSize={24} x={649} y={20.44} mountX={1} color="#e50914ff">
                   {s().value}
                 </text>
                 <view x={67} y={82} width={546} height={6} borderRadius={3} color="#373a41ff" />
@@ -129,13 +129,13 @@ export default function SecondarySettings(props) {
         </view>
 
         <view x={61} y={441.1} width={680} height={70} transition={{ scale: FADE }} scale={colorOn() ? 1.02 : 1}>
-          <view width={680} height={70} borderRadius={10} transition={{ color: FADE }} color={colorOn() ? '#00a4dc4d' : '#ffffff14'} />
+          <view width={680} height={70} borderRadius={10} transition={{ color: FADE }} color={colorOn() ? '#e509144d' : '#ffffff14'} />
           <view width={680} height={70} borderRadius={10} color="#00000000" border={EDGE} />
           <view width={680} height={70} borderRadius={10} color="#00000000" border={FOCUS_EDGE} transition={{ alpha: FADE }} alpha={colorOn() ? 1 : 0} />
           <text fontFamily={labelFont} fontSize={24} x={31} y={22.94} color="#ffffffff">
             {colorName}
           </text>
-          <text fontFamily={valueFont} fontSize={24} x={649} y={22.94} mountX={1} color="#00a4dcff">
+          <text fontFamily={valueFont} fontSize={24} x={649} y={22.94} mountX={1} color="#e50914ff">
             {props.colorLabel || ' '}
           </text>
         </view>

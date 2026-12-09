@@ -162,7 +162,7 @@ export default function ScreensaverPreview(props) {
     <view width={960} height={540} color="#000000ff" clipping>
       <view width={960} height={540} src={libraryUrl()} color={libraryUrl() ? '#ffffffff' : '#00000000'} textureOptions={COVER} />
       <view width={960} height={540} src={radial()} color={radial() ? '#ffffffff' : '#00000000'} />
-      <view x={448} y={238} width={64} height={64} src="icons/preview/movie.webp" color="#00a4dc40" alpha={radial() ? 1 : 0} />
+      <view x={448} y={238} width={64} height={64} src="icons/preview/movie.webp" color="#e5091440" alpha={radial() ? 1 : 0} />
       <view>
         <Show when={gradient()} keyed>
           {(g) => (

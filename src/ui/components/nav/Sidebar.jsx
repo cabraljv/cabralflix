@@ -303,10 +303,10 @@ export default function Sidebar(props) {
             width={50}
             height={50}
             borderRadius={25}
-            colorTl={0x00a4dcff}
-            colorTr={0x008ec9ff}
-            colorBl={0x008ec9ff}
-            colorBr={0x0077b6ff}
+            colorTl={0xe50914ff}
+            colorTr={0xb20710ff}
+            colorBl={0xb20710ff}
+            colorBr={0x831010ff}
             alpha={avatar() ? 0 : 1}
           >
             <text

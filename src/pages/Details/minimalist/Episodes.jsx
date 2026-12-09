@@ -43,7 +43,7 @@ const GONE = {
   k: '', idx: -2, x: 0, img: '', title: '', titleFont: 'roboto', titleShift: 0, num: null, numText: '', numFont: 'roboto', numW: 0,
   played: false, current: false, item: null,
 }
-const DEFAULT_TOKENS = { accent: '#0a84ffff', onAccent: '#ffffffff', focus: '#00a4dcff', os: (a) => `#ffffff${Math.round(a * 255).toString(16)}` }
+const DEFAULT_TOKENS = { accent: '#e50914ff', onAccent: '#ffffffff', focus: '#e50914ff', os: (a) => `#ffffff${Math.round(a * 255).toString(16)}` }
 
 export default function Episodes(props) {
   const [rw, setRw] = createSignal(1688)

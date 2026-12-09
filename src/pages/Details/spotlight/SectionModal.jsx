@@ -54,7 +54,7 @@ export default function SectionModal(props) {
   const m = { expanded: {}, asked: false, card: null, state: null, contentH: 0 }
   const hold = holdPress()
 
-  const t = () => props.tokens || { focus: '#00a4dcff', surfaceA: () => '#0e1117f5' }
+  const t = () => props.tokens || { focus: '#e50914ff', surfaceA: () => '#0e1117f5' }
   const panelColor = () => (t().surfaceA ? t().surfaceA(0.96) : '#0e1117f5')
   // The theme's colors for the panel's edge and the names and titles in it.
   const panelEdge = () => hex(t().os ? t().os(0.12) : '#ffffff1f')

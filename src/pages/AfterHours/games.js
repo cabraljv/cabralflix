@@ -11,7 +11,7 @@ const RI = (a, b) => Math.floor(R(a, b + 1));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const onScreen = o => !o.dead && o.x > -60;
-const K = {night: '#0c0a1f', blue: '#00a4dc', purple: '#aa5cc3', gold: '#ffc94a', coral: '#ff6b85', mint: '#5ef2c0', ink: '#ece8ff', muted: '#a8a2cf'};
+const K = {night: '#0c0a1f', blue: '#e50914', purple: '#aa5cc3', gold: '#ffc94a', coral: '#ff6b85', mint: '#5ef2c0', ink: '#ece8ff', muted: '#a8a2cf'};
 const MONO = "'JetBrains Mono', monospace";
 const DISP = "'Jersey 10', Impact, sans-serif";
 const HUD_FONT = `700 13px ${MONO}`;
@@ -60,7 +60,7 @@ const S = {
 		const f = Math.sin(t * 14) * 5; c.fillStyle = K.purple;
 		for (const s of [-1, 1]) {c.beginPath(); c.moveTo(3 * s, 0); c.lineTo(13 * s, -5 - f); c.lineTo(10 * s, 2); c.lineTo(6 * s, 1); c.closePath(); c.fill();}
 		circle(c, 0, 0, 5.5, '#7d3f97'); circle(c, -2, -1, 1.3, K.gold); circle(c, 2, -1, 1.3, K.gold);
-		c.fillStyle = 'rgba(0,164,220,.7)'; c.fillRect(-9 + ((t * 24 | 0) % 6), 4, 7, 1.5);
+		c.fillStyle = 'rgba(229,9,20,.7)'; c.fillRect(-9 + ((t * 24 | 0) % 6), 4, 7, 1.5);
 	},
 	gremlin (c, t) {
 		const n = t * 12 | 0;

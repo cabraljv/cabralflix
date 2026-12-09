@@ -150,7 +150,7 @@ export default function MergedCopyPicker(props) {
     >
       <view width={1920} height={1080} color="#0000008a" />
       <view x={L().x} y={L().y}>
-        <view width={734.61} height={L().h} borderRadius={33.39} color={t().surface.slice(0, 7) + 'e6'} border={{ width: 1.67, color: hex('#8ec8f054') }} />
+        <view width={734.61} height={L().h} borderRadius={33.39} color={t().surface.slice(0, 7) + 'e6'} border={{ width: 1.67, color: hex('#ffffff33') }} />
         <view
           x={1}
           y={focusRow().y}

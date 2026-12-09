@@ -36,7 +36,7 @@ export default function ClearDataDialog(props) {
   const fill = () => (perfTier() === 'high' ? '#1e1e28d9' : withAlpha(t().surface, 0.97))
   // Both colors stay fixed whatever the theme.
   const danger = () => '#c62828ff'
-  const lit = () => '#00a4dcff'
+  const lit = () => '#e50914ff'
   const box = createMemo(() => {
     const w0 = words()
     const widths = [cancel, w0.confirm].map((label) => Math.max(140, textWidth(label, BTN, 'bold') + 80 + 4))

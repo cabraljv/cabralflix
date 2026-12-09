@@ -56,7 +56,7 @@ export default function StageChips(props) {
   const [cur, setCur] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
   const [box, setBox] = createSignal({ w: 0, h: 0 })
-  const t = () => props.tokens || { focus: '#00a4dcff' }
+  const t = () => props.tokens || { focus: '#e50914ff' }
   const regular = () => uiFont('regular')
   const isOn = createSelector(() => (focused() ? cur() : -1))
   const list = byKey(chips, GONE)

@@ -1156,7 +1156,7 @@ export default function LiveTV(props) {
             return (
               <view x={b.x} y={b.y} width={b.w} height={b.h}>
                 <view width={b.w} height={b.h} borderRadius={b.r} color="#ffffff1a" alpha={barOn(b.i) ? 0 : 1} />
-                <view width={b.w} height={b.h} borderRadius={b.r} color="#00a4dc" alpha={barOn(b.i) ? 1 : 0} />
+                <view width={b.w} height={b.h} borderRadius={b.r} color="#e50914" alpha={barOn(b.i) ? 1 : 0} />
                 <view x={b.ix} y={b.iy} width={b.is} height={b.is} src={b.src} alpha={b.src ? 1 : 0} color={barOn(b.i) ? '#ffffff' : '#ffffffcc'} />
                 <text fontFamily={b.font} fontSize={19} x={b.tx} y={b.ty} lineHeight={1} color={barOn(b.i) ? '#ffffff' : '#ffffffcc'}>
                   {b.label}
@@ -1183,7 +1183,7 @@ export default function LiveTV(props) {
             }}
           </For>
         </view>
-        <view x={35} y={348} width={1850} height={1} color="#8ec8f054" />
+        <view x={35} y={348} width={1850} height={1} color="#ffffff33" />
         <view x={35} y={349} width={1850} height={708} clipping>
           <view transition={{ y: { duration: 200, easing: 'ease-in-out' } }} y={-st.scrollY} width={1850} height={Math.max(708, st.count * ROW_H)}>
             <For each={rows.keys()}>

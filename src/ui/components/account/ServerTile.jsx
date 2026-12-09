@@ -5,7 +5,7 @@ import { motion, spacingFor, themeDy } from './look.js'
 // A server in the sign-in lists: its brand mark, name and address. It's visual only, the page
 // passes `focused`. `serverType` picks the mark: jellyfin, emby, plex or silo.
 const NONE = '#00000000'
-const RING = hex('#00a4dc')
+const RING = hex('#e50914')
 
 export default function ServerTile(props) {
   const w = () => props.w || 1059.9
@@ -16,7 +16,7 @@ export default function ServerTile(props) {
   const dur = motion ? 120 : 0
   return (
     <view x={props.x || 0} y={props.y || 0} width={w()} height={112.12}>
-      <view width={w()} height={112.12} borderRadius={20.03} color={props.focused ? '#00a4dc2e' : '#ffffff0d'} />
+      <view width={w()} height={112.12} borderRadius={20.03} color={props.focused ? '#e509142e' : '#ffffff0d'} />
       <view
         width={w()}
         height={112.12}

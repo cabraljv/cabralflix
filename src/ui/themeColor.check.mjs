@@ -9,5 +9,5 @@ assert.equal(lc('#36454F'), '#36454fff')
 assert.equal(rgba('#ffffff', 0.6), '#ffffff99')
 // White at 25 percent, halved, comes back premultiplied: 0x20 color channels under a 0x20 alpha.
 assert.equal(shadowColor('#ffffff40', 0.5), 0x20202020)
-assert.equal(shadowColor('#0a84ffff'), 0x0a84ffff)
+assert.equal(shadowColor('#e50914ff'), 0xe50914ff)
 console.log('themeColor ok')

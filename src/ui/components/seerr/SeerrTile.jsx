@@ -69,7 +69,7 @@ export default function SeerrTile(props) {
         height={props.h}
         borderRadius={13}
         color="#00000000"
-        border={{ width: 3, color: hex(props.ring || '#00a4dcff') }}
+        border={{ width: 3, color: hex(props.ring || '#e50914ff') }}
         alpha={props.focused ? 1 : 0}
       />
     </view>

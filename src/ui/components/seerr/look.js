@@ -89,7 +89,7 @@ const typeBadge = (mediaType) => {
   return {
     label,
     w: Math.round(spacedWidth(label, 17, 'bold', 1) + 20),
-    color: isMovie ? '#3b82f6d9' : '#8b5cf6d9',
+    color: '#000000b3',
   }
 }
 

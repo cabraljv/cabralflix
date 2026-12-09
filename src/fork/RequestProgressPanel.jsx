@@ -21,7 +21,7 @@ const alpha = (hex, a) =>
 
 export default function RequestProgressPanel(props) {
   const p = () => props.panel
-  const color = () => (p() && p().warn ? AMBER : props.accent || '#00a4dcff')
+  const color = () => (p() && p().warn ? AMBER : props.accent || '#e50914ff')
   const W = PANEL.w
   const inner = W - PANEL.pad * 2
 

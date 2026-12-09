@@ -20,7 +20,7 @@ export default function Overview(props) {
   const [scroll, setScroll] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
   const b = () => props.box || NO_BOX
-  const t = () => props.tokens || { accent: '#0a84ffff', focus: '#00a4dcff' }
+  const t = () => props.tokens || { accent: '#e50914ff', focus: '#e50914ff' }
   const lh = () => (props.variant === 'stage' ? 35.1 : props.variant === 'classic' ? 28 : LH)
   const size = () => (props.variant === 'stage' ? 23.4 : 20)
   const ink = () => (props.variant === 'stage' ? '#ffffffd1' : props.variant === 'classic' ? '#e6e6e6cc' : '#ffffffd9')

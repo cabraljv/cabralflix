@@ -18,7 +18,7 @@ import { plumbIndex } from './scroll.js'
 // Down go on to the page. Enter calls onAction(id). Play and Resume act on release so a hold can
 // call onActionLong(id). Its node has current(), selectFirst() and selectNear(x).
 const DEFAULT_T = {
-  buttonNormal: '#ffffff1f', buttonFocused: '#fffffff2', onButtonNormal: '#ffffffff', onButtonFocused: '#0a0a0aff', focus: '#ffffffff', accent: '#00a4dcff', recordingActive: '#ff4757ff',
+  buttonNormal: '#ffffff1f', buttonFocused: '#fffffff2', onButtonNormal: '#ffffffff', onButtonFocused: '#0a0a0aff', focus: '#ffffffff', accent: '#e50914ff', recordingActive: '#ff4757ff',
   onSurface: '#ffffffff', onBackground: '#ffffffff', os: () => '#ffffff80',
 }
 const GONE = { k: '', id: '', x: 0, y: 0, h: 0, icon: '', glyph: false, label: '', labelLines: [], detail: '', state: '', i: -1 }

@@ -31,7 +31,7 @@ const TOAST_OUT_AT = 3600
 const BUBBLE_TEXT_MAX = 668
 const ROW_W = 1740
 const GREEN_RING = { width: 3, color: hex('#3ecf8e') }
-const COUNT_RING = { width: 6, color: hex('#00a4dc') }
+const COUNT_RING = { width: 6, color: hex('#e50914') }
 const TYPE_RING = { width: 3, color: hex('#ffffff') }
 const COVER = { resizeMode: { type: 'cover' } }
 

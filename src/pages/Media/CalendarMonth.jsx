@@ -36,7 +36,7 @@ export default function CalendarMonth(props) {
   const store = getStore()
   const st = reactive({
     pg: '#101010',
-    ring: '#00a4dc',
+    ring: '#e50914',
     fill: '#ffffff',
     ink: '#000000de',
     pl: 0,

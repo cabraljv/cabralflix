@@ -66,7 +66,7 @@ const COLORS = loginColors()
 // round from CSS's, hence the half turn.
 const BG = { angle: ((119 + 180) * Math.PI) / 180, ...cssStops([0x0a0a0aff, 0x1a1a2eff, 0x16213eff], [0, 0.5, 1]) }
 const PANEL_SHADOW = { color: shadowColor('#0000008c'), x: 0, y: 40.07, blur: 100.17, spread: 0 }
-const STATUS_BORDER = { width: 2, color: hex('#00a4dc66') }
+const STATUS_BORDER = { width: 2, color: hex('#e5091466') }
 // The sign-in carousel always shows two faces either side, whatever its width.
 const USERS_REACH = 2
 
@@ -1722,7 +1722,7 @@ export default function Login(props) {
       <view alpha={showFrame()} y={-s.scroll} width={1920} height={Math.max(1080, frameH())}>
         <view x={960 - logo().w / 2} y={frameTop() + 26.71} width={logo().w} height={logo().h} src="resources/logo-and-text.webp" />
         <view x={960 - card().w / 2} y={frameTop() + 26.71 + logo().box} width={card().w} height={77.07} alpha={statusBoxH() ? 1 : 0}>
-          <view width={card().w} height={77.07} borderRadius={20.03} color="#00a4dc2e" border={STATUS_BORDER} />
+          <view width={card().w} height={77.07} borderRadius={20.03} color="#e509142e" border={STATUS_BORDER} />
           <text
             fontFamily={statusFont()}
             fontSize={21.704}
@@ -1730,7 +1730,7 @@ export default function Login(props) {
             x={card().w / 2}
             y={24.02 + themeDy(21.704, statusFont())}
             mountX={0.5}
-            color="#00a4dc"
+            color="#e50914"
             letterSpacing={spacingFor(statusFont())}
           >
             {s.status || ' '}
@@ -1852,13 +1852,13 @@ export default function Login(props) {
                 <view>
                   <Index each={qcCells()}>
                     {(c) => (
-                      <text fontFamily={CODE_FONT} fontSize={CODE_SIZE} lineHeight={33} x={c().x} y={79.75} mountX={0.5} color="#00a4dc">
+                      <text fontFamily={CODE_FONT} fontSize={CODE_SIZE} lineHeight={33} x={c().x} y={79.75} mountX={0.5} color="#e50914">
                         {c().ch}
                       </text>
                     )}
                   </Index>
                 </view>
-                <Ring x={-23.04} y={132.78} size={46.07} tint="#00a4dcb3" />
+                <Ring x={-23.04} y={132.78} size={46.07} tint="#e50914b3" />
                 <text
                   fontFamily={regular}
                   fontSize={20.035}
@@ -2100,13 +2100,13 @@ export default function Login(props) {
                 <view>
                   <Index each={plexCells()}>
                     {(c) => (
-                      <text fontFamily={CODE_FONT} fontSize={CODE_SIZE} lineHeight={33} x={c().x} y={79.75} mountX={0.5} color="#00a4dc">
+                      <text fontFamily={CODE_FONT} fontSize={CODE_SIZE} lineHeight={33} x={c().x} y={79.75} mountX={0.5} color="#e50914">
                         {c().ch}
                       </text>
                     )}
                   </Index>
                 </view>
-                <Ring x={-23.04} y={132.78} size={46.07} tint="#00a4dcb3" />
+                <Ring x={-23.04} y={132.78} size={46.07} tint="#e50914b3" />
                 <text
                   fontFamily={regular}
                   fontSize={20.035}
@@ -2259,14 +2259,14 @@ export default function Login(props) {
           onCarouselActivate={onCarouselActivate}
         />
         <view alpha={s.status && !s.dialog ? 1 : 0} x={960 - userStatusW() / 2} y={uLay().statusY} width={userStatusW()} height={77.07}>
-          <view width={userStatusW()} height={77.07} borderRadius={20.03} color="#00a4dc2e" border={STATUS_BORDER} />
+          <view width={userStatusW()} height={77.07} borderRadius={20.03} color="#e509142e" border={STATUS_BORDER} />
           <text
             fontFamily={statusFont()}
             fontSize={21.704}
             lineHeight={33}
             x={28.71}
             y={24.02 + themeDy(21.704, statusFont())}
-            color="#00a4dc"
+            color="#e50914"
             letterSpacing={spacingFor(statusFont())}
           >
             {s.status || ' '}

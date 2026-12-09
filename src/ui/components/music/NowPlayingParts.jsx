@@ -10,8 +10,8 @@ import { shadowColor } from '../../theme.js'
 import { perfTier } from '../../tier.js'
 
 // The player keeps the default blue accent whatever the theme.
-export const PLAYER_ACCENT = '#00a4dc'
-const ACCENT = '#00a4dcff'
+export const PLAYER_ACCENT = '#e50914'
+const ACCENT = '#e50914ff'
 const NONE = '#00000000'
 const COVER = { resizeMode: { type: 'cover' } }
 
@@ -136,7 +136,7 @@ export function TrackInfo(props) {
   )
 }
 
-const GLOW_SHADOW = { color: '#00a4dc8c', x: 0, y: 0, blur: 18 }
+const GLOW_SHADOW = { color: '#e509148c', x: 0, y: 0, blur: 18 }
 const LINE_T = { scale: { duration: 220, easing: 'ease-out' }, color: { duration: 220, easing: 'ease-out' } }
 
 // Follows playback with the line being sung a third of the way down. Once the remote is inside,
@@ -241,7 +241,7 @@ export function LyricsPanel(props) {
               <For each={boxes()}>
                 {(bx) => (
                   <view y={bx.y} width={bx.boxW} height={bx.boxH}>
-                    <view width={bx.boxW} height={bx.boxH} borderRadius={10} color="#00a4dc38" border={{ width: 1, color: hex(ACCENT) }} alpha={isCur(bx.i) ? 1 : 0} />
+                    <view width={bx.boxW} height={bx.boxH} borderRadius={10} color="#e5091438" border={{ width: 1, color: hex(ACCENT) }} alpha={isCur(bx.i) ? 1 : 0} />
                     <text
                       fontFamily={fontFor(bx.text, isCur(bx.i) ? 'bold' : 'medium')}
                       fontSize={27}
@@ -271,7 +271,7 @@ export function LyricsPanel(props) {
   )
 }
 
-const ROW_GLOW = { color: shadowColor('#00a4dc66'), x: 0, y: 0, blur: 14, spread: 1 }
+const ROW_GLOW = { color: shadowColor('#e5091466'), x: 0, y: 0, blur: 14, spread: 1 }
 
 function QueueRow(props) {
   const r = () => props.row
@@ -279,7 +279,7 @@ function QueueRow(props) {
   return (
     <view y={8 + r().i * 114} width={props.w} height={110}>
       <view width={props.w} height={110} borderRadius={16} color={NONE} shadow={ROW_GLOW} alpha={props.focused ? 1 : 0} />
-      <view width={props.w} height={110} borderRadius={16} color="#00a4dc38" border={{ width: 1, color: hex(ACCENT) }} alpha={props.focused ? 1 : 0} />
+      <view width={props.w} height={110} borderRadius={16} color="#e5091438" border={{ width: 1, color: hex(ACCENT) }} alpha={props.focused ? 1 : 0} />
       <view x={19} y={13} width={84} height={84} borderRadius={4} color="#ffffff1a" />
       <view>
         <Show when={r().art} keyed>
@@ -352,7 +352,7 @@ function DockButton(props) {
   const tipW = () => Math.ceil(textWidth(b().label, 18, 'bold')) + 30 + 4
   return (
     <view x={b().x} width={84} height={84}>
-      <view width={84} height={84} borderRadius={42} color="#00a4dc2e" alpha={b().selected && !props.focused ? 1 : 0} />
+      <view width={84} height={84} borderRadius={42} color="#e509142e" alpha={b().selected && !props.focused ? 1 : 0} />
       <view width={84} height={84} borderRadius={42} color="#ffffff38" border={{ width: 3, color: 0xffffffff }} alpha={props.focused ? 1 : 0} />
       <view x={21} y={21} width={42} height={42} src={'icons/' + b().icon + '.webp'} color={b().active ? ACCENT : '#ffffffff'} alpha={b().disabled ? 0.3 : 1} />
       <view>

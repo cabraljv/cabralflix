@@ -29,7 +29,7 @@ registerHooks({
 })
 const { paintPerson, personTabs } = await import('./screens.js')
 
-const tokens = { neon: false, onSurface: '#ffffffff', os: () => '#ffffffe6', focus: '#00a4dcff', accent: '#00a4dcff', accentA: () => '#00a4dc4d' }
+const tokens = { neon: false, onSurface: '#ffffffff', os: () => '#ffffffe6', focus: '#e50914ff', accent: '#e50914ff', accentA: () => '#e509144d' }
 const film = { movies: [{ Id: 'm1', ImageTags: { Backdrop: 'b' } }, { Id: 'm2' }], series: [{ Id: 's1' }], guestAppearances: [{ Id: 'g1' }], musicVideos: [] }
 const d = {
   item: { Id: 'p', Name: 'A Person With A Long Name', Type: 'Person', Overview: 'Bio text '.repeat(40), PremiereDate: '1970', ImageTags: { Primary: 'x' } },
@@ -61,7 +61,7 @@ assert.ok(neonHead.out.rects.some((r) => r.shadow && /ff2e92/.test(r.shadow.colo
 // The open tab fills with the focus color. Its label stays white unless white all but vanishes there,
 // as on Glass's white or 8-Bit Hero's gold. A focused tab writes in the text color.
 const NEON = { neon: true, onSurface: '#00e5ffff', os: (a) => '#00e5ff' + Math.round(a * 255).toString(16).padStart(2, '0'), accent: '#ff2e92ff', accentA: () => '#ff2e924d' }
-for (const [focus, ink] of [['#ffffffff', '#000000de'], ['#ffcd75ff', '#000000de'], ['#00a4dcff', '#ffffffff'], ['#ff2e92ff', '#ffffffff'], ['#7b1fa2ff', '#ffffffff']]) {
+for (const [focus, ink] of [['#ffffffff', '#000000de'], ['#ffcd75ff', '#000000de'], ['#e50914ff', '#ffffffff'], ['#ff2e92ff', '#ffffffff'], ['#7b1fa2ff', '#ffffffff']]) {
   const tabs = paintPerson({ ...comp(1), tokens: { ...NEON, focus } }, d).pillsB
   const open = tabs.find((x) => x.idx === 1)
   assert.equal(open.bg, focus, 'open tab fill')

@@ -87,7 +87,7 @@ export default function ClassicPills(props) {
                 width={p().bw || 0}
                 height={17}
                 borderRadius={10}
-                color={on() ? p().badgeFillOn || '#ffffffff' : p().badgeFill || '#00a4dcff'}
+                color={on() ? p().badgeFillOn || '#ffffffff' : p().badgeFill || '#e50914ff'}
               >
                 <text
                   y={-7}
@@ -98,7 +98,7 @@ export default function ClassicPills(props) {
                   maxWidth={p().bw || 1}
                   contain="width"
                   textAlign="center"
-                  color={on() ? p().badgeInkOn || '#00a4dcff' : '#ffffffff'}
+                  color={on() ? p().badgeInkOn || '#e50914ff' : '#ffffffff'}
                 >
                   {p().badge}
                 </text>

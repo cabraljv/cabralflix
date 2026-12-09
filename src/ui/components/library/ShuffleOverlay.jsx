@@ -120,7 +120,7 @@ export default function ShuffleOverlay(props) {
     const x = 150 + (1620 - labelW - 14 - retryW) / 2
     return { text, x, y, retry: { text: retry, x: x + labelW + 14, w: retryW } }
   })
-  const actions = ACTION_IDS.map((id, i) => ({ i, x: actionX(i), label: ACTION_LABELS[i](), base: i === 1 ? '#00a4dc47' : '#ffffff1f' }))
+  const actions = ACTION_IDS.map((id, i) => ({ i, x: actionX(i), label: ACTION_LABELS[i](), base: i === 1 ? '#e5091447' : '#ffffff1f' }))
   const pickerTitle = () => (pickerKind() === 'library' ? $L('Select Library') : $L('Select Genre'))
   const pickerMessage = () => {
     if (pickerLoading()) return $L('Loading...')
@@ -330,7 +330,7 @@ export default function ShuffleOverlay(props) {
           colorBr="#22263ced"
           border={BOX_EDGE}
         />
-        <view x={150} y={80} width={badge().w} height={49} borderRadius={24.5} color="#00a4dc33">
+        <view x={150} y={80} width={badge().w} height={49} borderRadius={24.5} color="#e5091433">
           <text fontFamily={bold} fontSize={20} lineHeight={33} letterSpacing={0.8} x={14} y={8 + sh.c20} color="#ffffff">
             {badge().text}
           </text>
@@ -354,7 +354,7 @@ export default function ShuffleOverlay(props) {
                   alpha={on() ? 1 : 0.6}
                   transition={tx({ y: EASE(140), scale: EASE(140), alpha: EASE(140) })}
                 >
-                  <view x={-3} y={-3} width={180} height={266} borderRadius={17} color={CLEAR} border={{ width: 3, color: hex('#00a4dc4d') }} alpha={on() ? 1 : 0} />
+                  <view x={-3} y={-3} width={180} height={266} borderRadius={17} color={CLEAR} border={{ width: 3, color: hex('#e509144d') }} alpha={on() ? 1 : 0} />
                   <view width={174} height={260} borderRadius={14} color="#ffffff14" border={{ width: 1, color: hex('#ffffff26') }} />
                   <Show when={c.image}>
                     <view x={1} y={1} width={172} height={258} borderRadius={13} src={c.image} />
@@ -364,7 +364,7 @@ export default function ShuffleOverlay(props) {
                       {c.letter}
                     </text>
                   </Show>
-                  <view width={174} height={260} borderRadius={14} color={CLEAR} border={{ width: 1, color: hex('#00a4dcff') }} alpha={on() ? 1 : 0} />
+                  <view width={174} height={260} borderRadius={14} color={CLEAR} border={{ width: 1, color: hex('#e50914ff') }} alpha={on() ? 1 : 0} />
                 </view>
               )
             }}
@@ -380,13 +380,13 @@ export default function ShuffleOverlay(props) {
         <view>
           <Show when={placeholder() && placeholder().retry}>
             <view x={placeholder().retry.x} y={147} width={placeholder().retry.w} height={46}>
-              <view width={placeholder().retry.w} height={46} borderRadius={12} color="#00a4dc38" alpha={zone() === 'retry' ? 0 : 1} />
+              <view width={placeholder().retry.w} height={46} borderRadius={12} color="#e5091438" alpha={zone() === 'retry' ? 0 : 1} />
               <view
                 width={placeholder().retry.w}
                 height={46}
                 borderRadius={12}
-                color="#00a4dc59"
-                border={{ width: 1, color: hex('#00a4dcff') }}
+                color="#e5091459"
+                border={{ width: 1, color: hex('#e50914ff') }}
                 alpha={zone() === 'retry' ? 1 : 0}
               />
               <text fontFamily={bold} fontSize={20} lineHeight={1} x={17} y={11 + sh.n20} color="#ffffff">
@@ -454,13 +454,13 @@ export default function ShuffleOverlay(props) {
             {(a) => (
               <view x={a.x} y={939} width={532} height={61}>
                 <view width={532} height={61} borderRadius={14} color={a.base} alpha={lit(a.i) ? 0 : 1} transition={{ alpha: { duration: 120 } }} />
-                <view x={-2} y={-2} width={536} height={65} borderRadius={16} color={CLEAR} border={{ width: 2, color: hex('#00a4dc4d') }} alpha={lit(a.i) ? 1 : 0} />
+                <view x={-2} y={-2} width={536} height={65} borderRadius={16} color={CLEAR} border={{ width: 2, color: hex('#e509144d') }} alpha={lit(a.i) ? 1 : 0} />
                 <view
                   width={532}
                   height={61}
                   borderRadius={14}
-                  color="#00a4dc59"
-                  border={{ width: 1, color: hex('#00a4dcff') }}
+                  color="#e5091459"
+                  border={{ width: 1, color: hex('#e50914ff') }}
                   alpha={lit(a.i) ? 1 : 0}
                   transition={{ alpha: { duration: 120 } }}
                 />
@@ -494,7 +494,7 @@ export default function ShuffleOverlay(props) {
               <For each={pickerRows()}>
                 {(r) => (
                   <view y={r.y} width={680} height={56}>
-                    <view width={680} height={56} color="#00a4dc59" alpha={zone() === 'picker' && pick() === r.i ? 1 : 0} />
+                    <view width={680} height={56} color="#e5091459" alpha={zone() === 'picker' && pick() === r.i ? 1 : 0} />
                     <text fontFamily={r.font} fontSize={24} lineHeight={1} x={18} y={14 + sh.n24} maxWidth={644} maxLines={1} color="#ffffff">
                       {r.label}
                     </text>
@@ -511,7 +511,7 @@ export default function ShuffleOverlay(props) {
               width={680}
               height={57}
               borderRadius={[0, 0, 19, 19]}
-              color="#00a4dc59"
+              color="#e5091459"
               alpha={zone() === 'picker' && pick() === pickerRows().length ? 1 : 0}
             />
             <view width={680} height={1} color="#ffffff1f" />

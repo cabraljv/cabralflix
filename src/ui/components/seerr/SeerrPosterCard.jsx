@@ -122,7 +122,7 @@ export default function SeerrPosterCard(props) {
           height={props.h + 16}
           borderRadius={21}
           color="#00000000"
-          border={{ width: props.ringW || 5, color: hex(props.ring || '#00a4dcff') }}
+          border={{ width: props.ringW || 5, color: hex(props.ring || '#e50914ff') }}
           alpha={props.focused ? 1 : 0}
         />
       </view>

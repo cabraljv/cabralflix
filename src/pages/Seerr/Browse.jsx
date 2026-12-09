@@ -680,7 +680,7 @@ export default function Browse(props) {
               <view x={tool.x} y={185} width={70} height={70}>
                 <view width={70} height={70} borderRadius={10} color="#ffffffff" alpha={focused() ? 1 : 0} />
                 <view width={70} height={70} borderRadius={10} color="#00000000" border={{ width: 2, color: hex(t().focus) }} alpha={focused() ? 1 : 0} />
-                <view x={11.5} y={11.5} width={47} height={47} src={'icons/' + tool.icon + '.webp'} color={focused() ? '#00a4dcff' : '#ffffff80'} />
+                <view x={11.5} y={11.5} width={47} height={47} src={'icons/' + tool.icon + '.webp'} color={focused() ? '#e50914ff' : '#ffffff80'} />
               </view>
             )
           }}
@@ -690,7 +690,7 @@ export default function Browse(props) {
         <For each={tools().slice(3)}>
           {(chip) => (
             <view x={chip.x} y={201} width={chip.w} height={38}>
-              <view width={chip.w} height={38} borderRadius={19} color={chip.on ? '#6366f1ff' : '#ffffff14'} />
+              <view width={chip.w} height={38} borderRadius={19} color={chip.on ? '#e50914ff' : '#ffffff14'} />
               <view width={chip.w} height={38} borderRadius={19} color="#00000000" border={{ width: 2, color: hex(t().focus) }} alpha={toolFocus() === chip.i ? 1 : 0} />
               <text x={17} y={9} fontFamily={chip.on ? chipOnFont : chipFont} fontSize={20} lineHeight={24} color={chip.on ? '#ffffffff' : '#ffffffb3'}>
                 {chip.label}
@@ -713,7 +713,7 @@ export default function Browse(props) {
                 fontFamily={lt.on ? letterOnFont : letterFont}
                 fontSize={25}
                 lineHeight={33}
-                color={lt.on ? '#6366f1ff' : '#ffffff8c'}
+                color={lt.on ? '#e50914ff' : '#ffffff8c'}
               >
                 {lt.label}
               </text>

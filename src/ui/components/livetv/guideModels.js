@@ -5,7 +5,7 @@ import { CELL_KINDS, TV_CANVAS_SCALE, episodeLine, genreFor, guideWindowFor, isL
 // The guide's layout at 1920x1080, as models its nodes draw from. LH is the 33px line height text
 // gets when it sets none, and buttons use the normal line height.
 
-export const ACCENT = '#00a4dc'
+export const ACCENT = '#e50914'
 export const ROW_H = 87
 export const GRID_H = 708
 const CHANNEL_W = 296
@@ -14,7 +14,7 @@ export const WINDOW_MS = guideWindowFor(1920 / TV_CANVAS_SCALE - 48)
 export const PX = GRID_W / WINDOW_MS
 export const LH = 33
 
-const ACCENT_RGB = '0, 164, 220'
+const ACCENT_RGB = '229, 9, 20'
 const MIN_META_WIDTH = 139
 const CELL_TEXT_INSET = 1.5 + 17 + 12
 const NARROW_MARKER_WIDTH = 70

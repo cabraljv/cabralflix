@@ -16,8 +16,8 @@ import { tx } from '../../../ui/fx.js'
 // onActionsEdge(dir) for Up, Down, and Left off the first or Right off the last button. Its node has
 // current(), cur() and selectFirst().
 const LOOK = {
-  play: '#0a84ffdb', playInk: '#ffffffff', playFocus: '#fffffff2', playFocusInk: '#0a0a12ff', ring: '#ffffff4d', platter: '#ffffff52',
-  ink: '#ffffffff', active: '#0a84ffff', tag: '#242428f7', tagInk: '#ffffffff', pane: '#303036e6', rimInk: (a) => wa('#ffffff', a),
+  play: '#e50914db', playInk: '#ffffffff', playFocus: '#fffffff2', playFocusInk: '#0a0a12ff', ring: '#ffffff4d', platter: '#ffffff52',
+  ink: '#ffffffff', active: '#e50914ff', tag: '#242428f7', tagInk: '#ffffffff', pane: '#303036e6', rimInk: (a) => wa('#ffffff', a),
 }
 
 // Frost's rim: a 1.5px hairline over a box, brighter along the top. The renderer takes one border

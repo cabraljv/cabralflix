@@ -13,7 +13,7 @@ const EDGE = hex('#ffffff1f')
 
 export default function UpNextCard(props) {
   const c = () => props.card || NO_CARD
-  const t = () => props.tokens || { accent: '#0a84ffff', focus: '#00a4dcff', surfaceA: () => '#0e1117d1' }
+  const t = () => props.tokens || { accent: '#e50914ff', focus: '#e50914ff', surfaceA: () => '#0e1117d1' }
   const bodyH = () => c().h - 64
   // Pixel themes square off every fixed radius.
   const r = () => (t().isPixel ? 0 : 17)

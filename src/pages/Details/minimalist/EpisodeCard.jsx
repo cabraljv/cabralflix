@@ -14,8 +14,8 @@ const TITLE_SHADOW = { color: '#000000eb', x: 0, y: 2, blur: 8 }
 const BADGE_SHADOW = { color: shadowColor('#00000099'), x: 0, y: 1.5, blur: 4, spread: 0 }
 const WHITE = hex('#ffffffff')
 // The current episode's ring keeps this blue on every theme.
-const CURRENT = hex('#00a4dcb3')
-const DEFAULT_TOKENS = { badgeWatched: '#00a4dce6', onBadge: '#ffffffff' }
+const CURRENT = hex('#e50914b3')
+const DEFAULT_TOKENS = { badgeWatched: '#e50914e6', onBadge: '#ffffffff' }
 
 export default function EpisodeCard(props) {
   const t = () => props.tokens || DEFAULT_TOKENS

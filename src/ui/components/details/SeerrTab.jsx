@@ -42,7 +42,7 @@ const toModel = (c, i) => {
 export default function SeerrTab(props) {
   const [cur, setCur] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
-  const t = () => props.tokens || { focus: '#00a4dcff' }
+  const t = () => props.tokens || { focus: '#e50914ff' }
   const laid = createMemo(() => {
     const tab = props.tab
     if (!tab || !tab.seerr || !tab.seerr.details) return NO_LAID
@@ -74,8 +74,8 @@ export default function SeerrTab(props) {
       const cta = $L('View Collection')
       const ctaW = textWidth(cta, 20, 'bold')
       text('bannerText', 75, y + 25, $L('Part of {name}').replace('{name}', c.name || ''), 24, 'bold', '#ffffffff')
-      text('bannerCta', 1162 - 31 - 24 - ctaW, y + 25, cta, 20, 'bold', '#00a4dcff')
-      out.imgs.push({ k: 'bannerChevron', x: 1162 - 31 - 24, y: y + 29.5, w: 24, h: 24, src: 'icons/d/chevronRight.webp', r: 0, fit: 'contain', color: '#00a4dcff' })
+      text('bannerCta', 1162 - 31 - 24 - ctaW, y + 25, cta, 20, 'bold', '#e50914ff')
+      out.imgs.push({ k: 'bannerChevron', x: 1162 - 31 - 24, y: y + 29.5, w: 24, h: 24, src: 'icons/d/chevronRight.webp', r: 0, fit: 'contain', color: '#e50914ff' })
       y += 83
     }
     if (sr.pieces.facts) {

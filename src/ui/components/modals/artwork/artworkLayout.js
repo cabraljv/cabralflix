@@ -15,7 +15,7 @@ const SIZES = {
 }
 const ROW_PREVIEW_COUNT = 8
 const LH = 33
-const ACCENT = '#00a4dcff'
+const ACCENT = '#e50914ff'
 const ROW_GAP = 12
 
 const cardSize = (category, itemType) => SIZES[getCardSizeClass(category, itemType)]
@@ -113,7 +113,7 @@ export const artworkLayout = (s, measure) => {
       fx += w + 12
     }
     if (s.hasSources) chip('sources', $L('Sources'), ['#ffffff0f', '#ffffff1a', ACCENT])
-    chip('lang', s.onlyLang ? $L('Show All Languages') : $L('Local Language Only'), s.onlyLang ? ['#00a4dc33', ACCENT, ACCENT] : ['#ffffff0f', '#ffffff1a', ACCENT])
+    chip('lang', s.onlyLang ? $L('Show All Languages') : $L('Local Language Only'), s.onlyLang ? ['#e5091433', ACCENT, ACCENT] : ['#ffffff0f', '#ffffff1a', ACCENT])
     if (s.canDelete) chip('clear', $L('Clear All Artwork'), ['#ff475726', '#ff47574d', '#ff4757ff'])
     y += 36 + 20
     out.bodyTop = y
@@ -168,7 +168,7 @@ export const artworkLayout = (s, measure) => {
       const label = $L(res)
       const on = s.resolution === res
       const w = 28 + measure(label, 13, 'bold') + (on ? 2 : 0)
-      fixed.rects.push({ k: `rc${i}`, id: `res:${res}`, x: chx, y: y + 5.5, w, h: 29, r: 14.5, color: on ? '#00a4dc40' : '#ffffff0f', bw: on ? 1 : 0, bc: on ? ACCENT : '#00000000', focusFill: ACCENT })
+      fixed.rects.push({ k: `rc${i}`, id: `res:${res}`, x: chx, y: y + 5.5, w, h: 29, r: 14.5, color: on ? '#e5091440' : '#ffffff0f', bw: on ? 1 : 0, bc: on ? ACCENT : '#00000000', focusFill: ACCENT })
       text(fixed.texts, `rt${i}`, chx + 14 + (on ? 1 : 0), y + 5.5 + 6 - 8, label, 13, 'bold', on ? '#ffffffff' : '#ffffff99', { id: `res:${res}`, focusColor: '#ffffffff' })
       button(out, { id: `res:${res}`, x: chx, y: y + 5.5, w, h: 29, zone: 'fixed', kind: 'chip' })
       chx += w + 8
@@ -262,7 +262,7 @@ export const overlayLayout = (o, measure, wrap) => {
     y += 16
     o.sources.forEach((src, i) => {
       if (i) y += 4
-      out.rects.push({ k: `s${i}`, id: `src:${src}`, x: x0, y, w: cw, h: 53, r: 8, color: '#00000000', focusFill: '#00a4dc33' })
+      out.rects.push({ k: `s${i}`, id: `src:${src}`, x: x0, y, w: cw, h: 53, r: 8, color: '#00000000', focusFill: '#e5091433' })
       out.rects.push({ k: `sc${i}`, x: x0 + 16, y: y + 17.5, w: 18, h: 18, r: 3, color: o.off.indexOf(src) < 0 ? '#0075ffff' : '#ffffffff', bw: o.off.indexOf(src) < 0 ? 0 : 1, bc: '#767676ff', check: o.off.indexOf(src) < 0 })
       out.texts.push({ k: `sn${i}`, x: x0 + 46, y: y + 10, t: src, size: 16, weight: 'regular', color: '#ffffffff' })
       out.focusables.push({ id: `src:${src}`, x: x0, y, w: cw, h: 53 })

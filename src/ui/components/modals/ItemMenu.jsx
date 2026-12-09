@@ -17,7 +17,7 @@ import { holdGuard } from './holdGuard.js'
 const W = 522
 // A row is its 1px border, 12px padding and a 33px line.
 const ROW_H = 59
-const DEFAULT_TOKENS = { focus: '#00a4dcff', surfaceA: () => '#1e1e28f7', os: () => '#ffffff1a', onBackground: '#ffffffff' }
+const DEFAULT_TOKENS = { focus: '#e50914ff', surfaceA: () => '#1e1e28f7', os: () => '#ffffff1a', onBackground: '#ffffffff' }
 
 const layoutItemMenu = (m) => {
   const out = { titles: [], rows: [], lines: [], buttons: [] }

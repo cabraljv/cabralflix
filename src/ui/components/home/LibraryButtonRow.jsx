@@ -108,7 +108,7 @@ export default function LibraryButtonRow(props) {
               const on = () => isCur(b.idx) && focused()
               return (
                 <view x={b.x} width={SIZE} height={SIZE} pivot={0.5} scale={on() ? 1.05 : 1} transition={{ scale: { duration: 150, easing: 'ease' } }}>
-                  <view width={SIZE} height={SIZE} borderRadius={12} color={on() ? '#00a4dcff' : FILL} border={on() ? EDGE_ON : EDGE_OFF} />
+                  <view width={SIZE} height={SIZE} borderRadius={12} color={on() ? '#e50914ff' : FILL} border={on() ? EDGE_ON : EDGE_OFF} />
                   <view x={3} y={3} width={174} height={61} borderRadius={[9, 9, 0, 0]} colorTop="#ffffff14" colorBottom="#ffffff00" />
                   <view x={58} y={33.5} width={64} height={64} src={b.icon} color={on() ? '#ffffffff' : '#ffffffb3'} />
                   <text

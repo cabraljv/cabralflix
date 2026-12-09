@@ -838,7 +838,7 @@ export const getAccentColorOptions = () => [
 	{ value: '#006400', label: $L('Dark Green') },
 	{ value: '#708090', label: $L('Slate') },
 	{ value: '#4b0082', label: $L('Indigo') },
-	{ value: '#00a4dc', label: $L('Moonfin Cyan') },
+	{ value: '#e50914', label: $L('Cabralflix Red') },
 	{ value: '#ff2e92', label: $L('Neon Magenta') },
 	{ value: '#ffcd75', label: $L('8-bit Gold') }
 ];
@@ -857,7 +857,7 @@ export const getOverlayColorOptions = () => [
 	{ value: 'dark_green', label: $L('Dark Green') },
 	{ value: 'slate', label: $L('Slate') },
 	{ value: 'indigo', label: $L('Indigo') },
-	{ value: 'moonfinCyan', label: $L('Moonfin Cyan') },
+	{ value: 'moonfinCyan', label: $L('Cabralflix Red') },
 	{ value: 'neonPulseMagenta', label: $L('Neon Magenta') }
 ];
 

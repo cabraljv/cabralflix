@@ -102,7 +102,7 @@ export const stageMetaLine = (out, pieces, x0, y0, maxW, t, { center = false, k 
         })
       } else if (p.rating || p.kind === 'status' || p.kind === 'upcoming') {
         const by = y + (ln.h - 31.2) / 2
-        const fill = p.rating ? t.accentA(0.15) : p.kind === 'upcoming' ? t.accent || '#00a4dcff' : p.ended ? '#b71c1cff' : '#2e7d32ff'
+        const fill = p.rating ? t.accentA(0.15) : p.kind === 'upcoming' ? t.accent || '#e50914ff' : p.ended ? '#b71c1cff' : '#2e7d32ff'
         out.rects.push({ k: `${key}b`, x, y: by, w: it.w, h: 31.2, r: 7, color: fill })
         let tx = x + 10
         if (p.kind === 'upcoming') {

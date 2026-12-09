@@ -197,7 +197,7 @@ const selectorRow = (d, { id, row, x, y, w, label, value, focusId }) => {
 const dialogButton = (d, { id, row, x, y, w, label, icon, primary, primaryColor, foreground, enabled = true, focusId }) => {
   const h = 2 * dp(14) + dp(15) * 1.43
   let fill = d.t.os(0.1)
-  if (primary) fill = enabled ? primaryColor || '#ff8f00' : d.t.os(0.12)
+  if (primary) fill = enabled ? (primaryColor === 'accent' ? d.t.accent : primaryColor || '#ff8f00') : d.t.os(0.12)
   d.rect(x, y, w, h, dp(10), fill)
   if (focusId === id) d.rect(x, y, w, h, dp(10), '#00000000', 3, d.t.focus)
   const size = dp(15)
@@ -338,8 +338,8 @@ export const matchDialog = ({ t, s, focusId, scroll, clipBody }) => coreDialog({
     y += dp(20)
     let buttons
     if (s.state === 'none') buttons = [{ id: 'next', label: $L('Close') }]
-    else if (s.state === 'failed') buttons = [{ id: 'cancel', label: $L('Close') }, { id: 'next', label: $L('Retry'), primary: true, primaryColor: '#6366f1' }]
-    else buttons = [{ id: 'cancel', label: $L('Cancel') }, { id: 'next', label: $L('Next'), primary: true, primaryColor: '#6366f1', enabled: s.tvdbId != null }]
+    else if (s.state === 'failed') buttons = [{ id: 'cancel', label: $L('Close') }, { id: 'next', label: $L('Retry'), primary: true, primaryColor: 'accent' }]
+    else buttons = [{ id: 'cancel', label: $L('Cancel') }, { id: 'next', label: $L('Next'), primary: true, primaryColor: 'accent', enabled: s.tvdbId != null }]
     y += buttonRow(d, { row: row++, x, y, w, focusId: f, buttons })
     return y + dp(20) - by
   },
@@ -441,7 +441,7 @@ export const requestDialog = ({ t, s, focusId, scroll, clipBody }) => coreDialog
       row: row++, x, y, w, focusId: f,
       buttons: [
         { id: 'cancel', label: s.match ? $L('Back') : $L('Cancel') },
-        { id: 'submit', label: $L('Submit Request'), primary: true, primaryColor: '#6366f1', enabled: s.canSubmit },
+        { id: 'submit', label: $L('Submit Request'), primary: true, primaryColor: 'accent', enabled: s.canSubmit },
       ],
     })
     return y + dp(20) - by

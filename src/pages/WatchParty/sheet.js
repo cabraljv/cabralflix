@@ -6,7 +6,7 @@ import { avatarColor } from '../../ui/components/party/feed.js'
 import { faceMetrics, fontFor } from '../../ui/text.js'
 import { flowText } from '../../ui/components/party/sheetMath.js'
 
-export const ACCENT = '#00a4dc'
+export const ACCENT = '#e50914'
 export const LINE = 33
 export const INK = '#e6e6e6'
 const WEIGHT = { 400: 'regular', 500: 'medium', 600: 'bold', 700: 'bold' }
@@ -65,12 +65,12 @@ export const createSheet = (focusId) => {
   return s
 }
 
-const glow = (s, k, x, y, w, h, r, on) => s.ring(k, x - 2, y - 2, w + 4, h + 4, rgba(0, 164, 220, 0.3), 2, r + 2, on ? 1 : 0)
+const glow = (s, k, x, y, w, h, r, on) => s.ring(k, x - 2, y - 2, w + 4, h + 4, rgba(229, 9, 20, 0.3), 2, r + 2, on ? 1 : 0)
 
 // Buttons have padding 14 24, a 1px border, radius 12 and 20px medium text on a normal line height.
 export const BTN_H = 2 + 28 + normal(20)
 const BTN = {
-  create: { bg: rgba(0, 164, 220, 0.85), focus: ACCENT, ink: '#ffffff', focusInk: '#ffffff' },
+  create: { bg: rgba(229, 9, 20, 0.85), focus: ACCENT, ink: '#ffffff', focusInk: '#ffffff' },
   plain: { bg: '#efefef', focus: '#efefef', ink: '#000000', focusInk: '#000000' },
   leave: { bg: rgba(220, 50, 50, 0.75), focus: '#dc3232', ink: '#ffffff', focusInk: '#ffffff' },
 }
@@ -97,8 +97,8 @@ export const controlButton = (s, id, x, y, w, label, active = false) => {
   let border = white(0.1)
   let inkColor = white(0.7)
   if (active) {
-    bg = rgba(0, 164, 220, 0.15)
-    border = rgba(0, 164, 220, 0.3)
+    bg = rgba(229, 9, 20, 0.15)
+    border = rgba(229, 9, 20, 0.3)
     inkColor = ACCENT
   }
   if (f) {

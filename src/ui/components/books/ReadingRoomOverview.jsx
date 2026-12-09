@@ -43,7 +43,7 @@ const SECTION = 53 + 73 + 13
 const SERIF = 'literata-web'
 const SCROLL_PAD = 16
 // Reading Room keeps these on every theme.
-const ACCENT = '#00a4dc'
+const ACCENT = '#e50914'
 const SURFACE = '#1c1c1c'
 const CLEAR = '#00000000'
 const COVER = { resizeMode: { type: 'cover' } }

@@ -24,8 +24,8 @@ const RING = hex('#ffffff59')
 const GONE = { k: '', i: -1, x: 0, y: 0, w: 0, h: 0, r: 0, lead: false, fill: '#00000000', onFill: '#00000000', icon: 'icons/d/play.webp', iconX: 0, iconY: 0, ink: '#00000000', inkOn: '#00000000', label: '', labelX: 0, labelY: 0, labelSize: 20, labelW: 0, labelLh: 22, labelShadow: null }
 
 // A circle that's on takes a wash of the accent, and a favorite takes red.
-const lightColor = (b, t) => (b.id === 'favorite' ? '#e50914ff' : t.accent || '#00a4dcff')
-const tint = (b, t) => (b.id === 'favorite' ? '#ff47572e' : t.accentA ? t.accentA(0.18) : '#00a4dc2e')
+const lightColor = (b, t) => (b.id === 'favorite' ? '#e50914ff' : t.accent || '#e50914ff')
+const tint = (b, t) => (b.id === 'favorite' ? '#ff47572e' : t.accentA ? t.accentA(0.18) : '#e509142e')
 
 export const layoutActions = (buttons, variant, w) => {
   const list = buttons || []
@@ -49,7 +49,7 @@ export default function StyledActions(props) {
   const [cur, setCur] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
   const buttons = () => props.buttons || []
-  const t = () => props.tokens || { buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff', focus: '#00a4dcff' }
+  const t = () => props.tokens || { buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff', focus: '#e50914ff' }
   const stacked = () => props.variant === 'stacked'
   const bold = () => uiFont('bold')
   const isOn = createSelector(() => (focused() ? cur() : -1))

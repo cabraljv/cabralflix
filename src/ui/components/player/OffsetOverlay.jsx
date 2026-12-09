@@ -16,12 +16,12 @@ const SHADOW = { color: shadowColor('#000000cc'), x: 0, y: 15, blur: 50, spread:
 const PLAYHEAD_SHADOW = { color: shadowColor('#000000e6'), x: 0, y: 0, blur: 8, spread: 0 }
 const PANEL_EDGE = { width: 1, color: hex('#ffffff26') }
 const BUTTON_EDGE = { width: 1, color: hex('#ffffff33') }
-const FOCUS_EDGE = { width: 1, color: hex('#00a4dc') }
+const FOCUS_EDGE = { width: 1, color: hex('#e50914') }
 const FADE = { duration: 200 }
 
 const Round = (props) => (
   <view x={props.x} width={64} height={64} transition={{ scale: FADE }} scale={props.lit ? 1.1 : 1}>
-    <view width={64} height={64} borderRadius={32} transition={{ color: FADE }} color={props.lit ? '#00a4dc4d' : '#ffffff1a'} />
+    <view width={64} height={64} borderRadius={32} transition={{ color: FADE }} color={props.lit ? '#e509144d' : '#ffffff1a'} />
     <view width={64} height={64} borderRadius={32} color="#00000000" border={BUTTON_EDGE} />
     <view width={64} height={64} borderRadius={32} color="#00000000" border={FOCUS_EDGE} transition={{ alpha: FADE }} alpha={props.lit ? 1 : 0} />
     <text fontFamily={props.font} fontSize={28} x={32} y={32} mountX={0.5} mountY={0.5} color="#ffffffff">
@@ -69,7 +69,7 @@ export default function OffsetOverlay(props) {
           key: b.key,
           x: (b.left / 100) * 898,
           w: (b.width / 100) * 898,
-          color: b.isActive ? '#00a4dc8c' : '#ffffff38',
+          color: b.isActive ? '#e509148c' : '#ffffff38',
           text: b.text,
           font: fontFor(b.text),
         }))
@@ -191,7 +191,7 @@ export default function OffsetOverlay(props) {
         </view>
 
         <view x={(panelW() - resetW) / 2} y={actionsY()} width={resetW} height={56}>
-          <view width={resetW} height={56} borderRadius={8} transition={{ color: FADE }} color={lit('reset') ? '#00a4dc4d' : '#ffffff1a'} />
+          <view width={resetW} height={56} borderRadius={8} transition={{ color: FADE }} color={lit('reset') ? '#e509144d' : '#ffffff1a'} />
           <view width={resetW} height={56} borderRadius={8} color="#00000000" border={BUTTON_EDGE} />
           <view width={resetW} height={56} borderRadius={8} color="#00000000" border={FOCUS_EDGE} transition={{ alpha: FADE }} alpha={lit('reset') ? 1 : 0} />
           <text fontFamily={plainFont} fontSize={20} x={31} y={18.28} color="#ffffffff">

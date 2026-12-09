@@ -961,7 +961,7 @@ export default function Search(props) {
             <text fontFamily={boldFont} fontSize={24} lineHeight={33} x={left() + 100} y={310 + shift24} color="#ffffffe6">
               {$L('Recent Searches')}
             </text>
-            <view x={1820 - clearW} y={308} width={clearW} height={37} borderRadius={6} color={clearFocused() ? '#00a4dc' : '#00a4dc00'}>
+            <view x={1820 - clearW} y={308} width={clearW} height={37} borderRadius={6} color={clearFocused() ? '#e50914' : '#e5091400'}>
               <text fontFamily={font} fontSize={16} x={21} y={9} color={clearFocused() ? '#ffffffe6' : '#ffffff99'}>
                 {clearLabel}
               </text>
@@ -977,8 +977,8 @@ export default function Search(props) {
                 width={chip.w}
                 height={47}
                 borderRadius={24}
-                color={chipFocused(chip.i) ? '#00a4dc' : '#ffffff1a'}
-                border={{ width: 1, color: hex(chipFocused(chip.i) ? '#00a4dc' : '#ffffff26') }}
+                color={chipFocused(chip.i) ? '#e50914' : '#ffffff1a'}
+                border={{ width: 1, color: hex(chipFocused(chip.i) ? '#e50914' : '#ffffff26') }}
               >
                 <text fontFamily={chip.font} fontSize={18} x={25} y={13} maxWidth={chip.max} maxLines={1} color="#ffffffe6">
                   {chip.term}

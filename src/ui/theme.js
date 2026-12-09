@@ -187,5 +187,5 @@ export const sideNavRoom = (s = settings.all()) => {
 
 // The default theme's fixed colors, for callers that don't follow the active theme.
 export const colors = {
-  accent: '#00a4dc',
+  accent: '#e50914',
 }

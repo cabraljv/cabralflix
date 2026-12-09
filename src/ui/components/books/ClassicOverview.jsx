@@ -36,7 +36,7 @@ const SHELF_HEAD = 28 + 56 + 6
 const SHELF_PAD = [8, 33, 8, 48]
 const SCROLL_PAD = 16
 // Classic keeps this accent on every theme.
-const ACCENT = '#00a4dc'
+const ACCENT = '#e50914'
 const CLEAR = '#00000000'
 const WHITE_RING = { width: 4, color: hex('#ffffff') }
 const COVER = { resizeMode: { type: 'cover' } }

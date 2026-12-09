@@ -39,7 +39,7 @@ export default function ActionButtons(props) {
   const [scroll, setScroll] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
   const buttons = () => props.buttons || []
-  const t = () => props.tokens || { buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff', focus: '#00a4dcff' }
+  const t = () => props.tokens || { buttonFocused: '#fffffff2', onButtonFocused: '#0a0a12ff', focus: '#e50914ff' }
   const font = () => uiFont('bold')
   const width = () => props.w || 1595
   // Pixel themes square off every fixed radius.

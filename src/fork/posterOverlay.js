@@ -10,7 +10,7 @@ import { DOWNLOAD_STATE, getDownloadSummary } from '../utils/seerrStatus.js'
 export const OVERLAY_COLORS = {
   amber: '#f59e0bf2',
   gray: '#475569f2',
-  blue: '#2563ebf2',
+  blue: '#e50914f2',
   red: '#dc2626f2',
 }
 const WHITE = '#ffffffff'

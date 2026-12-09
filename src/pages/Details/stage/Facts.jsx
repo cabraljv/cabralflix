@@ -69,7 +69,7 @@ export default function StageFacts(props) {
   const [open, setOpen] = createSignal('')
   const [nameCur, setNameCur] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
-  const t = () => props.tokens || { focus: '#00a4dcff' }
+  const t = () => props.tokens || { focus: '#e50914ff' }
   const semi = () => uiFont('bold')
   const cellList = byKey(cells, NO_CELL)
   const nameList = byKey(names, NO_NAME)
@@ -219,7 +219,7 @@ export default function StageFacts(props) {
                   width={c().w}
                   height={box().h - 2}
                   borderRadius={c().radius}
-                  color={t().accentA ? t().accentA(0.1) : '#00a4dc1a'}
+                  color={t().accentA ? t().accentA(0.1) : '#e509141a'}
                   border={{ width: 2.5, color: hex(t().focus) }}
                 />
                 <text x={c().titleX} y={c().titleY} fontFamily={semi()} fontSize={18.4} lineHeight={33} letterSpacing={1.7} color="#ffffff66">
@@ -238,7 +238,7 @@ export default function StageFacts(props) {
             return (
               <view x={n().x} y={n().y} width={n().w} height={NAME_H}>
                 <view width={n().w} height={NAME_H} borderRadius={13} color="#ffffff0a" border={{ width: 2, color: NAME_EDGE }} alpha={on() ? 0 : 1} />
-                <view width={n().w} height={NAME_H} borderRadius={13} color="#00a4dc26" border={{ width: 2, color: hex(t().focus) }} alpha={on() ? 1 : 0} />
+                <view width={n().w} height={NAME_H} borderRadius={13} color="#e5091426" border={{ width: 2, color: hex(t().focus) }} alpha={on() ? 1 : 0} />
                 <text
                   x={19}
                   y={n().textY}

@@ -58,7 +58,7 @@ export default function OptionList(props) {
               <view y={i() * ROW_H} width={width()} height={68} borderRadius={12} color={on() ? '#ffffffff' : '#ffffff0d'}>
                 <view>
                   <Show when={o.checked === true}>
-                    <view x={20} y={18} width={32} height={32} src="icons/check.webp" color={on() ? '#101010ff' : '#00a4dcff'} />
+                    <view x={20} y={18} width={32} height={32} src="icons/check.webp" color={on() ? '#101010ff' : '#e50914ff'} />
                   </Show>
                 </view>
                 <text

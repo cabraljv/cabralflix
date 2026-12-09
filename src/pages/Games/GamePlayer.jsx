@@ -40,7 +40,7 @@ const PANEL_PAD = 12
 const ROW_STEP = 70.6
 const LIST_STEP = 69
 const LIST_MAX_H = 864
-const LIST_RING = { width: 2, color: hex('#00a4dc') }
+const LIST_RING = { width: 2, color: hex('#e50914') }
 
 export default function GamePlayer(props) {
   const st = reactive({
@@ -585,7 +585,7 @@ export default function GamePlayer(props) {
             <Index each={menuRows()}>
               {(r) => (
                 <view x={18} y={r().y} width={524} height={66.6}>
-                  <view width={524} height={66.6} borderRadius={12} color="#00a4dc" alpha={r().focused ? 1 : 0} />
+                  <view width={524} height={66.6} borderRadius={12} color="#e50914" alpha={r().focused ? 1 : 0} />
                   <view x={20} y={16} width={34.6} height={34.6} src={`icons/${r().icon}.webp`} color={r().ink} />
                   <text x={75.4} y={19.5} fontFamily={r().font} fontSize={26} lineHeight={33} maxWidth={400} maxLines={1} color={r().ink}>
                     {r().label}
@@ -609,7 +609,7 @@ export default function GamePlayer(props) {
             width={80}
             height={80}
             borderRadius={18}
-            color="#00a4dc"
+            color="#e50914"
             alpha={st.panel === 'settings' && st.cur === -1 ? 1 : 0}
           />
           <view
@@ -638,7 +638,7 @@ export default function GamePlayer(props) {
               <Index each={listRows()}>
                 {(r) => (
                   <view x={6} y={r().y + 4} width={654} height={65}>
-                    <view width={654} height={65} borderRadius={12} color="#00a4dc33" border={LIST_RING} alpha={r().focused ? 1 : 0} />
+                    <view width={654} height={65} borderRadius={12} color="#e5091433" border={LIST_RING} alpha={r().focused ? 1 : 0} />
                     <text x={20} y={18.5} fontFamily={r().font} fontSize={26} lineHeight={33} maxWidth={r().labelW} maxLines={1} color="#ffffff">
                       {r().label}
                     </text>
@@ -647,7 +647,7 @@ export default function GamePlayer(props) {
                       {r().value}
                     </text>
                     <view x={602.8} y={16.9} width={31.2} height={31.2} src="icons/game_chevronRight.webp" alpha={r().nextAlpha} />
-                    <view x={602.8} y={16.9} width={31.2} height={31.2} src="icons/game_check.webp" color="#00a4dc" alpha={r().check ? 1 : 0} />
+                    <view x={602.8} y={16.9} width={31.2} height={31.2} src="icons/game_check.webp" color="#e50914" alpha={r().check ? 1 : 0} />
                   </view>
                 )}
               </Index>

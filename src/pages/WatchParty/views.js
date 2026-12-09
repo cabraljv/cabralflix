@@ -35,8 +35,8 @@ const chip = (s, k, x, y, label, party, lock) => {
 
 const nowPlaying = (s, x, y, w, heading, title, primary, secondary, meta, note) => {
   let h = sectionTitle(s, 'np:head', x, y, heading)
-  s.box('np:bg', x, y + h, w, 59, rgba(0, 164, 220, 0.1), 10)
-  s.ring('np:ring', x, y + h, w, 59, rgba(0, 164, 220, 0.2), 1, 10)
+  s.box('np:bg', x, y + h, w, 59, rgba(229, 9, 20, 0.1), 10)
+  s.ring('np:ring', x, y + h, w, 59, rgba(229, 9, 20, 0.2), 1, 10)
   const metaW = meta ? s.width(meta, 16) : 0
   s.text('np:t', x + 17, y + h + 13, title, { size: 20, weight: 500, mw: w - 34 - 12 - metaW, lh: LINE })
   if (meta) s.text('np:meta', x + w - 17 - metaW, y + h + 13, meta, { size: 16, color: white(0.5), lh: LINE })
@@ -441,7 +441,7 @@ const buildSyncLobby = (s, m) => {
     const top = gy + h
     s.box(`${id}:bg`, x, top, w, ch2, f ? white(0.12) : white(0.06), 12)
     s.ring(`${id}:ring`, x, top, w, ch2, f ? ACCENT : white(0.08), 1, 12)
-    s.ring(`${id}:glow`, x - 2, top - 2, w + 4, ch2 + 4, rgba(0, 164, 220, 0.3), 2, 14, f ? 1 : 0)
+    s.ring(`${id}:glow`, x - 2, top - 2, w + 4, ch2 + 4, rgba(229, 9, 20, 0.3), 2, 14, f ? 1 : 0)
     let cx = x + 17
     const cy = top + ch2 / 2
     // A picture has no color behind it, so the face it overlaps shows through its clear parts, and only its ring is
@@ -468,9 +468,9 @@ const buildSyncLobby = (s, m) => {
     const joinW = 2 + 32 + s.width($L('Join'), 18, 600)
     const pillW = pillWidth(s, g.State)
     const right = x + w - 17
-    s.box(`${id}:join`, right - joinW, cy - (2 + 12 + normal(18)) / 2, joinW, 2 + 12 + normal(18), rgba(0, 164, 220, 0.1), 12)
-    s.ring(`${id}:joinr`, right - joinW, cy - (2 + 12 + normal(18)) / 2, joinW, 2 + 12 + normal(18), rgba(0, 164, 220, 0.5), 1, 12)
-    s.text(`${id}:joint`, right - joinW + 17, cy - normal(18) / 2, $L('Join'), { size: 18, weight: 600, color: rgba(0, 164, 220, 0.9) })
+    s.box(`${id}:join`, right - joinW, cy - (2 + 12 + normal(18)) / 2, joinW, 2 + 12 + normal(18), rgba(229, 9, 20, 0.1), 12)
+    s.ring(`${id}:joinr`, right - joinW, cy - (2 + 12 + normal(18)) / 2, joinW, 2 + 12 + normal(18), rgba(229, 9, 20, 0.5), 1, 12)
+    s.text(`${id}:joint`, right - joinW + 17, cy - normal(18) / 2, $L('Join'), { size: 18, weight: 600, color: rgba(229, 9, 20, 0.9) })
     statePill(s, `${id}:pill`, right - joinW - 12 - pillW, cy - PILL_H / 2, g.State)
     const iw = right - joinW - 24 - pillW - cx
     s.text(`${id}:name`, cx, cy - info / 2, g.GroupName || $L('Unnamed Group'), { size: 22, weight: 500, mw: iw })

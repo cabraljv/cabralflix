@@ -7,7 +7,7 @@ import { barMask } from './canvasArt.js'
 // Text sits on CSS line boxes (1.17 on the number, name and metadata, 27px on the title) moved by
 // cssShift. The 61px header row centers its items, and the title starts at 88.5.
 const TITLE_Y = 88.5
-const ACCENT_EDGE = { width: 3, color: hex('#00a4dcff') }
+const ACCENT_EDGE = { width: 3, color: hex('#e50914ff') }
 
 // One channel in the live TV channel carousel: the genre bar, the number, name, marks and logo over
 // the program title, its metadata line and its progress. The centered card has a 3px accent border
@@ -97,7 +97,7 @@ export default function CarouselCard(props) {
           {props.m.meta || ' '}
         </text>
         <view alpha={props.m.live ? 1 : 0} x={17.5} y={201.45 - 2 * bw()} width={411.8 - 2 * bw()} height={6} borderRadius={3} color="#404040ff">
-          <view width={(411.8 - 2 * bw()) * props.m.progress} height={6} borderRadius={3} color="#00a4dcff" />
+          <view width={(411.8 - 2 * bw()) * props.m.progress} height={6} borderRadius={3} color="#e50914ff" />
         </view>
       </view>
       <view width={440.8} height={218.95} borderRadius={14.5} color="#00000000" border={ACCENT_EDGE} alpha={props.centered ? 1 : 0} />
