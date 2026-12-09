@@ -68,9 +68,16 @@ export default function LabeledActions(props) {
     notify()
     return true
   }
+  // Buttons coming and going (a status that landed) keep focus on the same button, not the same position, so an OK
+  // never lands on one that slid under it.
   createEffect(
-    on(buttons, (list) => {
-      if (cur() >= list.length) setCur(Math.max(0, list.length - 1))
+    on(buttons, (list, old) => {
+      // A row still hidden (the page's loads haven't settled) starts on its first button once it shows.
+      if (props.held) return setCur(0)
+      const id = old && old[cur()] && old[cur()].id
+      const i = id ? list.findIndex((b) => b.id === id) : -1
+      if (i >= 0) setCur(i)
+      else if (cur() >= list.length) setCur(Math.max(0, list.length - 1))
     }),
   )
   const hold = holdPress()

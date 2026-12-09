@@ -223,7 +223,8 @@ export default function RowsPage(props) {
   const pills = createMemo(() => placePills(badge()))
   const showPills = () => seerrState().available && rows().length > 0
   const openPill = (id) => {
-    if (id === 'search') router.to('/search', { preferRequests: true })
+    // Search opens on All, so titles already in the library show first.
+    if (id === 'search') router.to('/search')
     else router.to('/seerr/requests', { tab: 'requests' })
   }
   const loadBadge = () =>

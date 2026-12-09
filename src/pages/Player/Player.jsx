@@ -75,6 +75,7 @@ import { netflixOsdButtons, netflixTitle } from './osdButtons.js'
 import { NORMALIZE_SUBTITLES } from '../../fork/cabralflix.js'
 import { isImageSubtitle, textFirst } from '../../fork/subtitleNormalize.js'
 import { friendlyTrackLabel } from '../../fork/trackNames.js'
+import { hex } from '../../ui/color.js'
 import { trackShortcutAction } from './trackShortcut.js'
 import { remoteShortcut } from '../../utils/keys.js'
 import { getVideoDisplayAspectRatio } from './aspectRatioUtils.js'
@@ -1675,13 +1676,11 @@ export default function Player(props) {
     if (MODALS[kind]) openModal(kind)
   }
   function closePanel() {
-    // Cabralflix: a list opened from Audio & Subtitles or More goes back to it, one level at a time.
-    if (my.menuParent && s.panel !== my.menuParent && s.panel !== 'none') {
-      const parent = my.menuParent
-      my.menuParent = null
-      return openPanel(parent)
-    }
-    my.menuParent = null
+    // Cabralflix: a list opened from another one (Audio & Subtitles, Subtitle Track, More) goes back to it, one level
+    // at a time.
+    const stack = my.menuStack || []
+    if (stack.length && s.panel !== 'none') return openPanel(stack.pop())
+    my.menuStack = []
     stopSleepTicker()
     s.panel = 'none'
     showOsd()
@@ -1698,7 +1697,7 @@ export default function Player(props) {
     stopSleepTicker()
     s.panel = kind
     const track = refs.track
-    const cancelRows = [{ divider: true }, { id: 'cancel', label: $L('Cancel'), dimmed: true }]
+    const cancelRows = [{ divider: true }, { id: 'cancel', label: $L('Cancel'), dimmed: true, plain: true }]
     if (kind === 'audio') {
       track.open({
         title: $L('Audio Track'),
@@ -1723,10 +1722,10 @@ export default function Player(props) {
           streams.map((st, i) => ({ ...subtitleRow(st, i), selected: st.index === my.subIndex, ...jump })),
           [
             { divider: true },
-            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.subDelay) },
-            { id: 'appearance', label: $L('Appearance') },
+            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.subDelay), plain: true },
+            { id: 'appearance', label: $L('Appearance'), plain: true },
           ],
-          s.itemId ? [{ id: 'download', label: $L('Download subtitles...'), detail: $L('Search using OpenSubtitles') }] : [],
+          s.itemId ? [{ id: 'download', label: $L('Download subtitles...'), detail: $L('Search using OpenSubtitles'), plain: true }] : [],
           cancelRows
         ),
       })
@@ -1747,8 +1746,8 @@ export default function Player(props) {
           streams,
           [
             { divider: true },
-            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.secDelay) },
-            { id: 'appearance', label: $L('Appearance') },
+            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.secDelay), plain: true },
+            { id: 'appearance', label: $L('Appearance'), plain: true },
           ],
           cancelRows
         ),
@@ -1827,33 +1826,33 @@ export default function Player(props) {
   }
   function onTrackRow(id) {
     const kind = s.panel
+    // Back from a list opened here comes back here (closePanel pops my.menuStack).
+    const into = (panel) => {
+      my.menuStack = (my.menuStack || []).concat([kind])
+      return openPanel(panel)
+    }
     if (id === 'cancel' && kind !== 'tracksMenu' && kind !== 'moreMenu') return closePanel()
     if (kind === 'subs' && (id === 'offset' || id === 'appearance' || id === 'download')) my.lostFocus = true
-    if (kind === 'subs' && id === 'offset') return openPanel('subOffset')
-    if (kind === 'subs' && id === 'appearance') return openPanel('subSettings')
-    if (kind === 'subs' && id === 'download') return openPanel('download')
-    if (kind === 'subSlot') return openPanel(id === 'secondary' ? 'secSubs' : 'subs')
-    if (kind === 'tracksMenu' && id === 'cancel') {
-      my.menuParent = null
+    if (kind === 'subs' && id === 'offset') return into('subOffset')
+    if (kind === 'subs' && id === 'appearance') return into('subSettings')
+    if (kind === 'subs' && id === 'download') return into('download')
+    if (kind === 'subSlot') return into(id === 'secondary' ? 'secSubs' : 'subs')
+    if ((kind === 'tracksMenu' || kind === 'moreMenu') && id === 'cancel') {
+      my.menuStack = []
       return closePanel()
     }
-    if (kind === 'tracksMenu') {
-      // Back from the track list comes back here (closePanel).
-      my.menuParent = 'tracksMenu'
-      return openPanel(id === 'audio' ? 'audio' : secondaryOffered() ? 'subSlot' : 'subs')
-    }
+    if (kind === 'tracksMenu') return into(id === 'audio' ? 'audio' : secondaryOffered() ? 'subSlot' : 'subs')
     if (kind === 'moreMenu') {
-      my.menuParent = null
+      my.menuStack = []
       closePanel()
-      if (id === 'cancel') return
       onOsdAction(id)
-      if (s.panel !== 'none') my.menuParent = 'moreMenu'
+      if (s.panel !== 'none') my.menuStack = ['moreMenu']
       return
     }
-    if (kind === 'secSubs' && id === 'offset') return openPanel('secOffset')
-    if (kind === 'secSubs' && id === 'appearance') return openPanel('secAppearance')
+    if (kind === 'secSubs' && id === 'offset') return into('secOffset')
+    if (kind === 'secSubs' && id === 'appearance') return into('secAppearance')
     // A pick closes every list, not only this one.
-    my.menuParent = null
+    my.menuStack = []
     closePanel()
     if (kind === 'audio') selectAudio(id)
     else if (kind === 'subs') selectSubtitle(id)
@@ -2884,7 +2883,8 @@ export default function Player(props) {
           return true
         }
         if (my.zone !== 'page') return true
-        if (props.slideshow) showOsd()
+        // Cabralflix: with the Netflix-style bar, OK on the bare picture brings the bar up and leaves playback going.
+        if (props.slideshow || (osdNetflix() && !osdShown())) showOsd()
         else togglePlay()
         return true
       }}
@@ -3043,10 +3043,11 @@ export default function Player(props) {
         width={120}
         height={120}
         borderRadius={60}
-        color="#00000099"
+        color="#000000b3"
+        border={{ width: 2, color: hex('#ffffff59') }}
         alpha={s.paused && !osdShown() && s.panel === 'none' && !s.loading && !s.error && !s.pauseInfo && !s.dialog ? 1 : 0}
       >
-        <view x={33} y={30} width={60} height={60} src="icons/osd_Play.webp" color="#ffffffff" />
+        <view x={34} y={30} width={60} height={60} src="icons/d/play.webp" color="#ffffffff" />
       </view>
       <view width={1920} height={1080} transition={tx({ alpha: { duration: pauseShown() ? 300 : 0, easing: 'ease' } })} alpha={pauseShown() ? 1 : 0}>
         <view width={1920} height={1080} colorLeft="#000000d9" colorRight="#0000004d" />

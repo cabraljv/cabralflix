@@ -233,10 +233,10 @@ export default function Search(props) {
     groups().reduce((sum, g) => sum + g.items.length, 0) + seerrResults().length + gameResults().length + smartItems().length + smartSeerr().length
   const hasResults = () => totalCount() > 0
   const tabs = createMemo(() => {
-    const list = []
+    // Cabralflix: All first, then the catalog.
+    const list = [{ id: 'all', label: `${$L('All')}: ${totalCount()}` }]
     if (seerrResults().length) list.push({ id: 'seerr', label: `${seerrLabel()}: ${seerrResults().length}` })
     if (gameResults().length) list.push({ id: 'games', label: `${$L('Games')}: ${gameResults().length}` })
-    list.push({ id: 'all', label: `${$L('All')}: ${totalCount()}` })
     groups().forEach((g) => list.push({ id: g.key, label: `${g.title}: ${g.items.length}` }))
     return list
   })

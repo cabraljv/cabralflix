@@ -152,11 +152,12 @@ const discover = (key, title, media, movie, tv, extra) => ({ key, title, kind: '
 export const homePlan = () => {
   const plan = [
     { key: 'cf-resume', title: 'Continue Watching', kind: 'resume', filter: 'none' },
+    // Requests stay after they arrive (marked available), so what was just added is on Home, right under Continue
+    // Watching.
+    { key: 'cf-requests', title: 'Recent Requests', kind: 'requests', filter: 'catalog' },
     { key: 'cf-picks', title: 'Recommended for You', kind: 'picks', filter: 'home' },
     { key: 'cf-history', title: 'History', kind: 'history', filter: 'none' },
     { key: 'cf-shortcuts', title: 'Browse', kind: 'seerr', id: 'shortcuts', tiles: true, filter: 'none' },
-    // Requests stay after they arrive (marked available), so what was just added is on Home.
-    { key: 'cf-requests', title: 'Recent Requests', kind: 'requests', filter: 'catalog' },
     { key: 'cf-watchlist', title: 'Your Watchlist', kind: 'seerr', id: 'yourWatchlist', filter: 'home' },
   ]
   if (!HIDE_RECENTLY_ADDED) plan.push({ key: 'cf-recently-added', title: 'Recently Added', kind: 'seerr', id: 'recentlyAdded', filter: 'home' })

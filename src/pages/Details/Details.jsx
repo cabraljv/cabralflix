@@ -14,6 +14,7 @@ import {
 } from '../../fork/cabralflix.js'
 // Cabralflix: labeled pills in place of Modern's round buttons.
 const RowActions = DETAIL_LABELED_ACTIONS ? LabeledActions : ActionButtons
+const CATALOG_ROW_WAIT_MS = 5000
 const ROW_OPTIONS = DETAIL_LABELED_ACTIONS
   ? { maxVisibleButtons: DETAIL_ACTIONS_VISIBLE, overflowAsMenu: true, omitTrackButtons: true, first: DETAIL_ACTIONS_FIRST }
   : undefined
@@ -351,7 +352,12 @@ export default function Details(props) {
       setSkeleton([])
       paint()
     })
-    settleTimer = setTimeout(() => settle(ctx), ACTIONS_WAIT_MS)
+    // Cabralflix: a catalog title's row waits for its request status (Request lands first in the row, and a row
+    // that shows without it would move focus under the viewer's OK), up to CATALOG_ROW_WAIT_MS.
+    settleTimer = setTimeout(() => {
+      if (!isSeerrOnlyItem(item) || m.seerrDone) return settle(ctx)
+      settleTimer = setTimeout(() => settle(ctx), CATALOG_ROW_WAIT_MS - ACTIONS_WAIT_MS)
+    }, ACTIONS_WAIT_MS)
     startTrailer()
     if (!props.mediatype && awaitsMetadata(item)) watchMetadata(ctx, 0)
     setTimeout(() => {

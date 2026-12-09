@@ -112,7 +112,7 @@ export default function VersionSwapDialog(props) {
   }
   const message = () => {
     const s = state()
-    if (s === 'loading') return 'Searching for other versions… this takes about 10 seconds.'
+    if (s === 'loading') return 'Searching for other versions… this takes up to 20 seconds.'
     if (s === 'busy') return 'Replacing…'
     if (s === 'error') return error()
     const row = picked()

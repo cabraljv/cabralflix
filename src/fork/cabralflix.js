@@ -103,8 +103,8 @@ export const DEFAULT_SUBTITLE_LANGUAGE = 'por'
 // More; the title's trailer playing muted behind the page; and recommendations before the cast.
 export const DETAIL_BACK_BUTTON = true
 export const DETAIL_LABELED_ACTIONS = true
-export const DETAIL_ACTIONS_VISIBLE = 5
-export const DETAIL_ACTIONS_FIRST = ['seerrRequest', 'seerrCancel', 'seerrRequest4k', 'seerrCancel4k', 'trailer', 'favorite', 'watched', 'personalRating']
+export const DETAIL_ACTIONS_VISIBLE = 6
+export const DETAIL_ACTIONS_FIRST = ['seerrRequest', 'seerrCancel', 'seerrRequest4k', 'seerrCancel4k', 'trailer', 'favorite', 'watched']
 export const DETAIL_TRAILER = true
 export const DETAIL_TABS_FIRST = ['seasons', 'cfSeasons', 'episodes', 'similar', 'collection']
 // What the app calls Seerr on screen (its tab on Details, Search's filter): household members don't know "Seerr".
