@@ -103,7 +103,7 @@ const ICONS = {
   searchOff: 'icons/search_off.webp',
   event: 'icons/event_busy_rounded.webp',
   download: 'icons/downloadRounded.webp',
-  add: 'icons/add_rounded.webp',
+  add: 'icons/library_add.webp',
   play: 'icons/d/play.webp',
 }
 

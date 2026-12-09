@@ -93,7 +93,7 @@ assert.equal(progressButton(p('downloading', { progress: 0.537 }), at).label, 'D
 assert.equal(progressButton(p('downloading'), at).label, 'Downloading…')
 assert.equal(progressButton(p('downloading', { progress: 0.5, etaSeconds: 600 }), at + 60000).label, 'Downloading 50% · ~9 min', 'ETA counts down')
 assert.equal(progressButton(p('downloading', { progress: 0.5, etaSeconds: 30 }), at + 60000).label, 'Downloading 50%', 'a spent ETA goes')
-assert.equal(progressButton(p('importing'), at).icon, 'icons/add_rounded.webp')
+assert.equal(progressButton(p('importing'), at).icon, 'icons/library_add.webp')
 assert.equal(progressButton(p('ready'), at).label, 'Ready to play')
 assert.equal(progressButton(p('weird'), at).label, 'Preparing…')
 assert.equal(progressButton(null), null)

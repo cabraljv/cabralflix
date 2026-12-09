@@ -50,6 +50,7 @@ import {
   apiFor,
   chooseCollectionSort,
   emptyLists,
+  fetchItem,
   initialTracks,
   loadEpisodeRatings,
   loadLists,
@@ -87,6 +88,7 @@ import { getTvSeason } from '../../services/seerrApi.js'
 import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/details/requestActions.js'
 import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
 import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
+import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '../../fork/details/freshImport.js'
 
 // Every item type opens here, people, albums and artists included. Modern draws on this page, and
 // the other styles draw in their own components (parts.js) from what it loads and works out.
@@ -161,6 +163,7 @@ export default function Details(props) {
   let modals = null
   let settleTimer = null
   let seerrPoll = null
+  let metaTimer = null
   // A title opened to play (a card menu's Play, Default Action Play, a Smart Hub tile) starts once
   // its record and the lists it plays from are in, as its own Play or Resume would, and stays under
   // the player, so Back lands here. It plays once per page.
@@ -220,6 +223,7 @@ export default function Details(props) {
     m.pl = { sortBy: PLAYLIST_SORT_ORDER, sortDirection: SORT_DIR_ASC, playedFilter: PLAYED_ALL, favoriteOnly: false, mediaTypeFilter: null, seed: 42 }
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
+    clearTimeout(metaTimer)
     cf.stop()
     batch(() => {
       setScroll(0)
@@ -249,6 +253,21 @@ export default function Details(props) {
     }
     m.ctx = ctx
     loadAll(ctx).catch((e) => console.error('[details] load failed', e))
+  }
+
+  // Cabralflix: a title that just landed can open before Jellyfin has read its metadata (folder name, no picture).
+  // Read it again every few seconds while the page is in view, and lay the page out anew once the metadata is in.
+  const watchMetadata = (ctx, tries) => {
+    clearTimeout(metaTimer)
+    if (tries >= METADATA_TRIES) return
+    metaTimer = setTimeout(async () => {
+      if (!ctx.alive()) return
+      if (appHidden() || !isActive()) return watchMetadata(ctx, tries)
+      const data = await fetchItem(props.id, props.server).catch(() => null)
+      if (!ctx.alive()) return
+      if (data && !awaitsMetadata(data)) start()
+      else watchMetadata(ctx, tries + 1)
+    }, METADATA_RETRY_MS)
   }
 
   const loadAll = async (ctx) => {
@@ -298,6 +317,7 @@ export default function Details(props) {
       paint()
     })
     settleTimer = setTimeout(() => settle(ctx), ACTIONS_WAIT_MS)
+    if (!props.mediatype && awaitsMetadata(item)) watchMetadata(ctx, 0)
     setTimeout(() => {
       if (ctx.alive() && isActive()) focusZone('actions')
     }, 0)
@@ -1421,6 +1441,7 @@ export default function Details(props) {
     m.gen++
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
+    clearTimeout(metaTimer)
     clearTimeout(paintTimer)
     cf.stop()
   })
