@@ -72,6 +72,8 @@ import { getItemSecondarySubtitlePref, saveSecondarySubtitlePref, saveSubtitlePr
 import { resolveInitialSubtitle } from './initialSubtitle.js'
 import { asServerAudioStream, directPlayAudio, resolveSeriesAudio } from './initialAudio.js'
 import { netflixOsdButtons, netflixTitle } from './osdButtons.js'
+import { NORMALIZE_SUBTITLES } from '../../fork/cabralflix.js'
+import { isImageSubtitle, textFirst } from '../../fork/subtitleNormalize.js'
 import { trackShortcutAction } from './trackShortcut.js'
 import { remoteShortcut } from '../../utils/keys.js'
 import { getVideoDisplayAspectRatio } from './aspectRatioUtils.js'
@@ -621,7 +623,7 @@ export default function Player(props) {
       my.nativeSub = !!(tizen && choice && choice.isEmbeddedNative && info.playMethod !== PM.Transcode)
       // Wait for ASS/SSA: the track's renderer gets up to 15 s before the stream starts, so the first lines aren't
       // missed.
-      if (choice && my.burnIn == null && !my.nativeSub && choice.isAss && bitmapSubs.canDrawAss() && st.waitForAssSubtitles) {
+      if (choice && my.burnIn == null && !my.nativeSub && choice.isAss && !NORMALIZE_SUBTITLES && bitmapSubs.canDrawAss() && st.waitForAssSubtitles) {
         await selectSubtitle(choice.index, true)
         await bitmapSubs.ready(ASS_READY_WAIT, () => mine === my.startGen && !gone)
         if (mine !== my.startGen || gone) return
@@ -1628,7 +1630,8 @@ export default function Player(props) {
     if (!tizen && stream.hostRendered && engine.showHostSubtitle(index)) return
     const pgsOn = settings.get('enablePgsRendering') !== false
     if (tizen && stream.isEmbeddedNative && stream.isImageBased && pgsOn) return startPgs(stream, quiet)
-    if (stream.isAss && bitmapSubs.canDrawAss()) {
+    // Cabralflix: ASS is read as plain lines and drawn in the Subtitle Settings' look, not its own styles.
+    if (stream.isAss && !NORMALIZE_SUBTITLES && bitmapSubs.canDrawAss()) {
       const onError = () => {
         bitmapSubs.stop()
         if (my.subIndex === index) loadCues(stream, true)
@@ -1696,7 +1699,9 @@ export default function Player(props) {
     } else if (kind === 'subs') {
       // Right from a track jumps to Appearance and Left to Offset.
       const jump = { left: 'offset', right: 'appearance' }
-      const streams = sortSubtitleStreams(my.info.subtitleStreams || [], settings.get('preferExternalSubtitles') === true)
+      const sorted = sortSubtitleStreams(my.info.subtitleStreams || [], settings.get('preferExternalSubtitles') === true)
+      // Cabralflix: text tracks first; image ones (their look is fixed) after them.
+      const streams = NORMALIZE_SUBTITLES ? textFirst(sorted) : sorted
       track.open({
         title: $L('Subtitle Track'),
         rows: [{ id: -1, label: $L('None'), selected: my.subIndex === -1, ...jump }].concat(
@@ -1801,7 +1806,7 @@ export default function Player(props) {
         deliveryMethod: st.deliveryMethod,
         isForced: st.isForced,
         isHearingImpaired: st.isHearingImpaired,
-      }),
+      }) + (NORMALIZE_SUBTITLES && isImageSubtitle(st) ? ` · ${$L('Image, fixed look')}` : ''),
     }
   }
   function onTrackRow(id) {

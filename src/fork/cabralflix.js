@@ -92,3 +92,9 @@ export const NAV_ITEMS = [
   { key: 'downloads', view: NAV_VIEW.downloads, label: 'Downloads', route: DOWNLOADS_ROUTE },
   { key: 'search', view: NAV_VIEW.search, label: 'Search', route: '/search' },
 ]
+// Subtitles always look the way Subtitle Settings say: ASS is drawn as plain text with those settings (not its own
+// styles), the automatic pick takes a text track over an image one (PGS/VobSub, whose look is baked in), and an image
+// track is swapped for a text track in the same language when there is one.
+export const NORMALIZE_SUBTITLES = true
+// The subtitle language when the profile names none (Bazarr fetches pt-BR and English).
+export const DEFAULT_SUBTITLE_LANGUAGE = 'por'
