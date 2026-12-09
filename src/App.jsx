@@ -19,6 +19,7 @@ import Screensaver from './ui/components/shell/Screensaver.jsx'
 import MergedCopyPicker from './ui/components/modals/MergedCopyPicker.jsx'
 import ItemMenuHost from './ui/components/modals/ItemMenuHost.jsx'
 import RequestHelpHost from './fork/RequestHelpHost.jsx'
+import VersionSwapHost from './fork/VersionSwapHost.jsx'
 import PartyLayer from './ui/components/party/PartyLayer.jsx'
 import { badgeNotes, chatNote, muteChat } from './ui/components/shell/notifications.js'
 import { PageStack, isInside } from './app/PageStack.jsx'
@@ -605,6 +606,7 @@ const Shell = (props) => {
       </view>
       <ItemMenuHost />
       <RequestHelpHost />
+      <VersionSwapHost />
       <MergedCopyPicker ref={(n) => (pickerRef = n)} />
       <Toast />
       <view>

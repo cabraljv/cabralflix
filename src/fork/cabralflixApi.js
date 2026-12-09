@@ -97,6 +97,35 @@ export const retrySearch = async (type, tmdbId) => {
   }
 }
 
+// Changing a movie's version (status_api.py releases/swap). The list runs an interactive search on Radarr, ~10 s.
+const RELEASES_TIMEOUT_MS = 90000
+
+// { supported, message, runtime, current: {title, quality, resolution, size, gbPerHour, group} | null, releases: [...] },
+// each release { guid, indexerId, title, quality, resolution, size, gbPerHour, seeders, indexer, group }. Throws on
+// failure, for the dialog's error.
+export const getReleases = async (type, tmdbId) => {
+  const data = await call(`${STATUS_API}/releases${titleQuery(type, tmdbId)}`, { timeout: RELEASES_TIMEOUT_MS })
+  return {
+    supported: !!(data && data.supported),
+    message: (data && data.message) || '',
+    runtime: (data && Number(data.runtime)) || 0,
+    current: (data && data.current) || null,
+    releases: data && Array.isArray(data.releases) ? data.releases : [],
+  }
+}
+
+// Replaces the file with `release` ({ guid, indexerId }), or with whatever the server picks next when it's null:
+// { ok, message }. A failed call says so in message.
+export const swapVersion = async (type, tmdbId, release) => {
+  const body = release ? { guid: release.guid, indexerId: release.indexerId } : {}
+  try {
+    const data = await call(`${STATUS_API}/swap${titleQuery(type, tmdbId)}`, { method: 'POST', body, timeout: REQUEST_TIMEOUT_MS })
+    return { ok: !!(data && data.ok), message: (data && data.message) || '' }
+  } catch (e) {
+    return { ok: false, message: `Could not change the version: ${e.message}` }
+  }
+}
+
 // What's on the server's disk: { disk: {total, used, free}, canDelete, items: [...] }, items as limpeza.py sends them
 // (spec §11.1), with seasons and watched always arrays. Throws on failure, for the page's error and Retry.
 export const getServerStorage = async () => {

@@ -89,6 +89,7 @@ import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/de
 import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
 import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
 import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '../../fork/details/freshImport.js'
+import { offersChangeVersion, openVersionSwap } from '../../fork/versionSwap.js'
 
 // Every item type opens here, people, albums and artists included. Modern draws on this page, and
 // the other styles draw in their own components (parts.js) from what it loads and works out.
@@ -620,6 +621,7 @@ export default function Details(props) {
       serverUrl: server,
       playlistTracks: t === 'Playlist' ? playlistTracks : undefined,
       hasMultipleVersions: supportsSelection && (it.MediaSources || []).length > 1,
+      offersChangeVersion: offersChangeVersion(it, isSeerrOnlyItem(it)),
       hasMultipleAudio: supportsSelection && audioStreams.length > 1,
       supportsMediaSourceSelection: supportsSelection,
       hasTrailer,
@@ -936,6 +938,17 @@ export default function Details(props) {
         () => toast($L('Marked as complete')),
         () => toast($L('Unable to mark as complete')),
       )
+    } else if (id === 'cfChangeVersion') {
+      const tmdbId = it.ProviderIds && it.ProviderIds.Tmdb
+      openVersionSwap(
+        { type: 'movie', tmdbId, title: it.Name },
+        {
+          onSwapped: (message) => {
+            if (message) toast(message)
+            cf.follow('movie', tmdbId)
+          },
+        },
+      )
     } else if (id === 'cfProgress') {
       const o = m.seerr || {}
       openRequestHelp({ type: o.mediaType, tmdbId: o.mediaId, title: it.Name })
@@ -1004,6 +1017,8 @@ export default function Details(props) {
       const it = m.item
       if (!it) return
       if (isSeerrOnlyItem(it)) return router.to(`/details/${p.jellyfinId}`, detailsData(props.server), { replace: true })
+      // A version swap lands as a new library item: open it in this page's place.
+      if (p.jellyfinId !== it.Id) return router.to(`/details/${p.jellyfinId}`, detailsData(props.server), { replace: true })
       reloadSeriesEpisodes()
       onSeerrRefresh()
     },

@@ -63,6 +63,8 @@ export const createRequestTracker = ({ isPaused, onReady }) => {
   let gen = 0
   // The title that came out ready, which isn't followed again while Seerr catches up (it takes up to a minute).
   let done = null
+  // A title followed whatever Seerr says (a version swap: Seerr still calls it available).
+  let forced = null
 
   const schedule = (ms) => {
     clearTimeout(timer)
@@ -81,6 +83,7 @@ export const createRequestTracker = ({ isPaused, onReady }) => {
     if (p) setProgress(p)
     if (p && isReady(p)) {
       done = t.key
+      forced = null
       target = null
       if (onReady) onReady(p)
       return
@@ -94,6 +97,7 @@ export const createRequestTracker = ({ isPaused, onReady }) => {
     target = null
     busy = false
     done = null
+    forced = null
     setProgress(null)
   }
 
@@ -103,11 +107,19 @@ export const createRequestTracker = ({ isPaused, onReady }) => {
     // title that came out ready stays so.
     sync(overlay) {
       const key = overlay ? `${overlay.mediaType}:${overlay.mediaId}` : ''
-      if (key === done) return
+      if (key === done || (forced && forced === key)) return
       if (!shouldTrackProgress(overlay)) return stop()
       if (target && target.key === key) return
       stop()
       target = { key, type: overlay.mediaType, tmdbId: overlay.mediaId }
+      tick()
+    },
+    // Follows a title until it's ready, whatever Seerr says of it (after a version swap).
+    follow(type, tmdbId) {
+      stop()
+      const key = `${type}:${tmdbId}`
+      forced = key
+      target = { key, type, tmdbId }
       tick()
     },
     // Asks now, after a retry, rather than at the next tick.
