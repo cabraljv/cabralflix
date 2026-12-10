@@ -9,7 +9,7 @@ import { loadStrings } from './services/i18n.js'
 import { initStorage, getFromStorage } from './services/storage.js'
 import { loadSettings } from './state/settings.js'
 import { paceArrowKeys, registerKeys } from './utils/keys.js'
-import { isTizen, isWebOS, isXbox } from './platform.js'
+import { isTizen, isWeb, isWebOS } from './platform.js'
 import { legacy } from './ui/tier.js'
 import { measureFonts, onThemeFonts } from './ui/text.js'
 import { getActivePage } from './state/pages.js'
@@ -73,6 +73,9 @@ const enforceTizenViewport = () => {
 
 const boot = async () => {
   if (isTizen()) enforceTizenViewport()
+  // In a browser the 1920x1080 stage scales to the window (platform/web/stage.js).
+  const web = isWeb() ? await import('./platform/web/stage.js') : null
+  if (web) web.installStageFit()
   // A held arrow's repeats wait for the last move to draw, so focus stops when the key is let go.
   paceArrowKeys()
   // Roboto's advances are measured before the first text lays out (ui/text.js), loading meanwhile.
@@ -87,8 +90,6 @@ const boot = async () => {
     console.warn('[boot] strings', e)
   }
   registerKeys()
-  // The Xbox controller reaches the page as gamepad key codes, made into arrows, Enter and Escape
-  // before the focus manager hears them.
   // A reload keeps the hash (webOS restarts a page that ran out of memory), and a page opened
   // straight from it has no session yet, so the app always starts over.
   if (location.hash && location.hash !== '#/') history.replaceState(null, '', location.pathname + location.search)
@@ -111,7 +112,7 @@ const boot = async () => {
     appWidth: 1920,
     appHeight: 1080,
     deviceLogicalPixelRatio: 1,
-    devicePhysicalPixelRatio: await renderScale(),
+    devicePhysicalPixelRatio: web ? web.stageResolution() : await renderScale(),
     // Transparent, so video can play under the canvas.
     clearColor: 0x00000000,
     renderEngine: WebGlRenderer,
@@ -147,6 +148,8 @@ const boot = async () => {
   window.__moonfin = { getActivePage, getStore, auth, router, renderer, activeElement }
 
   render(() => <App />)
+  // The mouse, the wheel and the browser's Back (platform/web/pointer.js).
+  if (isWeb()) import('./platform/web/pointer.js').then((m) => m.installPointer())
 
   // The watch party engine loads once the first screens have drawn.
   setTimeout(() => {

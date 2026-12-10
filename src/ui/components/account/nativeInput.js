@@ -4,6 +4,7 @@
 // the VKB closing or the input losing focus close it without. onClose(submitted, key) says which,
 // with 'up' or 'down' when an arrow closed it.
 import * as settings from '../../../state/settings.js'
+import { isWeb } from '../../../platform.js'
 
 const BACK = [461, 10009, 27, 65385]
 const DONE = [13, 65376]
@@ -11,8 +12,9 @@ const DONE = [13, 65376]
 let el = null
 let session = null
 
-// Keyboard Style set to Native hands every field to the TV's keyboard.
-export const usesNativeKeyboard = () => settings.get('keyboardStyle') === 'native'
+// Keyboard Style set to Native hands every field to the TV's keyboard. In a browser every field
+// is a real input, so the computer's keyboard types into it.
+export const usesNativeKeyboard = () => isWeb() || settings.get('keyboardStyle') === 'native'
 
 const stageScale = () => {
   const canvas = typeof document !== 'undefined' && document.querySelector('canvas')
