@@ -3,13 +3,11 @@ import { fontFor, textWidth, faceDy, themeSpacing, uiFont } from '../ui/text.js'
 import { focusActivePage } from '../state/pages.js'
 import { getStore } from '../state/store.js'
 import { router } from '../app/router.js'
-import { audio } from '../state/audioPlayer.js'
 import { navVisibility, navEntries, openEntry, badgeText } from '../ui/components/nav/navEntries.js'
 import { navClock, friendsTicker, fontsReady, userOpacity } from '../ui/components/nav/navKit.js'
 import { navBack } from '../ui/components/nav/navBack.js'
 import { focusScroll } from '../ui/components/nav/focusScroll.js'
 import NavAvatar from '../ui/components/nav/NavAvatar.jsx'
-import MiniPlayer from '../ui/components/music/MiniPlayer.jsx'
 
 // Cabralflix: the Netflix-style text nav (spec §1). The avatar at the left opens the account, then the text items left
 // aligned (scrolling sideways when they don't fit), and the clock at the right. An item is a pill: white 38% focused,
@@ -38,7 +36,6 @@ export default function TextNavBar(props) {
   const [cur, setCur] = createSignal(1)
   const [open, setOpen] = createSignal(false)
   const [scroll, setScroll] = createSignal(0)
-  let mini
   const nodes = {}
 
   const vis = createMemo(() => navVisibility(store, friendsTick()))
@@ -82,12 +79,6 @@ export default function TextNavBar(props) {
     return true
   }
   const down = () => {
-    // Music playing behind the screens puts its pill between the bar and the page.
-    if (audio.active && mini) {
-      setOpen(false)
-      mini.focusPill()
-      return true
-    }
     focusActivePage()
     return true
   }
@@ -157,7 +148,6 @@ export default function TextNavBar(props) {
       <text fontFamily={uiFont('medium')} fontSize={28} x={1872} y={31.5 + faceDy(28)} mountX={1} lineHeight={33} color="#ffffffe6">
         {clock()}
       </text>
-      <MiniPlayer ref={(m) => (mini = m)} barBottom={92} />
     </view>
   )
 }
