@@ -106,6 +106,15 @@ const libraryCard = (item, i, s, posterW) => {
   return withHidden(card, 'item', item)
 }
 
+// A Top 10 card: its place drawn big beside it, so the cards stand further apart to make room for the numeral.
+const rankedCard = (card, n, posterW) => {
+  const room = Math.round(posterW * 0.62)
+  card.x = n * (posterW + CORE_GAP + room) + room
+  card.rank = n + 1
+  card.rankW = room
+  return card
+}
+
 // DiscoverRow's tile config for a row of ours.
 const tileConfig = (row) => ({ id: row.key, type: row.tileType === 'genre' ? 'genre' : row.tileType === 'shortcut' ? 'shortcut' : 'logo' })
 
@@ -170,7 +179,9 @@ export default function RowsPage(props) {
         ? tileCards(tileConfig(row), row.items, sizes())
         : row.type === 'library'
           ? row.items.map((it, n) => libraryCard(it, n, st, w))
-          : row.items.map((it, n) => seerrCard(it, n, st, w))
+          : row.ranked
+            ? row.items.map((it, n) => rankedCard(seerrCard(it, n, st, w), n, w))
+            : row.items.map((it, n) => seerrCard(it, n, st, w))
     built[row.key] = { items: row.items, sig, cards }
     return cards
   }

@@ -70,6 +70,16 @@ export const createContext = (today = isoDay(new Date())) => {
 
 const tr = (title) => (title ? $L(title) : '')
 
+// A Top 10 list's title, in English like the other rows (the web translates them). The Netflix list is the official
+// one when it has a week, else (the official file didn't download) what's trending that's on Netflix.
+const top10Title = (list, l) =>
+  ({
+    today: 'Top 10 Today',
+    netflix_tv: l.week ? 'Top 10 Netflix Series in Brazil' : 'Trending on Netflix',
+    netflix_movie: 'Top 10 Netflix Movies in Brazil',
+    prime: 'Trending on Prime Video',
+  })[list] || l.title || ''
+
 // ----- discover -----
 
 const discoverPage = async (spec, page) => {
@@ -354,7 +364,7 @@ export const loadSpec = async (spec, ctx) => {
       case 'top10': {
         const recs = await ctx.recs()
         const l = recs && recs.top10 && recs.top10[spec.list]
-        rows = l && l.items ? [{ key: spec.key, title: l.title, type: 'media', ranked: true, items: filterItems(spec.filter, l.items).slice(0, 10), page: 1, totalPages: 1 }] : []
+        rows = l && l.items ? [{ key: spec.key, title: tr(top10Title(spec.list, l)), type: 'media', ranked: true, items: filterItems(spec.filter, l.items).slice(0, 10), page: 1, totalPages: 1 }] : []
         break
       }
       case 'picks':
