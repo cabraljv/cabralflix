@@ -13,14 +13,16 @@ let hideTimer = null
 
 const canHover = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
-export const armPreview = (card, el) => {
+// `center`: the anchor is tall (a Top 10 numeral and poster), so the whole preview is centered on it
+// instead of its art lying over a wide card.
+export const armPreview = (card, el, { center = false } = {}) => {
   if (!canHover() || !card || (!card.jellyfinId && !card.tmdbId)) return
   clearTimeout(armTimer)
   clearTimeout(hideTimer)
   armTimer = setTimeout(() => {
     const r = el.getBoundingClientRect()
     if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return
-    setShown({ card, rect: r, scrollY: window.scrollY })
+    setShown({ card, rect: r, scrollY: window.scrollY, center })
   }, 550)
 }
 export const disarmPreview = () => {
@@ -40,10 +42,17 @@ export default function Preview() {
   onCleanup(() => window.removeEventListener('scroll', onScroll))
   const box = () => {
     const s = shown()
-    const w = Math.min(Math.max(s.rect.width * 1.45, 300), 440)
+    const w = s.center ? Math.min(Math.max(s.rect.width * 1.05, 320), 420) : Math.min(Math.max(s.rect.width * 1.45, 300), 440)
     const left = Math.max(12, Math.min(window.innerWidth - w - 12, s.rect.left + s.rect.width / 2 - w / 2))
-    const top = s.rect.top + window.scrollY - (w * 9) / 16 / 2 + s.rect.height / 2 - 8
-    return { w, left, top: Math.max(window.scrollY + 70, top) }
+    const art = (w * 9) / 16
+    // About how tall the whole preview is (art, buttons, a line and three of overview), for centering.
+    const tall = art + 170
+    const top = s.center
+      ? s.rect.top + window.scrollY + s.rect.height / 2 - tall / 2
+      : s.rect.top + window.scrollY - art / 2 + s.rect.height / 2 - 8
+    // Never under the nav bar nor past the bottom of the window.
+    const max = window.scrollY + window.innerHeight - tall - 12
+    return { w, left, top: Math.max(window.scrollY + 70, Math.min(top, max)) }
   }
   const meta = (c) => {
     const raw = c.raw || {}
