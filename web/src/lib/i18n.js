@@ -12,6 +12,7 @@ const ROWS = {
   'Continue Watching': 'Continuar assistindo',
   'Recent Requests': 'Pedidos recentes',
   'Recommended for You': 'Recomendados para você',
+  'New Releases for You': 'Lançamentos para você',
   History: 'Assistidos recentemente',
   Browse: 'Explorar',
   'Your Watchlist': 'Sua lista de desejos',

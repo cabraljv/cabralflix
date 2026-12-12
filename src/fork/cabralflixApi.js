@@ -16,6 +16,8 @@ const PROGRESS_TIMEOUT_MS = 15000
 const REQUEST_TIMEOUT_MS = 30000
 const STORAGE_TIMEOUT_MS = 3 * 60 * 1000
 const RECS_TIMEOUT_MS = 8000
+// The first answer of the day is computed while the app waits (up to ~25 s on the server).
+const RECS_API_TIMEOUT_MS = 30000
 
 const base = () => String(getServerUrl() || '').replace(/\/+$/, '')
 
@@ -157,15 +159,32 @@ export const deleteFromServer = async ({ kind, id, season }) => {
   }
 }
 
-// The recommendations file: { movie: [...], tv: [...], history: { all, movie, tv } } of Seerr discover items. Null
-// when the file isn't there or can't be read, and the rows it feeds are left out.
+// The recommendations: the homelab's recommender (status API /recs, per user, recomputed every few hours) with the
+// Top 10 lists, else the old file. { movie, tv, all, fresh, top10, history: { all, movie, tv } } of Seerr discover
+// items; null when neither answers, and the rows they feed are left out.
+const list = (v) => (Array.isArray(v) ? v : [])
 export const getRecs = async () => {
+  try {
+    const data = await call(`${STATUS_API}/recs`, { timeout: RECS_API_TIMEOUT_MS })
+    if (data && data.picks) {
+      const p = data.picks
+      return {
+        movie: list(p.movie),
+        tv: list(p.tv),
+        all: list(p.all),
+        fresh: list(data.fresh),
+        top10: data.top10 && typeof data.top10 === 'object' ? data.top10 : {},
+        history: { all: [], movie: [], tv: [] },
+      }
+    }
+  } catch (e) {
+    void e
+  }
   try {
     const data = await call(RECS_FILE, { timeout: RECS_TIMEOUT_MS, auth: false })
     if (!data || typeof data !== 'object') return null
-    const list = (v) => (Array.isArray(v) ? v : [])
     const h = data.history || {}
-    return { movie: list(data.movie), tv: list(data.tv), history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
+    return { movie: list(data.movie), tv: list(data.tv), top10: {}, fresh: [], history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
   } catch (e) {
     return null
   }

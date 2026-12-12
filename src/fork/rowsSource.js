@@ -120,9 +120,15 @@ const freshStatus = async (raw) => {
 }
 
 const recsRow = async (spec, ctx) => {
-  const lists = recsLists(await ctx.recs(), spec.category || null)
-  const list = spec.kind === 'picks' ? lists.picks : lists.history
-  const items = spec.kind === 'picks' ? await mapLimit(list.slice(0, ROW_LIMIT * 2), RECS_CONCURRENCY, freshStatus) : list
+  const recs = await ctx.recs()
+  const lists = recsLists(recs, spec.category || null)
+  const list =
+    spec.kind === 'picks'
+      ? lists.picks
+      : spec.kind === 'fresh'
+        ? ((recs && recs.fresh) || []).filter((r) => !spec.category || mediaTypeOf(r) === spec.category)
+        : lists.history
+  const items = spec.kind !== 'history' ? await mapLimit(list.slice(0, ROW_LIMIT * 2), RECS_CONCURRENCY, freshStatus) : list
   return { key: spec.key, title: tr(spec.title), type: 'media', items: filterItems(spec.filter, items).slice(0, ROW_LIMIT * 2), page: 1, totalPages: 1 }
 }
 
@@ -345,7 +351,14 @@ export const loadSpec = async (spec, ctx) => {
       case 'list':
         rows = [await listRow(spec)]
         break
+      case 'top10': {
+        const recs = await ctx.recs()
+        const l = recs && recs.top10 && recs.top10[spec.list]
+        rows = l && l.items ? [{ key: spec.key, title: l.title, type: 'media', ranked: true, items: filterItems(spec.filter, l.items).slice(0, 10), page: 1, totalPages: 1 }] : []
+        break
+      }
       case 'picks':
+      case 'fresh':
       case 'history':
         rows = [await recsRow(spec, ctx)]
         break
