@@ -5,6 +5,7 @@ import { artLoaded, noteArt, warmArt } from '../home/cards.js'
 import { lineCount } from '../games/wrap.js'
 import { uiFont, cssShift, textWidth } from '../../text.js'
 import { tx } from '../../fx.js'
+import { within, targets } from '../../mouse.js'
 
 // A Modern title row on Seerr Discover: the title at the screen's inset, posters 28px apart, and
 // the focused one parked at the leading edge and grown to its wide art with the ratings and
@@ -108,13 +109,34 @@ export default function SeerrMediaRow(props) {
   }
   const spanW = () => pad() + laneW() + 1920
   const spanH = () => laneH() + grow()
+  // The mouse: a click opens a card from any row; the pointer moves the cursor in the focused row.
+  let lane
+  let self
+  const mouseTargets = () =>
+    targets(
+      shown().map((c) =>
+        within(
+          lane,
+          { x: c.x + (openAt() >= 0 && c.idx > openAt() ? extra() : 0), y: 0, w: isOpen(c.idx) ? L().openW : L().posterW, h: L().posterH },
+          `row:${props.rowIndex}:${c.idx}`,
+          () => {
+            if (!on_() && self) self.setFocus()
+            move(c.idx)
+            if (props.onRowSelect) props.onRowSelect(props.rowIndex, c)
+          },
+          () => on_() && move(c.idx),
+        ),
+      ),
+    )
 
   return (
     <view
       ref={(n) => {
+        self = n
         n.focusIndex = (i) => setCur(Math.max(0, Math.min(i, cards().length - 1)))
         if (props.ref) props.ref(n)
       }}
+      mouseTargets={mouseTargets}
       x={props.x || 0}
       y={props.y || 0}
       width={1920}
@@ -154,7 +176,7 @@ export default function SeerrMediaRow(props) {
         {(props.row && props.row.title) || ''}
       </text>
       <view y={40} width={1920} height={laneH() + grow()} clipping>
-        <view transition={tx({ x: glide() })} x={pad() - scroll()} y={10} width={spanW()} height={spanH()}>
+        <view ref={(n) => (lane = n)} transition={tx({ x: glide() })} x={pad() - scroll()} y={10} width={spanW()} height={spanH()}>
           <view width={spanW()} height={spanH()}>
             <For each={shown()}>
               {(c) => (

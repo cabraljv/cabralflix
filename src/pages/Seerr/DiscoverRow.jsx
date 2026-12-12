@@ -1,6 +1,7 @@
 import $L from '../../services/i18n.js'
 import { For, Show, createMemo, createSelector, createSignal } from 'solid-js'
 import SeerrTile from '../../ui/components/seerr/SeerrTile.jsx'
+import { within, targets } from '../../ui/mouse.js'
 import SeerrPosterCard from '../../ui/components/seerr/SeerrPosterCard.jsx'
 import { uiFont, cssShift } from '../../ui/text.js'
 
@@ -58,12 +59,36 @@ export default function DiscoverRow(props) {
     report()
   }
 
+  // The mouse: a click opens a card or tile from any row; the pointer moves the cursor in the focused row.
+  let lane
+  let self
+  const mouseTargets = () => {
+    const w = tile() ? L().sizes.tileWidth : L().sizes.posterWidth
+    const h = tile() ? L().sizes.tileHeight : L().sizes.posterHeight
+    return targets(
+      shown().map((c) =>
+        within(
+          lane,
+          { x: c.x, y: 0, w, h },
+          `drow:${props.rowIndex}:${c.idx}`,
+          () => {
+            if (!on() && self) self.setFocus()
+            move(c.idx)
+            if (props.onRowSelect) props.onRowSelect(props.rowIndex, c)
+          },
+          () => on() && move(c.idx),
+        ),
+      ),
+    )
+  }
   return (
     <view
       ref={(n) => {
+        self = n
         n.focusIndex = (i) => setCur(Math.max(0, Math.min(i, cards().length - 1)))
         if (props.ref) props.ref(n)
       }}
+      mouseTargets={mouseTargets}
       x={props.x || 0}
       y={props.y || 0}
       width={1920}
@@ -92,7 +117,7 @@ export default function DiscoverRow(props) {
         {row().title || ''}
       </text>
       <view y={49} width={1920} height={laneH()} clipping>
-        <view x={L().inset + 6 - scroll()} y={itemsY()} width={spanW()} height={laneH()}>
+        <view ref={(n) => (lane = n)} x={L().inset + 6 - scroll()} y={itemsY()} width={spanW()} height={laneH()}>
           <view width={spanW()} height={laneH()}>
             <Show when={tile()}>
               <For each={shown()}>
