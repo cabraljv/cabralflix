@@ -154,9 +154,7 @@ const discover = (key, title, media, movie, tv, extra) => ({ key, title, kind: '
 export const homePlan = () => {
   const plan = [
     { key: 'cf-resume', title: 'Continue Watching', kind: 'resume', filter: 'none' },
-    // Requests stay after they arrive (marked available), so what was just added is on Home, right under Continue
-    // Watching.
-    { key: 'cf-requests', title: 'Recent Requests', kind: 'requests', filter: 'catalog' },
+    // No Recent Requests row: the requests have their own page (and the Requests pill).
     { key: 'cf-top10', kind: 'top10', list: 'today', filter: 'catalog' },
     // The recommender leaves out what was watched; what's in the library unwatched stays (it plays right away).
     { key: 'cf-picks', title: 'Recommended for You', kind: 'picks', filter: 'catalog' },
