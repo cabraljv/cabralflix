@@ -5,7 +5,9 @@
 //
 // A spec is { key, title, kind, filter, ... }. kind:
 // - 'resume'    Continue Watching from Jellyfin (category filters it by kind)
-// - 'picks'     Recommended for You from recs.json
+// - 'picks'     Recommended for You from the recommender (status API /recs, else recs.json)
+// - 'fresh'     New Releases for You: what came out lately that fits the profile (same source)
+// - 'top10'     a ranked Top 10 list from the same answer (spec.list names it)
 // - 'history'   History from recs.json
 // - 'seeds'     up to SEED_COUNT "Because You Watched {title}" rows
 // - 'discover'  discover/movies and/or discover/tv: media 'movie' | 'tv' | 'both', with `movie` and `tv` params
@@ -127,7 +129,7 @@ export const recsLists = (recs, category) => {
   const h = recs.history || {}
   if (category === 'movie') return { picks: recs.movie || [], history: h.movie || [] }
   if (category === 'tv') return { picks: recs.tv || [], history: h.tv || [] }
-  return { picks: interleave(recs.tv || [], recs.movie || []), history: h.all || [] }
+  return { picks: recs.all && recs.all.length ? recs.all : interleave(recs.tv || [], recs.movie || []), history: h.all || [] }
 }
 
 // The seeds behind "Because You Watched": `entries` are { key, tmdbId, kind, title } in watch order (resumable first),
@@ -155,13 +157,16 @@ export const homePlan = () => {
     // Requests stay after they arrive (marked available), so what was just added is on Home, right under Continue
     // Watching.
     { key: 'cf-requests', title: 'Recent Requests', kind: 'requests', filter: 'catalog' },
-    { key: 'cf-picks', title: 'Recommended for You', kind: 'picks', filter: 'home' },
+    { key: 'cf-top10', kind: 'top10', list: 'today', filter: 'catalog' },
+    // The recommender leaves out what was watched; what's in the library unwatched stays (it plays right away).
+    { key: 'cf-picks', title: 'Recommended for You', kind: 'picks', filter: 'catalog' },
     { key: 'cf-history', title: 'History', kind: 'history', filter: 'none' },
     { key: 'cf-shortcuts', title: 'Browse', kind: 'seerr', id: 'shortcuts', tiles: true, filter: 'none' },
     { key: 'cf-watchlist', title: 'Your Watchlist', kind: 'seerr', id: 'yourWatchlist', filter: 'home' },
   ]
   if (!HIDE_RECENTLY_ADDED) plan.push({ key: 'cf-recently-added', title: 'Recently Added', kind: 'seerr', id: 'recentlyAdded', filter: 'home' })
   plan.push(
+    { key: 'cf-fresh', title: 'New Releases for You', kind: 'fresh', filter: 'catalog' },
     { key: 'cf-seeds', kind: 'seeds', filter: 'home' },
     { key: 'cf-trending', title: 'Trending', kind: 'list', fetch: 'trending', filter: 'home' },
     discover('cf-popular-movies', 'Popular Movies', 'movie', {}, null, { filter: 'home' }),
@@ -186,7 +191,8 @@ export const categoryPlan = (mt, today) => {
   const d = (key, title, params) => discover(key, title, mt, ...q(params))
   return [
     { key: `cf-${mt}-resume`, title: 'Continue Watching', kind: 'resume', category: mt, filter: 'none' },
-    { key: `cf-${mt}-picks`, title: 'Recommended for You', kind: 'picks', category: mt, filter: 'home' },
+    { key: `cf-${mt}-picks`, title: 'Recommended for You', kind: 'picks', category: mt, filter: 'catalog' },
+    { key: `cf-${mt}-fresh`, title: 'New Releases for You', kind: 'fresh', category: mt, filter: 'catalog' },
     d(`cf-${mt}-popular`, tv ? 'Popular Series' : 'Popular Movies', {}),
     { key: `cf-${mt}-seeds`, kind: 'seeds', category: mt, filter: 'home' },
     { key: `cf-${mt}-history`, title: 'History', kind: 'history', category: mt, filter: 'none' },
@@ -214,7 +220,11 @@ export const genreRowsFor = (mt, genres) =>
 export const networkPlan = ({ id, name, provider, region, today }) => {
   const p = provider ? { watchProviders: provider, watchRegion: region } : null
   const k = (s) => `cf-net-${id}-${s}`
-  const rows = [discover(k('popular'), `Popular on ${name}`, 'tv', null, p ? { ...p } : { network: id })]
+  const rows = []
+  // The ranked lists the recommender keeps: Netflix's official Top 10 in Brazil, the most popular on Prime Video.
+  if (id === 213) rows.push({ key: k('top10-tv'), kind: 'top10', list: 'netflix_tv', filter: 'catalog' }, { key: k('top10-movie'), kind: 'top10', list: 'netflix_movie', filter: 'catalog' })
+  if (id === 1024) rows.push({ key: k('top10'), kind: 'top10', list: 'prime', filter: 'catalog' })
+  rows.push(discover(k('popular'), `Popular on ${name}`, 'tv', null, p ? { ...p } : { network: id }))
   if (p) rows.push(discover(k('originals'), `${name} Originals`, 'tv', null, { network: id, sortBy: 'popularity.desc' }))
   rows.push(
     discover(k('new'), 'New Releases', 'tv', null, { network: id, sortBy: 'first_air_date.desc', firstAirDateLte: today, voteCountGte: 5 }),

@@ -3,6 +3,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-j
 import Billboard from '../components/Billboard.jsx'
 import Card, { Tile } from '../components/Card.jsx'
 import Row from '../components/Row.jsx'
+import TopTen from '../components/TopTen.jsx'
 import { categoryPlan, genrePlan, homePlan, networkPlan } from '@shared/fork/rowsModel.js'
 import { createContext, loadMore, loadSpec, mapLimit, networkProvider } from '@shared/fork/rowsSource.js'
 import { genreByKey, genreByTmdb } from '@shared/fork/genreCatalog.js'
@@ -178,6 +179,8 @@ export default function Rows(props) {
                     <For each={r.cards}>{(t) => <Tile card={t} href={tileHref(r.row, t)} />}</For>
                   </div>
                 </section>
+              ) : r.row.ranked ? (
+                <TopTen title={rowTitle(r.row.title)} items={r.cards.map((c, n) => ({ ...c, rank: n + 1 }))} />
               ) : r.row.type === 'tile' ? (
               <Row title={rowTitle(r.row.title)} items={r.cards}>
                 {(t) => <Tile card={t} href={tileHref(r.row, t)} />}
