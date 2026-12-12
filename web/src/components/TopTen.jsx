@@ -16,7 +16,7 @@ export default function TopTen(props) {
             noScroll
             class="top10-item"
             title={c.title}
-            onMouseEnter={(e) => armPreview(c, e.currentTarget.querySelector('.top10-poster'))}
+            onMouseEnter={(e) => armPreview(c, e.currentTarget, { center: true })}
             onMouseLeave={disarmPreview}
             onClick={() => (setTimeout(closePreview, 0), notePush())}
           >
