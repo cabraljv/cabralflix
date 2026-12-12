@@ -78,6 +78,7 @@ import {
 } from './load.js'
 import { idleSeerr, loadSeerrOverlay } from './seerr.js'
 import { isSeerrOnlyItem } from '../../utils/seerrTarget.js'
+import { rtCritics } from '../../fork/rtRatings.js'
 import { bookSeriesFor, openBookSeries } from './bookSeries.js'
 import { detailsData, playRoute, withServer } from '../../state/libraryRoutes.js'
 import { bookReader } from '../../utils/books.js'
@@ -381,6 +382,12 @@ export default function Details(props) {
       loadRatings(item).then((r) => {
         if (!ctx.alive()) return
         m.ratings = r
+        paintSoon()
+      }),
+      // Cabralflix: a catalog title (or one the server has no critic score for) gets Rotten Tomatoes from Seerr.
+      rtCritics(item).then((score) => {
+        if (!ctx.alive() || score == null || item.CriticRating != null) return
+        item.CriticRating = score
         paintSoon()
       }),
       loadReviews(item).then((r) => ctx.set({ reviews: r || [] })),

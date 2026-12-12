@@ -1,6 +1,7 @@
 import { A, useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import Icon from '../components/Icon.jsx'
+import RtScore from '../components/RtScore.jsx'
 import Card from '../components/Card.jsx'
 import VersionDialog from '../components/VersionDialog.jsx'
 import TrailerDialog from '../components/TrailerDialog.jsx'
@@ -443,6 +444,7 @@ export default function Title(props) {
               <Show when={score()}>
                 <span class="match">★ {score()}</span>
               </Show>
+              <RtScore type={mediaType()} tmdb={tmdbId()} audience link />
               <Show when={year()}>
                 <span>{year()}</span>
               </Show>

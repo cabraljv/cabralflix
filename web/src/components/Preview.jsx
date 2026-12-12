@@ -2,6 +2,7 @@ import { A, useLocation } from '@solidjs/router'
 import { Portal, Show } from 'solid-js/web'
 import { createSignal, onCleanup } from 'solid-js'
 import Icon from './Icon.jsx'
+import RtScore from './RtScore.jsx'
 import { onMyList, toggleMyList } from '../lib/mylist.js'
 import { detailsKey, notePush, withDetails } from '../lib/overlay.js'
 
@@ -34,6 +35,9 @@ export const closePreview = () => {
   clearTimeout(armTimer)
   setShown(null)
 }
+
+// The TMDB id behind a card: a catalog title's own, or a library title's provider id.
+export const tmdbOf = (c) => c.tmdbId || (c.raw && c.raw.ProviderIds && Number(c.raw.ProviderIds.Tmdb)) || null
 
 export default function Preview() {
   const loc = useLocation()
@@ -92,6 +96,7 @@ export default function Preview() {
                 {meta(s().card).map((m) => (
                   <span>{m}</span>
                 ))}
+                <RtScore type={s().card.mediaType} tmdb={tmdbOf(s().card)} />
                 <Show when={s().card.band}>
                   <span class="chip">{s().card.band.label}</span>
                 </Show>
