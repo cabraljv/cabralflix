@@ -11,7 +11,9 @@
     "fonts": "node scripts/fonts.mjs",
     "icons": "node scripts/icons.mjs",
     "check": "node scripts/checks.mjs",
-    "dev": "node scripts/vite.mjs webos modern"
+    "dev": "node scripts/vite.mjs webos modern",
+    "web:dev": "vite --config web/vite.config.js",
+    "web:build": "vite build --config web/vite.config.js"
   },
   "dependencies": {
     "@solidjs/router": "0.16.3",

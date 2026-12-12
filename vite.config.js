@@ -34,7 +34,7 @@ const shared = {
   resolve: {
     alias: [
       { find: /^@moonfin\/app\/src\//, replacement: `${src('')}/` },
-      { find: /^@moonfin\/platform-(webos|tizen|vega|xbox)/, replacement: `${src('platform')}/$1` },
+      { find: /^@moonfin\/platform-(webos|web|tizen|vega|xbox)/, replacement: `${src('platform')}/$1` },
     ],
     dedupe: ['solid-js', '@solidtv/solid', '@solidtv/renderer', '@solidjs/router'],
   },

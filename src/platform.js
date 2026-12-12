@@ -11,6 +11,9 @@ export const isTizen = () => false;
 export const isVega = () => false;
 export const isXbox = () => false;
 
+// The browser build (PLATFORM=web), for a mouse and keyboard on a computer.
+export const isWeb = () => process.env.REACT_APP_PLATFORM === 'web';
+
 export const isRoku = () => process.env.REACT_APP_PLATFORM === 'roku';
 
 export const getPlatform = () => {
