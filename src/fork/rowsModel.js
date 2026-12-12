@@ -222,8 +222,9 @@ export const networkPlan = ({ id, name, provider, region, today }) => {
   const k = (s) => `cf-net-${id}-${s}`
   const rows = []
   // The ranked lists the recommender keeps: Netflix's official Top 10 in Brazil, the most popular on Prime Video.
-  if (id === 213) rows.push({ key: k('top10-tv'), kind: 'top10', list: 'netflix_tv', filter: 'catalog' }, { key: k('top10-movie'), kind: 'top10', list: 'netflix_movie', filter: 'catalog' })
-  if (id === 1024) rows.push({ key: k('top10'), kind: 'top10', list: 'prime', filter: 'catalog' })
+  // The id comes as a number on the web and as the route's text on the TV.
+  if (Number(id) === 213) rows.push({ key: k('top10-tv'), kind: 'top10', list: 'netflix_tv', filter: 'catalog' }, { key: k('top10-movie'), kind: 'top10', list: 'netflix_movie', filter: 'catalog' })
+  if (Number(id) === 1024) rows.push({ key: k('top10'), kind: 'top10', list: 'prime', filter: 'catalog' })
   rows.push(discover(k('popular'), `Popular on ${name}`, 'tv', null, p ? { ...p } : { network: id }))
   if (p) rows.push(discover(k('originals'), `${name} Originals`, 'tv', null, { network: id, sortBy: 'popularity.desc' }))
   rows.push(
