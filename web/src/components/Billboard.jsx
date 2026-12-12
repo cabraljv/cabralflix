@@ -1,6 +1,8 @@
 import { A, useLocation } from '@solidjs/router'
 import { For, Show, createResource, createSignal, onCleanup } from 'solid-js'
 import Icon from './Icon.jsx'
+import RtScore from './RtScore.jsx'
+import { tmdbOf } from './Preview.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
 import { jfLogo, jfWide, tmdbImage } from '../lib/model.js'
 import { detailsKey, notePush, withDetails } from '../lib/overlay.js'
@@ -49,6 +51,7 @@ export default function Billboard(props) {
             {meta().map((m) => (
               <span>{m}</span>
             ))}
+            <RtScore type={c().mediaType} tmdb={tmdbOf(c())} />
           </div>
           <p class="billboard-overview">{(item() && item().Overview) || c().overview}</p>
           <div class="actions">

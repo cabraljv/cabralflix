@@ -117,8 +117,10 @@ const errorDetail = (body) => {
 // (homelab.toml) covers the rest.
 const CATALOG_LANGUAGE = 'pt-BR';
 const LANGUAGE_ROUTES = /^(movie|tv|search|discover\/trending|person|collection)\b/;
+// Routes under those that refuse the parameter (HTTP 400): Rotten Tomatoes and IMDb ratings.
+const NO_LANGUAGE = /\/ratings(combined)?(\?|$)/;
 const withLanguage = (path, method) => {
-	if ((method && method !== 'GET') || /[?&]language=/.test(path) || !LANGUAGE_ROUTES.test(path)) return path;
+	if ((method && method !== 'GET') || /[?&]language=/.test(path) || !LANGUAGE_ROUTES.test(path) || NO_LANGUAGE.test(path)) return path;
 	return `${path}${path.indexOf('?') >= 0 ? '&' : '?'}language=${CATALOG_LANGUAGE}`;
 };
 
@@ -894,6 +896,11 @@ export const getMovie = async (tmdbId) => {
 export const getTv = async (tmdbId) => {
 	return request(`/tv/${tmdbId}`);
 };
+
+// Cabralflix: Rotten Tomatoes for a title, as Seerr reads it: { title, url, criticsScore, criticsRating
+// ('Certified Fresh' | 'Fresh' | 'Rotten'), audienceScore, audienceRating ('Upright' | 'Spilled'), year }.
+export const getMovieRatings = async (tmdbId) => request(`/movie/${tmdbId}/ratings`);
+export const getTvRatings = async (tmdbId) => request(`/tv/${tmdbId}/ratings`);
 
 // Cabralflix: one season's episodes from TMDB, { episodes: [{episodeNumber, name, overview, stillPath, runtime, airDate}] }.
 export const getTvSeason = async (tmdbId, seasonNumber) => {
