@@ -5,13 +5,14 @@ import { signOut, user } from '../lib/session.js'
 import { jfImage } from '../lib/model.js'
 
 const LINKS = [
-  { href: '/', label: 'Home', end: true },
-  { href: '/series', label: 'Series' },
-  { href: '/movies', label: 'Movies' },
+  { href: '/', label: 'Início', end: true },
+  { href: '/series', label: 'Séries' },
+  { href: '/movies', label: 'Filmes' },
   { href: '/network/213?name=Netflix', label: 'Netflix', match: '/network/213' },
   { href: '/network/1024?name=Prime%20Video', label: 'Prime Video', match: '/network/1024' },
-  { href: '/genres', label: 'Genres' },
-  { href: '/requests', label: 'Requests' },
+  { href: '/genres', label: 'Gêneros' },
+  { href: '/mylist', label: 'Minha lista' },
+  { href: '/requests', label: 'Pedidos' },
   { href: '/downloads', label: 'Downloads' },
 ]
 
@@ -30,7 +31,7 @@ export default function Nav() {
   const avatar = () => (u().PrimaryImageTag ? jfImage(u().Id, 'Primary', { width: 64, tag: u().PrimaryImageTag }).replace('/Items/', '/Users/') : '')
   return (
     <header class="nav" classList={{ solid: solid() }}>
-      <A href="/" class="logo" aria-label="Cabralflix home">
+      <A href="/" class="logo" aria-label="Cabralflix, início">
         CABRALFLIX
       </A>
       <nav class="nav-links">
@@ -41,10 +42,10 @@ export default function Nav() {
         ))}
       </nav>
       <div class="nav-right">
-        <button aria-label="Search" onClick={() => navigate('/search')}>
+        <button aria-label="Buscar" onClick={() => navigate('/search')}>
           <Icon name="search" />
         </button>
-        <button class="avatar" aria-label="Account" onClick={() => setMenu(!menu())}>
+        <button class="avatar" aria-label="Conta" onClick={() => setMenu(!menu())}>
           <Show when={avatar()} fallback={(u().Name || '?').charAt(0).toUpperCase()}>
             <img src={avatar()} alt="" />
           </Show>
@@ -60,7 +61,7 @@ export default function Nav() {
               navigate('/login')
             }}
           >
-            Sign out
+            Sair
           </button>
         </div>
       </Show>

@@ -31,6 +31,11 @@ export default function Browse() {
     const add = ((res && res.results) || []).filter((x) => !x.adult).map((x) => seerrCard({ ...x, mediaType: params.type })).filter((c) => !seen.has(c.key))
     setCards(cards().concat(add))
     setBusy(false)
+    // On a tall window one page may not reach the bottom, and the observer only fires on a change,
+    // so the next page loads while the end of the grid is still in sight.
+    requestAnimationFrame(() => {
+      if (sentinel && mine === my.seq && sentinel.getBoundingClientRect().top < window.innerHeight + 600) more()
+    })
   }
   createEffect(
     on(
@@ -53,7 +58,7 @@ export default function Browse() {
 
   return (
     <main class="page-top">
-      <h1 class="page-title">{query.name || 'Browse'}</h1>
+      <h1 class="page-title">{query.name || 'Explorar'}</h1>
       <div class="grid">
         <For each={cards()}>{(c) => <Card card={c} />}</For>
       </div>

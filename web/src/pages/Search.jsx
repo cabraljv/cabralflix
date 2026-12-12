@@ -57,10 +57,10 @@ export default function Search() {
     <main class="page-top">
       <label class="search-bar">
         <Icon name="search" />
-        <input ref={input} value={q()} onInput={onInput} placeholder="Titles, people, genres" aria-label="Search" />
+        <input ref={input} value={q()} onInput={onInput} placeholder="Títulos, pessoas, gêneros" aria-label="Buscar" />
         <Show when={q()}>
           <button
-            aria-label="Clear"
+            aria-label="Limpar"
             onClick={() => {
               setQ('')
               run('')
@@ -72,13 +72,13 @@ export default function Search() {
         </Show>
       </label>
       <Show when={library().length}>
-        <h2 class="row-title">In your library</h2>
+        <h2 class="row-title">Na sua biblioteca</h2>
         <div class="grid" style={{ 'margin-bottom': '32px' }}>
           <For each={library()}>{(c) => <Card card={c} />}</For>
         </div>
       </Show>
       <Show when={catalog().length}>
-        <h2 class="row-title">Available to request</h2>
+        <h2 class="row-title">Disponíveis para pedir</h2>
         <div class="grid">
           <For each={catalog()}>{(c) => <Card card={c} />}</For>
         </div>
@@ -87,7 +87,7 @@ export default function Search() {
         <div class="spinner" />
       </Show>
       <Show when={!busy() && q().trim().length >= 2 && !library().length && !catalog().length}>
-        <p class="empty">Nothing found for "{q().trim()}".</p>
+        <p class="empty">Nada encontrado para "{q().trim()}".</p>
       </Show>
       <div style={{ height: '60px' }} />
     </main>

@@ -3,12 +3,13 @@ import Dialog from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { toast } from '../components/Toast.jsx'
 import { deleteFromServer, getServerStorage } from '@shared/fork/cabralflixApi.js'
+import { L, brDates } from '../lib/i18n.js'
 import { deleteDialog, deleteWhat, deletedToast, diskModel, itemSubtitle, itemTitle, seasonLabel, sizeText, sortItems } from '@shared/fork/downloadsModel.js'
 
 const SORTS = [
-  { id: 'size', label: 'Largest' },
-  { id: 'added', label: 'Newest' },
-  { id: 'title', label: 'A to Z' },
+  { id: 'size', label: 'Maiores' },
+  { id: 'added', label: 'Mais recentes' },
+  { id: 'title', label: 'A a Z' },
 ]
 
 // What's on the server's disk, and deleting titles to free space.
@@ -19,7 +20,7 @@ export default function Downloads() {
   const [open, setOpen] = createSignal({})
   const [confirm, setConfirm] = createSignal(null)
   const [busy, setBusy] = createSignal(false)
-  const disk = () => data() && diskModel(data().disk, data().items, '#e50914')
+  const disk = () => data() && diskModel(data().disk, data().items, '#e50914', L)
   const items = () => (data() ? sortItems(data().items.slice(), sort(), filter()) : [])
 
   const doDelete = async () => {
@@ -27,11 +28,11 @@ export default function Downloads() {
     setBusy(true)
     try {
       const done = await deleteFromServer({ kind: it.kind, id: it.id, season })
-      toast(deletedToast(deleteWhat(it, season), done.freed))
+      toast(deletedToast(deleteWhat(it, season, L), done.freed, L))
       setConfirm(null)
       refetch()
     } catch (e) {
-      toast(`Could not delete: ${e.message}`)
+      toast(`Não deu para apagar: ${e.message}`)
     }
     setBusy(false)
   }
@@ -39,7 +40,7 @@ export default function Downloads() {
   return (
     <main class="page-top">
       <h1 class="page-title">Downloads</h1>
-      <Show when={data()} fallback={<Show when={data.error} fallback={<div class="spinner" />}><p class="empty">The server's disk could not be read.</p></Show>}>
+      <Show when={data()} fallback={<Show when={data.error} fallback={<div class="spinner" />}><p class="empty">Não foi possível ler o disco do servidor.</p></Show>}>
         <section class="disk">
           <div class="disk-top">
             <strong>{disk().free}</strong> <span>{disk().of}</span>
@@ -60,30 +61,30 @@ export default function Downloads() {
               </button>
             )}
           </For>
-          <input class="field" style={{ height: '34px', width: '240px', margin: 0, 'font-size': '14px' }} placeholder="Filter" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+          <input class="field" style={{ height: '34px', width: '240px', margin: 0, 'font-size': '14px' }} placeholder="Filtrar" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         </div>
         <div class="dl-list">
           <For each={items()}>
             {(it) => {
               const key = `${it.kind}-${it.id}`
-              const size = sizeText(it.size, it.total)
+              const size = sizeText(it.size, it.total, L)
               return (
                 <div class="dl-item">
                   <div class="dl-row">
                     <Show when={it.kind === 'series'} fallback={<span style={{ width: '28px' }} />}>
-                      <button class="dl-toggle" aria-label="Seasons" onClick={() => setOpen({ ...open(), [key]: !open()[key] })}>
+                      <button class="dl-toggle" aria-label="Temporadas" onClick={() => setOpen({ ...open(), [key]: !open()[key] })}>
                         <Icon name={open()[key] ? 'down' : 'right'} />
                       </button>
                     </Show>
                     <div class="dl-name">
                       <strong>{itemTitle(it)}</strong>
-                      <small>{itemSubtitle(it)}</small>
+                      <small>{brDates(itemSubtitle(it, L))}</small>
                     </div>
                     <span class="dl-size" classList={{ dim: size.cloud }}>
                       {size.text}
                     </span>
                     <Show when={data().canDelete}>
-                      <button class="icon-btn" aria-label="Delete" title="Delete" onClick={() => setConfirm({ it, season: null })}>
+                      <button class="icon-btn" aria-label="Apagar" title="Apagar" onClick={() => setConfirm({ it, season: null })}>
                         <Icon name="trash" />
                       </button>
                     </Show>
@@ -94,11 +95,11 @@ export default function Downloads() {
                         <div class="dl-row season">
                           <span style={{ width: '28px' }} />
                           <div class="dl-name">
-                            <span>{seasonLabel(s)}</span>
+                            <span>{seasonLabel(s, L)}</span>
                           </div>
-                          <span class="dl-size">{sizeText(s.size, s.total).text}</span>
+                          <span class="dl-size">{sizeText(s.size, s.total, L).text}</span>
                           <Show when={data().canDelete}>
-                            <button class="icon-btn" aria-label="Delete season" onClick={() => setConfirm({ it, season: s.season })}>
+                            <button class="icon-btn" aria-label="Apagar temporada" onClick={() => setConfirm({ it, season: s.season })}>
                               <Icon name="trash" />
                             </button>
                           </Show>
@@ -113,14 +114,14 @@ export default function Downloads() {
         </div>
       </Show>
       <Show when={confirm()}>
-        <Dialog title={deleteDialog(confirm().it, confirm().season).title} onClose={() => !busy() && setConfirm(null)}>
-          <p>{deleteDialog(confirm().it, confirm().season).message}</p>
+        <Dialog title={deleteDialog(confirm().it, confirm().season, L).title} onClose={() => !busy() && setConfirm(null)}>
+          <p>{deleteDialog(confirm().it, confirm().season, L).message}</p>
           <div class="actions">
             <button class="btn btn-gray" onClick={() => setConfirm(null)} disabled={busy()}>
-              Cancel
+              Cancelar
             </button>
             <button class="btn btn-red" onClick={doDelete} disabled={busy()}>
-              {busy() ? 'Deleting…' : 'Delete'}
+              {busy() ? 'Apagando…' : 'Apagar'}
             </button>
           </div>
         </Dialog>

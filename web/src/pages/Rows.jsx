@@ -8,7 +8,9 @@ import { createContext, loadMore, loadSpec, mapLimit, networkProvider } from '@s
 import { genreByKey, genreByTmdb } from '@shared/fork/genreCatalog.js'
 import { checkSeerr } from '@shared/state/seerr.js'
 import { isoDay } from '@shared/fork/posterOverlay.js'
-import { cardsOf } from '../lib/model.js'
+import * as jellyfinApi from '@shared/services/jellyfinApi.js'
+import { cardsOf, heroWorthy, libraryCard } from '../lib/model.js'
+import { rowTitle } from '../lib/i18n.js'
 
 // The rows the TV app's plans describe (fork/rowsModel.js), loaded the same way (fork/rowsSource.js).
 const LIVE = ['requests', 'resume']
@@ -31,7 +33,7 @@ const plans = {
   },
 }
 
-const titles = { tv: 'Series', movie: 'Movies', genres: 'Genres' }
+const titles = { tv: 'Séries', movie: 'Filmes', genres: 'Gêneros' }
 
 // Where a tile opens.
 const tileHref = (row, t) => {
@@ -53,6 +55,7 @@ export default function Rows(props) {
   const [slots, setSlots] = createSignal([])
   const [pending, setPending] = createSignal(true)
   const [seerrOff, setSeerrOff] = createSignal(false)
+  const [myList, setMyList] = createSignal([])
   const [, bump] = createSignal(0)
   const my = { alive: true, plan: null, got: null, more: {} }
   onCleanup(() => {
@@ -69,14 +72,23 @@ export default function Rows(props) {
   const hero = createMemo(() => {
     for (const r of rows()) {
       if (r.row.type === 'tile' || r.row.type === 'library') continue
-      const c = r.cards.find((x) => x.image && x.overview)
+      const c = r.cards.find((x) => x.image && x.overview && heroWorthy(x.raw))
       if (c) return c
     }
     return null
   })
   const pageTitle = () => (props.plan === 'network' ? query.name : props.plan === 'genre' ? (genreByKey(params.key) || {}).name : titles[props.plan])
 
+  // My List: the titles marked as favorites, a row on Home under Continue Watching.
+  const loadMyList = async () => {
+    if (props.plan !== 'home') return
+    const res = await jellyfinApi.api
+      .getItems({ IsFavorite: true, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 40, Fields: 'Overview,ProductionYear' })
+      .catch(() => null)
+    if (my.alive) setMyList(((res && res.Items) || []).map(libraryCard))
+  }
   const load = async () => {
+    loadMyList()
     const seerr = await checkSeerr().catch(() => null)
     if (!my.alive) return
     if (!seerr || !seerr.available) {
@@ -139,23 +151,30 @@ export default function Rows(props) {
           <h1 class="page-title">{pageTitle()}</h1>
         </Show>
         <For each={rows()}>
-          {(r) =>
-            r.row.type === 'tile' ? (
-              <Row title={r.row.title} items={r.cards}>
+          {(r, i) => (
+            <>
+              {r.row.type === 'tile' ? (
+              <Row title={rowTitle(r.row.title)} items={r.cards}>
                 {(t) => <Tile card={t} href={tileHref(r.row, t)} />}
               </Row>
             ) : (
-              <Row title={r.row.title} items={r.cards} onNearEnd={() => more(r.row)}>
+              <Row title={rowTitle(r.row.title)} items={r.cards} onNearEnd={() => more(r.row)}>
                 {(c) => <Card card={c} />}
               </Row>
-            )
-          }
+            )}
+              <Show when={i() === 0 && myList().length}>
+                <Row title="Minha lista" items={myList()}>
+                  {(c) => <Card card={c} />}
+                </Row>
+              </Show>
+            </>
+          )}
         </For>
         <Show when={pending() && !rows().length}>
           <div class="spinner" />
         </Show>
         <Show when={seerrOff()}>
-          <p class="empty">The catalog (Seerr) is not available right now.</p>
+          <p class="empty">O catálogo (Seerr) está fora do ar agora.</p>
         </Show>
       </div>
     </main>

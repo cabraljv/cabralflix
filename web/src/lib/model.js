@@ -5,6 +5,7 @@ import * as seerrApi from '@shared/services/seerrApi.js'
 import { normalizeMediaItem } from '@shared/utils/seerrHomeRows.js'
 import { posterOverlay } from '@shared/fork/posterOverlay.js'
 import { seerrGenreBackdrop } from '@shared/utils/seerrGenreArt.js'
+import { bandText } from './i18n.js'
 
 export const TICKS = 10000000
 
@@ -62,6 +63,7 @@ export const seerrCard = (raw) => {
   return {
     key: `${type}-${raw.id}`,
     title: raw.title || raw.name || '',
+    sub: [yearOf(raw.releaseDate || raw.firstAirDate || raw.release_date || raw.first_air_date), type === 'tv' ? 'Série' : 'Filme'].filter(Boolean).join(' · '),
     year: yearOf(raw.releaseDate || raw.firstAirDate || raw.release_date || raw.first_air_date),
     image: tmdbImage(raw.backdropPath || raw.backdrop_path, 'w780') || tmdbImage(raw.posterPath || raw.poster_path, 'w500'),
     poster: tmdbImage(raw.posterPath || raw.poster_path, 'w342'),
@@ -69,7 +71,7 @@ export const seerrCard = (raw) => {
     tmdbId: raw.id,
     jellyfinId: libraryIdOf(raw.mediaInfo),
     status: raw.mediaInfo && raw.mediaInfo.status,
-    band: band && { label: band.text, color: band.fill, ink: band.ink, progress: band.progress },
+    band: band && { label: bandText(band.text), color: band.fill, ink: band.ink, progress: band.progress },
     overview: raw.overview || '',
     raw,
   }
@@ -82,7 +84,10 @@ export const libraryCard = (it) => {
   return {
     key: `jf-${it.Id}`,
     title: (episode && it.SeriesName) || it.Name || '',
-    sub: episode && it.ParentIndexNumber != null ? `T${it.ParentIndexNumber}:E${it.IndexNumber} ${it.Name || ''}` : '',
+    sub:
+      episode && it.ParentIndexNumber != null
+        ? `T${it.ParentIndexNumber}:E${it.IndexNumber} ${it.Name || ''}`
+        : [it.ProductionYear, it.Type === 'Series' ? 'Série' : 'Filme'].filter(Boolean).join(' · '),
     year: it.ProductionYear ? String(it.ProductionYear) : '',
     image: jfWide(it),
     mediaType: it.Type === 'Movie' ? 'movie' : 'tv',
@@ -104,8 +109,18 @@ export const tileCard = (row, it) => {
   return { key: `l${it.id}`, kind: 'logo', name: it.name, logo: it.logo ? tmdbImage('/' + it.logo, 'w780_filter(duotone,ffffff,bababa)') : '', entryId: it.id, raw: it }
 }
 
-export const cardsOf = (row) =>
-  row.type === 'tile' ? row.items.map((it) => tileCard(row, it)) : row.type === 'library' ? row.items.map(libraryCard) : row.items.map(seerrCard)
+// TMDB genres that fill catalog rows with things nobody here watches: talk shows, news and soaps.
+export const NOISE_GENRES = [10767, 10763, 10766]
+const genreIds = (raw) => (raw && (raw.genreIds || raw.genre_ids)) || []
+export const isNoise = (raw) => genreIds(raw).some((g) => NOISE_GENRES.indexOf(g) >= 0)
+// Reality shows can stay in rows but don't headline a page.
+export const heroWorthy = (raw) => !isNoise(raw) && genreIds(raw).indexOf(10764) < 0
+
+export const cardsOf = (row) => {
+  if (row.type === 'tile') return row.items.filter((it) => !(row.tileType === 'shortcut' && it.key === 'issues')).map((it) => tileCard(row, it))
+  if (row.type === 'library') return row.items.map(libraryCard)
+  return row.items.filter((it) => !isNoise(it)).map(seerrCard)
+}
 
 export const runtimeText = (ticksOrMinutes, minutes = false) => {
   const m = Math.round(minutes ? ticksOrMinutes : ticksOrMinutes / TICKS / 60)

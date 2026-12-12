@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useSearchParams } from '@solidjs/router'
-import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
 import Icon from '../components/Icon.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
 import * as playback from '@shared/services/playback.js'
@@ -21,15 +21,27 @@ const cleanCue = (t) =>
     .replace(/<[^>]+>/g, '')
     .trim()
 
-const isPortuguese = (lang) => /^(por|pt|pob|pt-br|pt_br)$/i.test(String(lang || ''))
+const isPortuguese = (lang) => /^(por|pt|pob|pt-br|pt_br|pt-pt|pt_pt)$/i.test(String(lang || ''))
+const brazilian = (x) => /pob|pt[-_]?br|bra[sz]il/i.test(`${x.language} ${x.displayTitle || ''} ${x.title || ''}`)
 
-// As on the TV: Portuguese text subtitles over audio in another language, Brazilian first; over
-// Portuguese audio, only a forced track.
+// As on the TV: Portuguese text subtitles over audio in another language, Brazilian first, then any
+// Portuguese; over Portuguese audio, only a forced track. Undefined when the file has no Portuguese
+// text, so the remembered or default choice takes over.
 const portugueseDefault = (result, audio) => {
   const subs = (result.subtitleStreams || []).filter((x) => isPortuguese(x.language) && !isImageSubtitle(x))
-  const ptAudio = audio && isPortuguese(audio.language)
-  const pool = ptAudio ? subs.filter((x) => x.isForced) : subs.filter((x) => !x.isForced)
-  return pool.find((x) => /br|brazil/i.test(`${x.language} ${x.displayTitle || ''} ${x.title || ''}`)) || pool[0] || null
+  if (audio && isPortuguese(audio.language)) return subs.find((x) => x.isForced) || null
+  const pool = subs.filter((x) => !x.isForced)
+  return pool.find(brazilian) || pool[0] || undefined
+}
+
+// A track's name in the menu, told apart from others of the same language by its title or format.
+const trackLabels = (tracks) => {
+  const base = tracks.map((t) => friendlyTrackLabel(t) || `Faixa ${t.index}`)
+  return tracks.map((t, i) => {
+    if (base.filter((b) => b === base[i]).length < 2) return base[i]
+    const extra = (t.title && t.title !== base[i] && t.title) || (t.isExternal ? 'Externa' : String(t.codec || '').toUpperCase())
+    return extra ? `${base[i]} · ${extra}` : base[i]
+  })
 }
 
 // The player: the video fills the window, the controls show while the mouse moves.
@@ -68,6 +80,13 @@ export default function Watch() {
   const [next, setNext] = createSignal(null)
 
   const ticks = () => Math.floor((video ? video.currentTime : 0) * TICKS)
+  // A short sign of what a key or click did: an icon, and for the volume its level.
+  let noteTimer
+  const note = (n) => {
+    setFlash({ ...n, key: Date.now() })
+    clearTimeout(noteTimer)
+    noteTimer = setTimeout(() => setFlash(null), 650)
+  }
 
   const showUi = () => {
     setUi(true)
@@ -77,21 +96,28 @@ export default function Watch() {
     }, HIDE_MS)
   }
 
-  // Opens the stream at `startTicks`, with the audio track asked for (a remux) or the default.
-  const open = async (startTicks, audioIndex) => {
+  // Opens the stream at `startTicks`. `audio` asks for an audio track (a remux), and `burn` for an
+  // image subtitle the server draws into the picture (a conversion).
+  let burned = -1
+  let started = false
+  const open = async (startTicks, { audio, burn } = {}) => {
     setError('')
     setWaiting(true)
     destroyStream()
     const it = item()
+    const audioIndex = audio != null ? audio : session() && burned >= 0 ? session().selectedAudioStreamIndex : undefined
     let result
     try {
       result =
-        audioIndex != null
-          ? await playback.changeAudioStream(audioIndex, startTicks)
-          : await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks })
+        burn != null
+          ? await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: audioIndex, subtitleStreamIndex: burn, enableDirectPlay: false, enableDirectStream: false })
+          : audio != null
+            ? await playback.changeAudioStream(audio, startTicks)
+            : await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: audioIndex })
+      burned = burn != null ? burn : -1
     } catch (e) {
       console.error('[watch] playback info', e)
-      setError('This title cannot be played right now.')
+      setError('Este título não pode ser reproduzido agora.')
       return
     }
     if (!alive || !result) return
@@ -119,7 +145,7 @@ export default function Watch() {
         if (!data.fatal) return
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad()
         else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
-        else setError('Playback stopped. Try again.')
+        else setError('A reprodução parou. Tente de novo.')
       })
       hls.loadSource(result.url)
       hls.attachMedia(video)
@@ -130,10 +156,16 @@ export default function Watch() {
     video.play().catch(() => setPlaying(false))
     playback.reportStart(startTicks)
     playback.startProgressReporting(ticks, 10000, () => ({ isPaused: video.paused }))
-    // The subtitle this title starts with: the remembered one, else Portuguese text.
-    if (audioIndex == null) {
-      const audio = (result.audioStreams || []).find((a) => a.index === result.selectedAudioStreamIndex)
-      const s = (await resolveInitialSubtitle(result, it, undefined, settings.all(), audio).catch(() => null)) || portugueseDefault(result, audio)
+    if (burn != null) {
+      setSubIndex(burn)
+      return
+    }
+    // The subtitle this title starts with: Portuguese text, else the remembered or default one.
+    if (audio == null && !started) {
+      started = true
+      const playingAudio = (result.audioStreams || []).find((a) => a.index === result.selectedAudioStreamIndex)
+      let s = portugueseDefault(result, playingAudio)
+      if (s === undefined) s = await resolveInitialSubtitle(result, it, undefined, settings.all(), playingAudio).catch(() => null)
       if (alive) pickSubtitle(s ? s.index : -1, result)
     } else if (subIndex() >= 0) pickSubtitle(subIndex(), result)
   }
@@ -165,17 +197,30 @@ export default function Watch() {
 
   const pickSubtitle = async (index, result = session()) => {
     stopSubtitles()
+    // A subtitle the server drew into the picture goes with a fresh stream without it.
+    if (burned >= 0 && index !== burned) {
+      setSubIndex(index)
+      return open(ticks(), {})
+    }
     setSubIndex(index)
     if (index < 0 || !result) return
     const stream = (result.subtitleStreams || []).find((s) => s.index === index)
     if (!stream) return
     if (isImageSubtitle(stream)) {
-      if (!stream.deliveryUrl) return
-      const { PgsRenderer } = await import('libpgs')
-      if (!alive || subIndex() !== index) return
-      const url = /^https?:/.test(stream.deliveryUrl) ? stream.deliveryUrl : `${String(jellyfinApi.getServerUrl()).replace(/\/+$/, '')}${stream.deliveryUrl}`
-      pgs = new PgsRenderer({ video, subUrl: url, mode: 'mainThread' })
-      return
+      // PGS the server hands out as a file is drawn here; anything else (VobSub, DVB) is burned in.
+      const isPgs = /pgs/i.test(stream.codec || '')
+      if (isPgs && stream.deliveryUrl) {
+        try {
+          const { PgsRenderer } = await import('libpgs')
+          if (!alive || subIndex() !== index) return
+          const url = /^https?:/.test(stream.deliveryUrl) ? stream.deliveryUrl : `${String(jellyfinApi.getServerUrl()).replace(/\/+$/, '')}${stream.deliveryUrl}`
+          pgs = new PgsRenderer({ video, subUrl: url, mode: 'mainThread' })
+          return
+        } catch (e) {
+          console.warn('[watch] PGS renderer', e)
+        }
+      }
+      return open(ticks(), { burn: index })
     }
     const data = await playback.fetchSubtitleData(stream)
     if (!alive || subIndex() !== index) return
@@ -209,8 +254,7 @@ export default function Watch() {
     if (!video) return
     if (video.paused) video.play()
     else video.pause()
-    setFlash(video.paused ? 'pause' : 'play')
-    setTimeout(() => setFlash(null), 600)
+    note({ icon: video.paused ? 'pause' : 'play' })
   }
   const seekTo = (sec) => {
     if (!video) return
@@ -219,6 +263,7 @@ export default function Watch() {
   }
   const seekBy = (d) => {
     seekTo(video.currentTime + d)
+    note({ icon: d < 0 ? 'replay10' : 'forward10' })
     showUi()
   }
   const applyVolume = (v) => {
@@ -233,10 +278,11 @@ export default function Watch() {
   const toggleMute = () => {
     setMuted(!muted())
     if (video) video.muted = muted()
+    note({ icon: muted() ? 'mute' : 'volume' })
   }
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen()
-    else root.requestFullscreen().catch(() => {})
+    else root.requestFullscreen().catch(() => document.documentElement.requestFullscreen().catch(() => {}))
   }
 
   const onKey = (e) => {
@@ -245,8 +291,10 @@ export default function Watch() {
     if (k === ' ' || k === 'k' || k === 'K') toggle()
     else if (k === 'ArrowLeft') seekBy(-SEEK_STEP)
     else if (k === 'ArrowRight') seekBy(SEEK_STEP)
-    else if (k === 'ArrowUp') applyVolume(volume() + 0.1)
-    else if (k === 'ArrowDown') applyVolume(volume() - 0.1)
+    else if (k === 'ArrowUp' || k === 'ArrowDown') {
+      applyVolume(volume() + (k === 'ArrowUp' ? 0.1 : -0.1))
+      note({ icon: volume() === 0 ? 'mute' : 'volume', text: `${Math.round(volume() * 100)}%` })
+    }
     else if (k === 'f' || k === 'F') toggleFull()
     else if (k === 'm' || k === 'M') toggleMute()
     else if (k === 'Escape') {
@@ -263,17 +311,22 @@ export default function Watch() {
     return { f, sec: f * (duration() || 0) }
   }
 
-  onMount(async () => {
-    window.addEventListener('keydown', onKey)
-    const onFull = () => setFull(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', onFull)
-    onCleanup(() => document.removeEventListener('fullscreenchange', onFull))
-    raf = requestAnimationFrame(tick)
-    video.volume = volume()
-    showUi()
+  // Each title the route names: the next episode keeps this page and changes the id.
+  const load = async (id) => {
+    if (session()) {
+      playback.stopProgressReporting()
+      await playback.reportStop(ticks()).catch(() => {})
+    }
+    setItem(null)
+    setSession(null)
+    setSegments(null)
+    setNext(null)
+    setSubIndex(-1)
+    started = false
+    burned = -1
     try {
-      const it = await jellyfinApi.api.getItem(params.id)
-      if (!alive) return
+      const it = await jellyfinApi.api.getItem(id)
+      if (!alive || id !== params.id) return
       setItem(it)
       document.title = `${it.SeriesName ? it.SeriesName + ' · ' : ''}${it.Name} — Cabralflix`
       const resume = query.from === '0' ? 0 : (it.UserData && it.UserData.PlaybackPositionTicks) || 0
@@ -282,9 +335,20 @@ export default function Watch() {
       if (it.Type === 'Episode') playback.getNextEpisode(it).then((n) => alive && setNext(n)).catch(() => {})
     } catch (e) {
       console.error('[watch] load', e)
-      setError('This title could not be loaded.')
+      setError('Não foi possível carregar este título.')
     }
+  }
+
+  onMount(() => {
+    window.addEventListener('keydown', onKey)
+    const onFull = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onFull)
+    onCleanup(() => document.removeEventListener('fullscreenchange', onFull))
+    raf = requestAnimationFrame(tick)
+    video.volume = volume()
+    showUi()
   })
+  createEffect(on(() => params.id, (id) => load(id)))
 
   onCleanup(() => {
     alive = false
@@ -307,14 +371,14 @@ export default function Watch() {
   }
   const episodeLine = () => {
     const it = item()
-    return it && it.Type === 'Episode' ? `S${it.ParentIndexNumber}:E${it.IndexNumber} ${it.Name}` : ''
+    return it && it.Type === 'Episode' ? `T${it.ParentIndexNumber}:E${it.IndexNumber} ${it.Name}` : ''
   }
   const skip = () => {
     const seg = segments()
     if (!seg) return null
     const t = time() * TICKS
     const hit = (seg.list || []).find((x) => (x.type === 'intro' || x.type === 'recap') && t >= x.start && x.end && t < x.end - TICKS)
-    return hit ? { label: hit.type === 'recap' ? 'Skip recap' : 'Skip intro', to: hit.end / TICKS } : null
+    return hit ? { label: hit.type === 'recap' ? 'Pular resumo' : 'Pular abertura', to: hit.end / TICKS } : null
   }
   const nearEnd = () => next() && duration() > 0 && duration() - time() < 40
 
@@ -356,7 +420,7 @@ export default function Watch() {
           if (next()) navigate(`/watch/${next().Id}`, { replace: true })
           else leave()
         }}
-        onError={() => !hls && setError('This file could not be played in the browser.')}
+        onError={() => !hls && setError('Este arquivo não pôde ser reproduzido no navegador.')}
       />
       <Show when={cue()}>
         <div class="subtitle">
@@ -370,8 +434,11 @@ export default function Watch() {
       </Show>
       <Show when={flash()}>
         <div class="center-msg">
-          <div class="flash">
-            <Icon name={flash()} />
+          <div class="flash" classList={{ wide: !!flash().text }}>
+            <Icon name={flash().icon} />
+            <Show when={flash().text}>
+              <span>{flash().text}</span>
+            </Show>
           </div>
         </div>
       </Show>
@@ -380,14 +447,14 @@ export default function Watch() {
           <div>
             <p style={{ 'font-size': '20px' }}>{error()}</p>
             <button class="btn btn-primary" onClick={leave}>
-              Back
+              Voltar
             </button>
           </div>
         </div>
       </Show>
 
       <div class="top">
-        <button class="ctl" aria-label="Back" onClick={leave}>
+        <button class="ctl" aria-label="Voltar" onClick={leave}>
           <Icon name="back" />
         </button>
       </div>
@@ -399,7 +466,7 @@ export default function Watch() {
       </Show>
       <Show when={!skip() && nearEnd()}>
         <button class="btn btn-primary skip-btn" onClick={() => navigate(`/watch/${next().Id}`, { replace: true })}>
-          <Icon name="next" /> Next episode
+          <Icon name="next" /> Próximo episódio
         </button>
       </Show>
 
@@ -442,17 +509,17 @@ export default function Watch() {
           <span class="time">{clock(Math.max(0, duration() - time()))}</span>
         </div>
         <div class="bar">
-          <button class="ctl" aria-label={playing() ? 'Pause' : 'Play'} onClick={toggle}>
+          <button class="ctl" aria-label={playing() ? 'Pausar' : 'Assistir'} onClick={toggle}>
             <Icon name={playing() ? 'pause' : 'play'} />
           </button>
-          <button class="ctl" aria-label="Back 10 seconds" onClick={() => seekBy(-SEEK_STEP)}>
+          <button class="ctl" aria-label="Voltar 10 segundos" onClick={() => seekBy(-SEEK_STEP)}>
             <Icon name="replay10" />
           </button>
-          <button class="ctl" aria-label="Forward 10 seconds" onClick={() => seekBy(SEEK_STEP)}>
+          <button class="ctl" aria-label="Avançar 10 segundos" onClick={() => seekBy(SEEK_STEP)}>
             <Icon name="forward10" />
           </button>
           <div class="volume">
-            <button class="ctl" aria-label={muted() ? 'Unmute' : 'Mute'} onClick={toggleMute}>
+            <button class="ctl" aria-label={muted() ? 'Ativar som' : 'Silenciar'} onClick={toggleMute}>
               <Icon name={muted() || volume() === 0 ? 'mute' : 'volume'} />
             </button>
             <input type="range" min="0" max="1" step="0.05" value={muted() ? 0 : volume()} onInput={(e) => applyVolume(Number(e.currentTarget.value))} aria-label="Volume" />
@@ -464,14 +531,14 @@ export default function Watch() {
             </Show>
           </div>
           <Show when={next()}>
-            <button class="ctl" aria-label="Next episode" title="Next episode" onClick={() => navigate(`/watch/${next().Id}`, { replace: true })}>
+            <button class="ctl" aria-label="Próximo episódio" title="Próximo episódio" onClick={() => navigate(`/watch/${next().Id}`, { replace: true })}>
               <Icon name="next" />
             </button>
           </Show>
-          <button class="ctl" aria-label="Audio and subtitles" title="Audio & Subtitles" onClick={() => setPanel(!panel())}>
+          <button class="ctl" aria-label="Áudio e legendas" title="Áudio e legendas" onClick={() => setPanel(!panel())}>
             <Icon name="subtitles" />
           </button>
-          <button class="ctl" aria-label="Full screen" onClick={toggleFull}>
+          <button class="ctl" aria-label="Tela cheia" onClick={toggleFull}>
             <Icon name={full() ? 'exitFullscreen' : 'fullscreen'} />
           </button>
         </div>
@@ -480,34 +547,34 @@ export default function Watch() {
       <Show when={panel()}>
         <div class="panel" onClick={(e) => e.stopPropagation()}>
           <section>
-            <h3>Audio</h3>
+            <h3>Áudio</h3>
             <For each={audioTracks()}>
               {(a) => (
                 <button
                   classList={{ on: s().selectedAudioStreamIndex === a.index }}
                   onClick={() => {
-                    if (s().selectedAudioStreamIndex !== a.index) open(ticks(), a.index)
+                    if (s().selectedAudioStreamIndex !== a.index) open(ticks(), { audio: a.index, burn: burned >= 0 ? burned : undefined })
                   }}
                 >
                   <span class="tick">{s().selectedAudioStreamIndex === a.index ? '✓' : ''}</span>
-                  {languageName(a.language) || a.displayTitle || `Track ${a.index}`}
+                  {languageName(a.language) || a.displayTitle || `Faixa ${a.index}`}
                   {a.channels > 2 ? ` ${a.channels === 6 ? '5.1' : a.channels === 8 ? '7.1' : a.channels + 'ch'}` : ''}
                 </button>
               )}
             </For>
           </section>
           <section>
-            <h3>Subtitles</h3>
+            <h3>Legendas</h3>
             <button classList={{ on: subIndex() < 0 }} onClick={() => pickSubtitle(-1)}>
-              <span class="tick">{subIndex() < 0 ? '✓' : ''}</span>Off
+              <span class="tick">{subIndex() < 0 ? '✓' : ''}</span>Desligadas
             </button>
             <For each={subTracks()}>
-              {(t) => (
+              {(t, i) => (
                 <button classList={{ on: subIndex() === t.index }} onClick={() => pickSubtitle(t.index)}>
                   <span class="tick">{subIndex() === t.index ? '✓' : ''}</span>
-                  {friendlyTrackLabel(t)}
+                  {trackLabels(subTracks())[i()]}
                   <Show when={isImageSubtitle(t)}>
-                    <small style={{ color: 'var(--text-3)', 'margin-left': '6px' }}>image</small>
+                    <small style={{ color: 'var(--text-3)', 'margin-left': '6px' }}>imagem</small>
                   </Show>
                 </button>
               )}

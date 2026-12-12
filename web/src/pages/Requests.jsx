@@ -5,23 +5,23 @@ import { getProgress, progressStep } from '@shared/fork/cabralflixApi.js'
 import { hrefOf, seerrCard } from '../lib/model.js'
 
 const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'pending', label: 'Pending' },
-  { id: 'processing', label: 'Processing' },
-  { id: 'available', label: 'Available' },
-  { id: 'failed', label: 'Failed' },
+  { id: 'all', label: 'Todos' },
+  { id: 'pending', label: 'Aguardando' },
+  { id: 'processing', label: 'Em andamento' },
+  { id: 'available', label: 'Disponíveis' },
+  { id: 'failed', label: 'Com falha' },
 ]
-const STEP = ['Searching', 'Downloading', 'Adding', 'Ready']
+const STEP = ['Procurando', 'Baixando', 'Adicionando', 'Pronto']
 
 // What a request's chip says, from Seerr's request and media status.
 const chipOf = (req, media, p) => {
-  if (req.status === 1) return { text: 'Awaiting approval', cls: 'warn' }
-  if (req.status === 3) return { text: 'Declined', cls: 'fail' }
-  if (media.status === 5) return { text: 'Available', cls: 'ok' }
-  if (media.status === 4) return { text: 'Partly available', cls: 'ok' }
-  if (req.status === 4) return { text: 'Failed', cls: 'fail' }
+  if (req.status === 1) return { text: 'Aguardando aprovação', cls: 'warn' }
+  if (req.status === 3) return { text: 'Recusado', cls: 'fail' }
+  if (media.status === 5) return { text: 'Disponível', cls: 'ok' }
+  if (media.status === 4) return { text: 'Parcialmente disponível', cls: 'ok' }
+  if (req.status === 4) return { text: 'Falhou', cls: 'fail' }
   if (p && p.stage) return { text: STEP[Math.min(3, progressStep(p))] + (typeof p.progress === 'number' && p.stage === 'downloading' ? ` ${Math.round(p.progress * 100)}%` : ''), cls: 'red' }
-  return { text: 'Requested', cls: 'red' }
+  return { text: 'Pedido', cls: 'red' }
 }
 
 // Requests: every request, newest first, with where each one is.
@@ -63,7 +63,7 @@ export default function Requests() {
 
   return (
     <main class="page-top">
-      <h1 class="page-title">Requests</h1>
+      <h1 class="page-title">Pedidos</h1>
       <div class="filters">
         <For each={FILTERS}>
           {(f) => (
@@ -74,7 +74,7 @@ export default function Requests() {
         </For>
       </div>
       <Show when={!busy()} fallback={<div class="spinner" />}>
-        <Show when={list().length} fallback={<p class="empty">No requests here.</p>}>
+        <Show when={list().length} fallback={<p class="empty">Nenhum pedido aqui.</p>}>
           <div class="grid posters">
             <For each={list()}>
               {(r) => {
@@ -94,7 +94,7 @@ export default function Requests() {
                     <strong>{r.card.title}</strong>
                     <span class={`status ${chip.cls}`}>{chip.text}</span>
                     <small>
-                      {r.req.requestedBy && (r.req.requestedBy.displayName || r.req.requestedBy.jellyfinUsername)} · {new Date(r.req.createdAt).toLocaleDateString()}
+                      {r.req.requestedBy && (r.req.requestedBy.displayName || r.req.requestedBy.jellyfinUsername)} · {new Date(r.req.createdAt).toLocaleDateString('pt-BR')}
                     </small>
                   </A>
                 )

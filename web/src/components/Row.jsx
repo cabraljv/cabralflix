@@ -23,7 +23,7 @@ export default function Row(props) {
       </Show>
       <div class="row-body">
         <Show when={!atStart()}>
-          <button class="row-arrow left" aria-label="Previous" onClick={() => page(-1)}>
+          <button class="row-arrow left" aria-label="Anteriores" onClick={() => page(-1)}>
             <Icon name="left" />
           </button>
         </Show>
@@ -31,7 +31,7 @@ export default function Row(props) {
           <For each={props.items}>{(it) => props.children(it)}</For>
         </div>
         <Show when={!atEnd()}>
-          <button class="row-arrow right" aria-label="Next" onClick={() => page(1)}>
+          <button class="row-arrow right" aria-label="Próximos" onClick={() => page(1)}>
             <Icon name="right" />
           </button>
         </Show>

@@ -111,6 +111,15 @@ const errorDetail = (body) => {
 	return detail.length > 200 ? `${detail.slice(0, 200)}...` : detail;
 };
 
+// Cabralflix: titles and synopses from TMDB in Brazilian Portuguese, as the library's are. On the
+// discover lists Seerr reads "language" as a filter on the original language, so those are left to
+// Seerr's own locale (homelab.toml).
+const CATALOG_LANGUAGE = 'pt-BR';
+const withLanguage = (path, method) => {
+	if ((method && method !== 'GET') || /[?&]language=/.test(path) || /^discover\/(movies|tv)\b/.test(path)) return path;
+	return `${path}${path.indexOf('?') >= 0 ? '&' : '?'}language=${CATALOG_LANGUAGE}`;
+};
+
 const moonfinRequest = async (endpoint, options = {}) => {
 	if (!jellyfinServerUrl || !jellyfinAccessToken) {
 		throw new Error('Moonfin not configured');
@@ -118,7 +127,7 @@ const moonfinRequest = async (endpoint, options = {}) => {
 	const silo = await siloSeerrReady();
 	if (silo) return silo.request(endpoint, options);
 
-	const path = endpoint.replace(/^\//, '');
+	const path = withLanguage(endpoint.replace(/^\//, ''), options.method);
 	const url = `${jellyfinServerUrl}/Moonfin/Seerr/Api/${path}`;
 	const headers = {
 		'Content-Type': 'application/json',

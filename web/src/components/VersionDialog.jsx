@@ -15,20 +15,20 @@ export default function VersionDialog(props) {
     const r = await swapVersion(props.type, props.tmdbId, picked().release)
     setBusy(false)
     if (r.ok) props.onSwapped && props.onSwapped()
-    else setError(r.message || 'Could not change the version.')
+    else setError(r.message || 'Não deu para trocar a versão.')
   }
   return (
-    <Dialog title={picked() ? 'Change to this version?' : 'Change version'} onClose={props.onClose}>
+    <Dialog title={picked() ? 'Trocar para esta versão?' : 'Trocar versão'} onClose={props.onClose}>
       <Switch>
         <Match when={answer.loading}>
-          <p>Searching for versions of {props.title}… this takes up to 20 seconds.</p>
+          <p>Procurando versões de {props.title}… leva até 20 segundos.</p>
           <div class="spinner" style={{ margin: '24px auto' }} />
         </Match>
         <Match when={answer.error}>
-          <p>The server didn't answer. Try again in a moment.</p>
+          <p>O servidor não respondeu. Tente de novo daqui a pouco.</p>
         </Match>
         <Match when={answer() && !answer().supported}>
-          <p>{answer().message || 'This title has no other versions to pick.'}</p>
+          <p>{answer().message || 'Este título não tem outras versões.'}</p>
         </Match>
         <Match when={picked()}>
           <p>
@@ -36,29 +36,29 @@ export default function VersionDialog(props) {
             <br />
             {picked().detail}
           </p>
-          <p>The current file is deleted and this one is downloaded. Playback is unavailable until it's ready.</p>
+          <p>O arquivo atual é apagado e esta versão é baixada. O título fica indisponível até terminar.</p>
           <Show when={error()}>
             <p class="error">{error()}</p>
           </Show>
           <div class="actions">
             <button class="btn btn-gray" onClick={() => setPicked(null)} disabled={busy()}>
-              Back
+              Voltar
             </button>
             <button class="btn btn-red" onClick={confirm} disabled={busy()}>
-              {busy() ? 'Changing…' : 'Change version'}
+              {busy() ? 'Trocando…' : 'Trocar versão'}
             </button>
           </div>
         </Match>
         <Match when={answer()}>
           <Show when={answer().current}>
-            <p>Now: {currentLine(answer().current)}</p>
+            <p>Agora: {currentLine(answer().current)}</p>
           </Show>
           <For each={rows()}>
             {(r) => (
               <button class="option" onClick={() => setPicked(r)}>
                 <span>
-                  {r.title}
-                  <small>{r.detail}</small>
+                  {r.id === 'auto' ? 'Automática' : r.title}
+                  <small>{r.id === 'auto' ? 'Descarta esta versão e deixa o servidor escolher a próxima melhor' : r.detail}</small>
                 </span>
               </button>
             )}
