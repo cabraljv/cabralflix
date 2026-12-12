@@ -129,7 +129,7 @@ img { display: block; }
   display: grid; place-items: center; background: rgba(20, 20, 20, 0.55); opacity: 0;
   transition: opacity 0.2s, background-color 0.2s;
 }
-.row-arrow svg { width: 36px; height: 36px; transition: transform 0.15s; }
+.row-arrow svg { width: 48px; height: 48px; transition: transform 0.15s; }
 .row-arrow:hover { background: rgba(20, 20, 20, 0.8); }
 .row-arrow:hover svg { transform: scale(1.25); }
 .row-arrow.left { left: 0; border-radius: 0 4px 4px 0; }
@@ -155,7 +155,7 @@ img { display: block; }
 .tile .tile-logo { position: absolute; inset: 18%; width: 64%; height: 64%; object-fit: contain; }
 
 /* Grids */
-.grid { display: grid; grid-template-columns: repeat(var(--cards), 1fr); gap: 3vw var(--gap); padding: 0 var(--pad); }
+.grid { display: grid; grid-template-columns: repeat(var(--cards), 1fr); gap: 22px var(--gap); padding: 0 var(--pad); }
 .grid.posters { grid-template-columns: repeat(calc(var(--cards) + 1), 1fr); gap: 18px var(--gap); }
 
 /* Title page */
@@ -319,3 +319,9 @@ img { display: block; }
 .dl-size.dim { color: var(--text-3); }
 .dl-row .icon-btn { width: 36px; height: 36px; }
 .dl-row .icon-btn svg { width: 18px; height: 18px; }
+.player .flash.wide { width: auto; height: 64px; padding: 0 22px; border-radius: 32px; gap: 10px; display: flex; font-size: 22px; font-weight: 700; }
+.hero-trailer { transition: opacity 0.8s; }
+.resume-line { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--text-2); font-size: 14px; }
+.resume-bar { width: 180px; height: 4px; background: rgba(255, 255, 255, 0.3); border-radius: 2px; overflow: hidden; }
+.resume-bar i { display: block; height: 100%; background: var(--red); }
+.title-body .progress-panel { margin-top: 0; margin-bottom: 18px; }

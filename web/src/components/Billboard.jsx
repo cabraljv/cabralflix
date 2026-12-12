@@ -17,7 +17,7 @@ export default function Billboard(props) {
   const meta = () =>
     [
       c().year,
-      c().mediaType === 'tv' ? 'Series' : 'Movie',
+      c().mediaType === 'tv' ? 'Série' : 'Filme',
       c().raw && (c().raw.voteAverage || c().raw.vote_average) ? `★ ${Number(c().raw.voteAverage || c().raw.vote_average).toFixed(1)}` : '',
     ].filter(Boolean)
   return (
@@ -41,11 +41,11 @@ export default function Billboard(props) {
           <div class="actions">
             <Show when={c().jellyfinId}>
               <A class="btn btn-primary" href={`/watch/${c().playId || c().jellyfinId}`}>
-                <Icon name="play" /> Play
+                <Icon name="play" /> Assistir
               </A>
             </Show>
             <A class="btn btn-gray" href={hrefOf(c())}>
-              <Icon name="info" /> More info
+              <Icon name="info" /> Mais informações
             </A>
           </div>
         </div>

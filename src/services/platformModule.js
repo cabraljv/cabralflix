@@ -6,7 +6,8 @@ import {getPlatform} from '../platform';
 // plain browser APIs off the TV.
 const LOADERS = {
 	storage: {
-		webos: () => import('@moonfin/platform-webos/storage')
+		webos: () => import('@moonfin/platform-webos/storage'),
+		web: process.env.REACT_APP_PLATFORM === 'web' ? () => import('@moonfin/platform-web/storage') : null
 	},
 	video: {
 		webos: () => import('@moonfin/platform-webos/video'),

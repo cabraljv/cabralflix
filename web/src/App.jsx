@@ -12,6 +12,7 @@ const Search = lazy(() => import('./pages/Search.jsx'))
 const Requests = lazy(() => import('./pages/Requests.jsx'))
 const Browse = lazy(() => import('./pages/Browse.jsx'))
 const Downloads = lazy(() => import('./pages/Downloads.jsx'))
+const MyList = lazy(() => import('./pages/MyList.jsx'))
 
 // Every page but sign-in needs an account; the player has no nav.
 const Shell = (props) => {
@@ -43,6 +44,7 @@ export default function App() {
       <Route path="/search" component={Search} />
       <Route path="/requests" component={Requests} />
       <Route path="/downloads" component={Downloads} />
+      <Route path="/mylist" component={MyList} />
       <Route path="/item/:id" component={Title} />
       <Route path="/title/:type/:id" component={Title} />
       <Route path="/watch/:id" component={Watch} />
