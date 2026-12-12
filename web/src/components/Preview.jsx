@@ -42,17 +42,21 @@ export default function Preview() {
   onCleanup(() => window.removeEventListener('scroll', onScroll))
   const box = () => {
     const s = shown()
-    const w = s.center ? Math.min(Math.max(s.rect.width * 1.05, 320), 420) : Math.min(Math.max(s.rect.width * 1.45, 300), 440)
+    // Over a Top 10 item it covers the whole item (numeral and poster), a little wider than it.
+    const w = s.center ? Math.max(s.rect.width + 24, 320) : Math.min(Math.max(s.rect.width * 1.45, 300), 440)
     const left = Math.max(12, Math.min(window.innerWidth - w - 12, s.rect.left + s.rect.width / 2 - w / 2))
     const art = (w * 9) / 16
-    // About how tall the whole preview is (art, buttons, a line and three of overview), for centering.
-    const tall = art + 170
+    // About how tall the whole preview is (art, buttons, a line and three of overview); over a Top 10
+    // item at least as tall as the item, so the poster never shows around it.
+    const min = s.center ? s.rect.height + 24 : 0
+    const tall = Math.max(art + 170, min)
     const top = s.center
       ? s.rect.top + window.scrollY + s.rect.height / 2 - tall / 2
       : s.rect.top + window.scrollY - art / 2 + s.rect.height / 2 - 8
     // Never under the nav bar nor past the bottom of the window.
     const max = window.scrollY + window.innerHeight - tall - 12
-    return { w, left, top: Math.max(window.scrollY + 70, Math.min(top, max)) }
+    // The estimate is the floor too, so the box is really that tall and stays centered.
+    return { w, left, min: s.center ? tall : 0, top: Math.max(window.scrollY + 70, Math.min(top, max)) }
   }
   const meta = (c) => {
     const raw = c.raw || {}
@@ -63,7 +67,7 @@ export default function Preview() {
     <Portal>
       <Show when={shown()}>
         {(s) => (
-          <div class="preview" style={{ left: `${box().left}px`, top: `${box().top}px`, width: `${box().w}px` }} onMouseEnter={keep} onMouseLeave={disarmPreview}>
+          <div class="preview" style={{ left: `${box().left}px`, top: `${box().top}px`, width: `${box().w}px`, 'min-height': box().min ? `${box().min}px` : undefined }} onMouseEnter={keep} onMouseLeave={disarmPreview}>
             <A class="preview-art" href={withDetails(loc, detailsKey(s().card))} noScroll onClick={() => (notePush(), setTimeout(closePreview, 0))}>
               <Show when={s().card.image} fallback={<span class="card-fallback">{s().card.title.charAt(0)}</span>}>
                 <img src={s().card.image} alt="" />

@@ -383,7 +383,6 @@ img { display: block; }
 @media (max-width: 1100px) { .top10 .row-track { --cards: 3.4; } }
 @media (max-width: 700px) { .top10 .row-track { --cards: 2.2; } }
 .top10-item { position: relative; display: grid; grid-template-columns: 46% 54%; align-items: end; transition: transform 0.25s var(--ease); }
-.top10-item:hover { transform: scale(1.03); }
 .top10-rank { width: 100%; height: auto; display: block; overflow: visible; }
 .top10-rank text {
   font: 900 150px/1 'Arial Black', 'Helvetica Neue', Arial, sans-serif; letter-spacing: -10px;
