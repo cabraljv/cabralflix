@@ -6,7 +6,7 @@ import * as playback from '@shared/services/playback.js'
 import * as settings from '@shared/state/settings.js'
 import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
-import { TICKS, clock } from '../lib/model.js'
+import { TICKS, clock, jfImage } from '../lib/model.js'
 
 const HIDE_MS = 3200
 const SEEK_STEP = 10
@@ -93,7 +93,10 @@ export default function Watch() {
   const [duration, setDuration] = createSignal(0)
   const [buffered, setBuffered] = createSignal(0)
   const [ui, setUi] = createSignal(true)
-  const [panel, setPanel] = createSignal(false)
+  const [panel, setPanel] = createSignal('')
+  const [speed, setSpeed] = createSignal(1)
+  const [episodes, setEpisodes] = createSignal([])
+  const [trick, setTrick] = createSignal(null)
   const [volume, setVolume] = createSignal(Number(localStorage.getItem('cf.volume') || 1))
   const [muted, setMuted] = createSignal(false)
   const [full, setFull] = createSignal(false)
@@ -108,6 +111,33 @@ export default function Watch() {
   const [next, setNext] = createSignal(null)
 
   const ticks = () => Math.floor((video ? video.currentTime : 0) * TICKS)
+  // Timeline thumbnails from Jellyfin's trickplay tiles: the smallest set, one tile image holding a
+  // grid of frames, each `interval` ms apart.
+  const trickOf = (info, id) => {
+    const bySource = info && (info[id] || info[Object.keys(info)[0]])
+    if (!bySource) return null
+    const width = Object.keys(bySource).map(Number).sort((a, b) => a - b)[0]
+    const t = bySource[width]
+    if (!t || !t.Interval) return null
+    const base = String(jellyfinApi.getServerUrl()).replace(/\/+$/, '')
+    return { ...t, url: (n) => `${base}/Videos/${id}/Trickplay/${width}/${n}.jpg?ApiKey=${jellyfinApi.getApiKey()}` }
+  }
+  const thumbAt = (sec) => {
+    const t = trick()
+    if (!t) return null
+    const per = t.TileWidth * t.TileHeight
+    const i = Math.min(t.ThumbnailCount - 1, Math.max(0, Math.floor((sec * 1000) / t.Interval)))
+    const tile = Math.floor(i / per)
+    const at = i % per
+    const scale = 200 / t.Width
+    return {
+      width: '200px',
+      height: `${Math.round(t.Height * scale)}px`,
+      'background-image': `url("${t.url(tile)}")`,
+      'background-size': `${t.TileWidth * 200}px auto`,
+      'background-position': `-${(at % t.TileWidth) * 200}px -${Math.floor(at / t.TileWidth) * t.Height * scale}px`,
+    }
+  }
   // A short sign of what a key or click did: an icon, and for the volume its level.
   let noteTimer
   const note = (n) => {
@@ -366,7 +396,7 @@ export default function Watch() {
     else if (k === 'f' || k === 'F') toggleFull()
     else if (k === 'm' || k === 'M') toggleMute()
     else if (k === 'Escape') {
-      if (panel()) setPanel(false)
+      if (panel()) setPanel('')
       else if (!document.fullscreenElement) leave()
     } else return
     e.preventDefault()
@@ -387,6 +417,8 @@ export default function Watch() {
     setSession(null)
     setSegments(null)
     setNext(null)
+    setTrick(null)
+    setPanel('')
     setSubIndex(-1)
     started = false
     burned = -1
@@ -398,7 +430,16 @@ export default function Watch() {
       const resume = query.from === '0' ? 0 : (it.UserData && it.UserData.PlaybackPositionTicks) || 0
       await open(resume)
       playback.getMediaSegments(it.Id).then((s) => alive && setSegments(s)).catch(() => {})
-      if (it.Type === 'Episode') playback.getNextEpisode(it).then((n) => alive && setNext(n)).catch(() => {})
+      if (it.Type === 'Episode') {
+        playback.getNextEpisode(it).then((n) => alive && setNext(n)).catch(() => {})
+        jellyfinApi.api
+          .getEpisodes(it.SeriesId, it.SeasonId || it.ParentId)
+          .then((r) => alive && setEpisodes((r && r.Items) || []))
+          .catch(() => {})
+      } else setEpisodes([])
+      // Jellyfin puts the trickplay sets on the item ({sourceId: {width: info}}); empty when the
+      // server hasn't generated them.
+      setTrick(trickOf(it.Trickplay, it.Id))
     } catch (e) {
       console.error('[watch] load', e)
       setError('Não foi possível carregar este título.')
@@ -456,7 +497,7 @@ export default function Watch() {
       onMouseMove={showUi}
       onClick={(e) => {
         if (e.target === video || e.target.classList.contains('center-msg')) {
-          if (panel()) setPanel(false)
+          if (panel()) setPanel('')
           else toggle()
         }
       }}
@@ -466,6 +507,7 @@ export default function Watch() {
         ref={video}
         playsinline
         onPlay={() => {
+          if (video.playbackRate !== speed()) video.playbackRate = speed()
           setPlaying(true)
           showUi()
         }}
@@ -580,6 +622,9 @@ export default function Watch() {
             <div class="knob" style={{ left: `${duration() ? (time() / duration()) * 100 : 0}%` }} />
             <Show when={hover()}>
               <div class="hover-time" style={{ left: `${hover().x}%` }}>
+                <Show when={thumbAt(hover().sec)}>
+                  {(t) => <div class="thumb-tile" style={t()} />}
+                </Show>
                 {clock(hover().sec)}
               </div>
             </Show>
@@ -613,7 +658,12 @@ export default function Watch() {
               <Icon name="next" />
             </button>
           </Show>
-          <button class="ctl" aria-label="Áudio e legendas" title="Áudio e legendas" onClick={() => setPanel(!panel())}>
+          <Show when={episodes().length > 1}>
+            <button class="ctl" aria-label="Episódios" title="Episódios" onClick={() => setPanel(panel() === 'episodes' ? '' : 'episodes')}>
+              <Icon name="episodes" />
+            </button>
+          </Show>
+          <button class="ctl" aria-label="Áudio e legendas" title="Áudio, legendas e velocidade" onClick={() => setPanel(panel() === 'tracks' ? '' : 'tracks')}>
             <Icon name="subtitles" />
           </button>
           <button class="ctl" aria-label="Tela cheia" onClick={toggleFull}>
@@ -622,7 +672,32 @@ export default function Watch() {
         </div>
       </div>
 
-      <Show when={panel()}>
+      <Show when={panel() === 'episodes'}>
+        <div class="panel episodes-panel" onClick={(e) => e.stopPropagation()}>
+          <section>
+            <h3>{item() && item().SeasonName}</h3>
+            <For each={episodes()}>
+              {(ep) => (
+                <button classList={{ on: ep.Id === params.id }} onClick={() => ep.Id !== params.id && navigate(`/watch/${ep.Id}`, { replace: true })}>
+                  <span class="ep-num">{ep.IndexNumber}</span>
+                  <span class="ep-thumb">
+                    <Show when={ep.ImageTags && ep.ImageTags.Primary}>
+                      <img src={jfImage(ep.Id, 'Primary', { width: 300, tag: ep.ImageTags.Primary })} alt="" loading="lazy" />
+                    </Show>
+                    <Show when={ep.UserData && ep.UserData.PlayedPercentage}>
+                      <span class="ep-progress">
+                        <i style={{ width: `${ep.UserData.PlayedPercentage}%` }} />
+                      </span>
+                    </Show>
+                  </span>
+                  <span class="ep-name">{ep.Name}</span>
+                </button>
+              )}
+            </For>
+          </section>
+        </div>
+      </Show>
+      <Show when={panel() === 'tracks'}>
         <div class="panel" onClick={(e) => e.stopPropagation()}>
           <section>
             <h3>Áudio</h3>
@@ -654,6 +729,23 @@ export default function Watch() {
                   <Show when={isImageSubtitle(t)}>
                     <small style={{ color: 'var(--text-3)', 'margin-left': '6px' }}>imagem</small>
                   </Show>
+                </button>
+              )}
+            </For>
+          </section>
+          <section>
+            <h3>Velocidade</h3>
+            <For each={[0.5, 0.75, 1, 1.25, 1.5]}>
+              {(r) => (
+                <button
+                  classList={{ on: speed() === r }}
+                  onClick={() => {
+                    setSpeed(r)
+                    if (video) video.playbackRate = r
+                  }}
+                >
+                  <span class="tick">{speed() === r ? '✓' : ''}</span>
+                  {r === 1 ? 'Normal' : `${String(r).replace('.', ',')}x`}
                 </button>
               )}
             </For>

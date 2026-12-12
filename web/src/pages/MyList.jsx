@@ -1,19 +1,15 @@
 import { For, Show, createResource } from 'solid-js'
 import Card from '../components/Card.jsx'
-import * as jellyfinApi from '@shared/services/jellyfinApi.js'
-import { libraryCard } from '../lib/model.js'
+import { loadMyList } from '../lib/mylist.js'
 
-// My List: every title marked with the My List button.
+// Minha lista: the library's favorites and the catalog titles saved for later.
 export default function MyList() {
-  const [items] = createResource(async () => {
-    const res = await jellyfinApi.api.getItems({ IsFavorite: true, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'Overview,ProductionYear' })
-    return ((res && res.Items) || []).map(libraryCard)
-  })
+  const [items] = createResource(loadMyList)
   return (
     <main class="page-top">
       <h1 class="page-title">Minha lista</h1>
       <Show when={!items.loading} fallback={<div class="spinner" />}>
-        <Show when={items() && items().length} fallback={<p class="empty">Os títulos que você adicionar com o botão + na página deles aparecem aqui.</p>}>
+        <Show when={items() && items().length} fallback={<p class="empty">Os títulos que você adicionar com o botão + aparecem aqui.</p>}>
           <div class="grid">
             <For each={items()}>{(c) => <Card card={c} />}</For>
           </div>

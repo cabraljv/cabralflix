@@ -2,6 +2,8 @@ import { Router, Route, Navigate, useLocation } from '@solidjs/router'
 import { Show, lazy } from 'solid-js'
 import Nav from './components/Nav.jsx'
 import Toast from './components/Toast.jsx'
+import Preview from './components/Preview.jsx'
+import TitleOverlay from './components/TitleOverlay.jsx'
 import { ready, user } from './lib/session.js'
 import Login from './pages/Login.jsx'
 import Rows from './pages/Rows.jsx'
@@ -24,6 +26,10 @@ const Shell = (props) => {
           <Nav />
         </Show>
         {props.children}
+        <Show when={user() && !loc.pathname.startsWith('/watch/')}>
+          <Preview />
+          <TitleOverlay />
+        </Show>
         <Toast />
       </Show>
     </Show>

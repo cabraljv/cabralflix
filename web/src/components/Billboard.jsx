@@ -1,12 +1,25 @@
-import { A } from '@solidjs/router'
-import { Show, createResource } from 'solid-js'
+import { A, useLocation } from '@solidjs/router'
+import { For, Show, createResource, createSignal, onCleanup } from 'solid-js'
 import Icon from './Icon.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
-import { hrefOf, jfLogo, jfWide, tmdbImage } from '../lib/model.js'
+import { jfLogo, jfWide, tmdbImage } from '../lib/model.js'
+import { detailsKey, notePush, withDetails } from '../lib/overlay.js'
+
+const ROTATE_MS = 9000
 
 // The big title at the top of a page: its art, logo or name, a line about it, and Play or More info.
+// Given several, it turns to the next every few seconds, with dots to pick one, and holds still while
+// the pointer is on it.
 export default function Billboard(props) {
-  const c = () => props.card
+  const loc = useLocation()
+  const list = () => props.cards || (props.card ? [props.card] : [])
+  const [at, setAt] = createSignal(0)
+  const [held, setHeld] = createSignal(false)
+  const c = () => list()[at() % Math.max(1, list().length)]
+  const timer = setInterval(() => {
+    if (!held() && !document.hidden && list().length > 1) setAt((at() + 1) % list().length)
+  }, ROTATE_MS)
+  onCleanup(() => clearInterval(timer))
   // A title the library has gets its Jellyfin art and logo.
   const [item] = createResource(
     () => c() && c().jellyfinId,
@@ -22,10 +35,10 @@ export default function Billboard(props) {
     ].filter(Boolean)
   return (
     <Show when={c()}>
-      <section class="billboard">
+      <section class="billboard" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
         <div class="billboard-media">
-          <Show when={art()}>
-            <img src={art()} alt="" fetchpriority="high" />
+          <Show when={art()} keyed>
+            <img class="hero-img" src={art()} alt="" fetchpriority="high" />
           </Show>
         </div>
         <div class="billboard-info">
@@ -44,11 +57,18 @@ export default function Billboard(props) {
                 <Icon name="play" /> Assistir
               </A>
             </Show>
-            <A class="btn btn-gray" href={hrefOf(c())}>
+            <A class="btn btn-gray" href={withDetails(loc, detailsKey(c()))} noScroll onClick={notePush}>
               <Icon name="info" /> Mais informações
             </A>
           </div>
         </div>
+        <Show when={list().length > 1}>
+          <div class="hero-dots">
+            <For each={list()}>
+              {(_, i) => <button classList={{ on: i() === at() % list().length }} aria-label={`Destaque ${i() + 1}`} onClick={() => setAt(i())} />}
+            </For>
+          </div>
+        </Show>
       </section>
     </Show>
   )

@@ -328,3 +328,52 @@ img { display: block; }
 .title-body .progress-panel { margin-top: 0; margin-bottom: 18px; }
 
 .timeline .time.now { text-align: left; min-width: 56px; }
+
+/* Hover preview */
+.preview { position: absolute; z-index: 60; border-radius: 8px; overflow: hidden; background: var(--bg-raised); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75); animation: grow 0.18s var(--ease); }
+@keyframes grow { from { transform: scale(0.72); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+.preview-art { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--bg-card); }
+.preview-art img { width: 100%; height: 100%; object-fit: cover; }
+.preview-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.8)); }
+.preview-name { position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 1; font-weight: 800; font-size: 19px; text-shadow: 0 2px 6px #000; }
+.preview-body { padding: 12px 14px 16px; }
+.preview-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+.round { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(42, 42, 42, 0.6); transition: border-color 0.15s, background-color 0.15s; }
+.round svg { width: 22px; height: 22px; }
+.round:hover { border-color: #fff; }
+.round.play { background: #fff; color: #000; border-color: #fff; }
+.round.play:hover { background: rgba(255, 255, 255, 0.8); }
+.round.more { margin-left: auto; }
+.round.on { border-color: #fff; }
+.preview-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text-2); font-size: 13px; }
+.preview-meta span:first-child { color: #fff; font-weight: 700; }
+.preview-overview { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Title overlay */
+.overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.72); overflow-y: auto; padding: 32px 16px 60px; animation: fade 0.2s; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.overlay-card { position: relative; width: min(1100px, 100%); margin: 0 auto; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 20px 70px rgba(0, 0, 0, 0.8); }
+.overlay-close { position: absolute; top: 14px; right: 14px; z-index: 6; width: 40px; height: 40px; border-radius: 50%; background: #181818; display: grid; place-items: center; }
+.overlay-close svg { width: 24px; height: 24px; }
+.overlay-card .title-hero { height: auto; aspect-ratio: 16 / 9; min-height: 0; }
+.overlay-card .billboard-info { width: min(60%, 560px); left: 40px; bottom: 9%; }
+.overlay-card .billboard-title { font-size: clamp(26px, 3.4vw, 46px); }
+.overlay-card .billboard-logo { max-height: 120px; }
+.overlay-card .title-body, .overlay-card .section, .overlay-card .grid { padding-left: 40px; padding-right: 40px; }
+.overlay-card .tabs { margin-left: 40px; margin-right: 40px; }
+.overlay-card .grid { grid-template-columns: repeat(3, 1fr); }
+.overlay-card .hero-mute { right: 40px; }
+.overlay-card .page-top { padding-top: 24px; }
+@media (max-width: 700px) { .overlay { padding: 0; } .overlay-card { border-radius: 0; } .overlay-card .billboard-info { left: 16px; width: auto; right: 16px; } .overlay-card .grid { grid-template-columns: repeat(2, 1fr); } }
+.hero-img { animation: fade 0.9s; }
+.hero-dots { position: absolute; right: var(--pad); bottom: calc(7vw + 15%); z-index: 3; display: flex; gap: 8px; }
+.hero-dots button { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); transition: background-color 0.2s, transform 0.2s; }
+.hero-dots button.on { background: #fff; transform: scale(1.25); }
+.thumb-tile { border-radius: 4px; margin-bottom: 4px; background-repeat: no-repeat; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
+.episodes-panel { width: min(520px, 90vw); }
+.episodes-panel section { width: 100%; }
+.episodes-panel button { display: grid; grid-template-columns: 28px 120px 1fr; gap: 12px; align-items: center; padding: 8px; }
+.ep-num { color: var(--text-3); text-align: center; }
+.ep-thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 3px; overflow: hidden; background: var(--bg-card); }
+.ep-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ep-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

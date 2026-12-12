@@ -1,12 +1,28 @@
-import { A } from '@solidjs/router'
+import { A, useLocation } from '@solidjs/router'
 import { Show } from 'solid-js'
-import { hrefOf } from '../lib/model.js'
+import { armPreview, closePreview, disarmPreview } from './Preview.jsx'
+import { detailsKey, notePush, withDetails } from '../lib/overlay.js'
 
 // A title's card: wide art, its name over a shade, the request band on top and the watched bar.
+// Resting on it opens the preview; a click opens the title over the page.
 export default function Card(props) {
+  const loc = useLocation()
   const c = () => props.card
+  const href = () => props.href || withDetails(loc, detailsKey(c()))
   return (
-    <A href={props.href || hrefOf(c())} class="card" classList={{ poster: !!props.poster }} title={c().title}>
+    <A
+      href={href()}
+      noScroll={!props.href}
+      class="card"
+      classList={{ poster: !!props.poster }}
+      title={c().title}
+      onMouseEnter={(e) => armPreview(c(), e.currentTarget)}
+      onMouseLeave={disarmPreview}
+      onClick={() => {
+        setTimeout(closePreview, 0)
+        if (!props.href) notePush()
+      }}
+    >
       <Show when={props.poster ? c().poster || c().image : c().image} fallback={<span class="card-fallback">{(c().title || '?').charAt(0)}</span>}>
         <img src={props.poster ? c().poster || c().image : c().image} alt="" loading="lazy" decoding="async" />
       </Show>
