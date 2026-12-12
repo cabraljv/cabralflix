@@ -24,6 +24,8 @@ const ROWS = {
   'Top Rated Movies': 'Filmes mais bem avaliados',
   'Top Rated Series': 'Séries mais bem avaliadas',
   'Top Rated': 'Mais bem avaliados',
+  'Top Rated TV': 'Séries mais bem avaliadas',
+  'Top Rated Series': 'Séries mais bem avaliadas',
   'Movie Genres': 'Gêneros de filmes',
   'Series Genres': 'Gêneros de séries',
   Networks: 'Canais e streamings',
@@ -41,7 +43,7 @@ const PATTERNS = [
 export const rowTitle = (t) => {
   const s = String(t || '')
   if (ROWS[s]) return ROWS[s]
-  for (const [re, to] of PATTERNS) if (re.test(s)) return s.replace(re, to)
+  for (const [re, to] of PATTERNS) if (re.test(s)) return s.replace(re, (all, g) => to.replace('$1', genrePt(g)))
   return s
 }
 
@@ -96,3 +98,42 @@ export const bandText = (t) =>
     .replace(/^IMPORTING$/, 'IMPORTANDO')
     .replace(/^IMPORT BLOCKED$/, 'IMPORTAÇÃO BLOQUEADA')
     .replace(/^FAILED$/, 'FALHOU')
+
+// TMDB's genre names, which Seerr's genre lists keep in English.
+const GENRES = {
+  Action: 'Ação',
+  Adventure: 'Aventura',
+  'Action & Adventure': 'Ação e aventura',
+  Animation: 'Animação',
+  Comedy: 'Comédia',
+  Crime: 'Crime',
+  Documentary: 'Documentário',
+  Drama: 'Drama',
+  Family: 'Família',
+  Fantasy: 'Fantasia',
+  History: 'História',
+  Horror: 'Terror',
+  Kids: 'Infantil',
+  Music: 'Música',
+  Mystery: 'Mistério',
+  News: 'Notícias',
+  Reality: 'Reality',
+  Romance: 'Romance',
+  'Science Fiction': 'Ficção científica',
+  'Sci-Fi & Fantasy': 'Ficção científica e fantasia',
+  Soap: 'Novela',
+  Talk: 'Talk show',
+  Thriller: 'Suspense',
+  'TV Movie': 'Filme para TV',
+  War: 'Guerra',
+  'War & Politics': 'Guerra e política',
+  Western: 'Faroeste',
+}
+export const genrePt = (name) => GENRES[String(name || '')] || name
+
+// The shortcut tiles of Home's Explorar row.
+const SHORTCUTS = { Movies: 'Filmes', Series: 'Séries', Requests: 'Pedidos', Discover: 'Descobrir', Issues: 'Problemas' }
+export const shortcutPt = (name) => SHORTCUTS[String(name || '')] || name
+
+// "88.6 GB" as Brazil writes it.
+export const brNum = (text) => String(text || '').replace(/(\d)\.(\d)/g, '$1,$2')

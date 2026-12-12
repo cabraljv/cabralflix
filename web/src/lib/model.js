@@ -5,7 +5,7 @@ import * as seerrApi from '@shared/services/seerrApi.js'
 import { normalizeMediaItem } from '@shared/utils/seerrHomeRows.js'
 import { posterOverlay } from '@shared/fork/posterOverlay.js'
 import { seerrGenreBackdrop } from '@shared/utils/seerrGenreArt.js'
-import { bandText } from './i18n.js'
+import { bandText, genrePt, shortcutPt } from './i18n.js'
 
 export const TICKS = 10000000
 
@@ -103,9 +103,9 @@ export const libraryCard = (it) => {
 export const tileCard = (row, it) => {
   if (row.tileType === 'genre') {
     const art = seerrGenreBackdrop(it.id, it.backdrops)
-    return { key: `g${it.id}`, kind: 'genre', name: it.name, image: art ? tmdbImage(art.path, art.size) : '', genreId: it.id, raw: it }
+    return { key: `g${it.id}`, kind: 'genre', name: genrePt(it.name), image: art ? tmdbImage(art.path, art.size) : '', genreId: it.id, raw: it }
   }
-  if (row.tileType === 'shortcut') return { key: it.key, kind: 'shortcut', name: it.name, image: it.backdrop ? tmdbImage(it.backdrop) : '', raw: it }
+  if (row.tileType === 'shortcut') return { key: it.key, kind: 'shortcut', name: shortcutPt(it.name), image: it.backdrop ? tmdbImage(it.backdrop) : '', raw: it }
   return { key: `l${it.id}`, kind: 'logo', name: it.name, logo: it.logo ? tmdbImage('/' + it.logo, 'w780_filter(duotone,ffffff,bababa)') : '', entryId: it.id, raw: it }
 }
 
@@ -113,11 +113,16 @@ export const tileCard = (row, it) => {
 export const NOISE_GENRES = [10767, 10763, 10766]
 const genreIds = (raw) => (raw && (raw.genreIds || raw.genre_ids)) || []
 export const isNoise = (raw) => genreIds(raw).some((g) => NOISE_GENRES.indexOf(g) >= 0)
+// A whole row about one of those genres ("Séries de Talk") is dropped.
+export const isNoiseRow = (row) => new RegExp(`-(tvg|mvg|genre|g)-(${NOISE_GENRES.join('|')})($|-)`).test(String(row.key || '')) || /\b(News|Talk|Soap) (Series|Movies)$/.test(String(row.title || ''))
 // Reality shows can stay in rows but don't headline a page.
 export const heroWorthy = (raw) => !isNoise(raw) && genreIds(raw).indexOf(10764) < 0
 
 export const cardsOf = (row) => {
-  if (row.type === 'tile') return row.items.filter((it) => !(row.tileType === 'shortcut' && it.key === 'issues')).map((it) => tileCard(row, it))
+  if (row.type === 'tile')
+    return row.items
+      .filter((it) => !(row.tileType === 'shortcut' && it.key === 'issues') && !(row.tileType === 'genre' && NOISE_GENRES.indexOf(Number(it.id)) >= 0))
+      .map((it) => tileCard(row, it))
   if (row.type === 'library') return row.items.map(libraryCard)
   return row.items.filter((it) => !isNoise(it)).map(seerrCard)
 }

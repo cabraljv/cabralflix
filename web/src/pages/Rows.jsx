@@ -9,7 +9,7 @@ import { genreByKey, genreByTmdb } from '@shared/fork/genreCatalog.js'
 import { checkSeerr } from '@shared/state/seerr.js'
 import { isoDay } from '@shared/fork/posterOverlay.js'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
-import { cardsOf, heroWorthy, libraryCard } from '../lib/model.js'
+import { cardsOf, heroWorthy, isNoiseRow, libraryCard } from '../lib/model.js'
 import { rowTitle } from '../lib/i18n.js'
 
 // The rows the TV app's plans describe (fork/rowsModel.js), loaded the same way (fork/rowsSource.js).
@@ -56,6 +56,7 @@ export default function Rows(props) {
   const [pending, setPending] = createSignal(true)
   const [seerrOff, setSeerrOff] = createSignal(false)
   const [myList, setMyList] = createSignal([])
+  const [latest, setLatest] = createSignal([])
   const [, bump] = createSignal(0)
   const my = { alive: true, plan: null, got: null, more: {} }
   onCleanup(() => {
@@ -66,10 +67,13 @@ export default function Rows(props) {
   const rows = createMemo(() => {
     bump()
     const out = []
-    slots().forEach((list) => (list || []).forEach((row) => out.push({ row, cards: cardsOf(row) })))
+    slots().forEach((list) => (list || []).forEach((row) => !isNoiseRow(row) && out.push({ row, cards: cardsOf(row) })))
     return out
   })
   const hero = createMemo(() => {
+    // Home leads with something to play: the newest title in the library.
+    const fresh = latest().find((c) => c.image && c.overview)
+    if (fresh) return fresh
     for (const r of rows()) {
       if (r.row.type === 'tile' || r.row.type === 'library') continue
       const c = r.cards.find((x) => x.image && x.overview && heroWorthy(x.raw))
@@ -86,6 +90,10 @@ export default function Rows(props) {
       .getItems({ IsFavorite: true, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 40, Fields: 'Overview,ProductionYear' })
       .catch(() => null)
     if (my.alive) setMyList(((res && res.Items) || []).map(libraryCard))
+    const got = await jellyfinApi.api
+      .getLatestItems({ IncludeItemTypes: 'Movie,Series', Limit: 24, Fields: 'Overview,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb,Logo' })
+      .catch(() => null)
+    if (my.alive) setLatest((Array.isArray(got) ? got : (got && got.Items) || []).map(libraryCard))
   }
   const load = async () => {
     loadMyList()
@@ -153,7 +161,16 @@ export default function Rows(props) {
         <For each={rows()}>
           {(r, i) => (
             <>
-              {r.row.type === 'tile' ? (
+              {r.row.type === 'tile' && props.plan === 'genres' ? (
+                <section class="row">
+                  <Show when={r.row.title}>
+                    <h2 class="row-title">{rowTitle(r.row.title)}</h2>
+                  </Show>
+                  <div class="grid">
+                    <For each={r.cards}>{(t) => <Tile card={t} href={tileHref(r.row, t)} />}</For>
+                  </div>
+                </section>
+              ) : r.row.type === 'tile' ? (
               <Row title={rowTitle(r.row.title)} items={r.cards}>
                 {(t) => <Tile card={t} href={tileHref(r.row, t)} />}
               </Row>
@@ -164,6 +181,11 @@ export default function Rows(props) {
             )}
               <Show when={i() === 0 && myList().length}>
                 <Row title="Minha lista" items={myList()}>
+                  {(c) => <Card card={c} />}
+                </Row>
+              </Show>
+              <Show when={i() === 0 && latest().length}>
+                <Row title="Adicionados recentemente" items={latest()}>
                   {(c) => <Card card={c} />}
                 </Row>
               </Show>

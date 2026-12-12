@@ -6,7 +6,6 @@ import * as playback from '@shared/services/playback.js'
 import * as settings from '@shared/state/settings.js'
 import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
-import { friendlyTrackLabel, languageName } from '@shared/fork/trackNames.js'
 import { TICKS, clock } from '../lib/model.js'
 
 const HIDE_MS = 3200
@@ -24,23 +23,52 @@ const cleanCue = (t) =>
 const isPortuguese = (lang) => /^(por|pt|pob|pt-br|pt_br|pt-pt|pt_pt)$/i.test(String(lang || ''))
 const brazilian = (x) => /pob|pt[-_]?br|bra[sz]il/i.test(`${x.language} ${x.displayTitle || ''} ${x.title || ''}`)
 
-// As on the TV: Portuguese text subtitles over audio in another language, Brazilian first, then any
-// Portuguese; over Portuguese audio, only a forced track. Undefined when the file has no Portuguese
-// text, so the remembered or default choice takes over.
+// As on the TV: Portuguese subtitles over audio in another language, Brazilian first, then any
+// Portuguese, text before image; over Portuguese audio, only a forced track. Undefined when the file
+// has no Portuguese at all, so the remembered or default choice takes over.
 const portugueseDefault = (result, audio) => {
-  const subs = (result.subtitleStreams || []).filter((x) => isPortuguese(x.language) && !isImageSubtitle(x))
-  if (audio && isPortuguese(audio.language)) return subs.find((x) => x.isForced) || null
-  const pool = subs.filter((x) => !x.isForced)
-  return pool.find(brazilian) || pool[0] || undefined
+  const pt = (result.subtitleStreams || []).filter((x) => isPortuguese(x.language))
+  if (audio && isPortuguese(audio.language)) return pt.find((x) => x.isForced) || null
+  const pool = pt.filter((x) => !x.isForced)
+  const text = pool.filter((x) => !isImageSubtitle(x))
+  const image = pool.filter((x) => isImageSubtitle(x))
+  return text.find(brazilian) || text[0] || image.find(brazilian) || image[0] || undefined
 }
 
-// A track's name in the menu, told apart from others of the same language by its title or format.
+// Language names in Portuguese ("inglês", "português (Brasil)").
+const ptNames = typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['pt-BR'], { type: 'language' }) : null
+const languagePt = (code) => {
+  const c = String(code || '').toLowerCase()
+  if (!c || c === 'und' || c === 'unknown') return ''
+  if (c === 'pob' || c === 'pt-br') return 'Português (Brasil)'
+  try {
+    const n = ptNames && ptNames.of(c)
+    return n && n.toLowerCase() !== c ? n.charAt(0).toUpperCase() + n.slice(1) : ''
+  } catch (e) {
+    return ''
+  }
+}
+// The track's own name from the file ("Brazilian Portuguese", "Castilian Spanish"), before the
+// language and codec Jellyfin adds to it.
+const ownTitle = (t) => {
+  const first = String(t.displayTitle || '').split(' - ')[0].trim()
+  return first && !/^(und|unknown)$/i.test(first) && first.toLowerCase() !== String(t.language || '').toLowerCase() ? first : ''
+}
+// A track's name in the menu: the language in Portuguese, forced/SDH, and, when two would read the
+// same, the track's own title, else its number.
 const trackLabels = (tracks) => {
-  const base = tracks.map((t) => friendlyTrackLabel(t) || `Faixa ${t.index}`)
+  const base = tracks.map((t) => {
+    const marks = []
+    if (t.isForced) marks.push('forçada')
+    if (t.isHearingImpaired || /\bsdh\b/i.test(t.displayTitle || '')) marks.push('SDH')
+    const name = languagePt(t.language) || ownTitle(t) || `Faixa ${t.index}`
+    return marks.length ? `${name} (${marks.join(', ')})` : name
+  })
   return tracks.map((t, i) => {
     if (base.filter((b) => b === base[i]).length < 2) return base[i]
-    const extra = (t.title && t.title !== base[i] && t.title) || (t.isExternal ? 'Externa' : String(t.codec || '').toUpperCase())
-    return extra ? `${base[i]} · ${extra}` : base[i]
+    const own = ownTitle(t)
+    if (own && tracks.filter((x, j) => base[j] === base[i] && ownTitle(x) === own).length < 2) return `${base[i]} · ${own}`
+    return `${base[i]} · faixa ${tracks.slice(0, i + 1).filter((x, j) => base[j] === base[i]).length}`
   })
 }
 
@@ -96,33 +124,45 @@ export default function Watch() {
     }, HIDE_MS)
   }
 
-  // Opens the stream at `startTicks`. `audio` asks for an audio track (a remux), and `burn` for an
-  // image subtitle the server draws into the picture (a conversion).
+  // Opens the stream at `startTicks`. `audio` asks for an audio track (a remux), `burn` for an image
+  // subtitle the server draws into the picture (a conversion), and `sub` is the subtitle to show
+  // once it's open (left out, the one showing now, or on the first open the default).
   let burned = -1
   let started = false
-  const open = async (startTicks, { audio, burn } = {}) => {
+  let lastOpen = null
+  let slowTimer = null
+  const open = async (startTicks, { audio, burn = -1, sub } = {}) => {
+    lastOpen = [startTicks, { audio, burn, sub }]
     setError('')
     setWaiting(true)
+    clearTimeout(slowTimer)
     destroyStream()
     const it = item()
-    const audioIndex = audio != null ? audio : session() && burned >= 0 ? session().selectedAudioStreamIndex : undefined
+    const keepAudio = session() ? session().selectedAudioStreamIndex : undefined
     let result
     try {
       result =
-        burn != null
-          ? await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: audioIndex, subtitleStreamIndex: burn, enableDirectPlay: false, enableDirectStream: false })
+        burn >= 0
+          ? await playback.getPlaybackInfo(it.Id, {
+              item: it,
+              startPositionTicks: startTicks,
+              audioStreamIndex: audio != null ? audio : keepAudio,
+              subtitleStreamIndex: burn,
+              enableDirectPlay: false,
+              enableDirectStream: false,
+            })
           : audio != null
             ? await playback.changeAudioStream(audio, startTicks)
-            : await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: audioIndex })
-      burned = burn != null ? burn : -1
+            : await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: burned >= 0 ? keepAudio : undefined })
     } catch (e) {
       console.error('[watch] playback info', e)
       setError('Este título não pode ser reproduzido agora.')
       return
     }
     if (!alive || !result) return
+    burned = burn
     setSession(result)
-    if (import.meta.env.DEV) window.__watch = { result, video, hls: () => hls }
+    if (import.meta.env.DEV) window.__watch = { result, video, hls: () => hls, playback, jellyfinApi }
     const start = startTicks / TICKS
     const hlsUrl = /\.m3u8/i.test(result.url) || /mpegurl/i.test(result.mimeType || '')
     // hls.js wherever MediaSource exists: Chrome's own HLS player turns away HEVC and HDR in fMP4.
@@ -156,18 +196,26 @@ export default function Watch() {
     video.play().catch(() => setPlaying(false))
     playback.reportStart(startTicks)
     playback.startProgressReporting(ticks, 10000, () => ({ isPaused: video.paused }))
-    if (burn != null) {
+    // A stream the server is still preparing gets an answer instead of an endless spinner.
+    slowTimer = setTimeout(() => {
+      if (alive && video && video.readyState < 3) setError(burn >= 0 ? 'O servidor está demorando para gravar a legenda no vídeo.' : 'O servidor está demorando para preparar o vídeo.')
+    }, burn >= 0 ? 45000 : 30000)
+    if (burn >= 0) {
       setSubIndex(burn)
       return
     }
-    // The subtitle this title starts with: Portuguese text, else the remembered or default one.
-    if (audio == null && !started) {
+    let want = sub !== undefined ? sub : subIndex()
+    // The subtitle this title starts with: Portuguese, else the remembered or default one.
+    if (!started) {
       started = true
       const playingAudio = (result.audioStreams || []).find((a) => a.index === result.selectedAudioStreamIndex)
       let s = portugueseDefault(result, playingAudio)
       if (s === undefined) s = await resolveInitialSubtitle(result, it, undefined, settings.all(), playingAudio).catch(() => null)
-      if (alive) pickSubtitle(s ? s.index : -1, result)
-    } else if (subIndex() >= 0) pickSubtitle(subIndex(), result)
+      want = s ? s.index : -1
+    }
+    if (!alive) return
+    // One the browser can't draw reopens once, burned in, from where this open started.
+    if (!(await showSubtitle(want, result))) open(startTicks, { burn: want })
   }
 
   const destroyStream = () => {
@@ -195,36 +243,45 @@ export default function Watch() {
     }
   }
 
-  const pickSubtitle = async (index, result = session()) => {
+  const streamOf = (index, result = session()) => ((result && result.subtitleStreams) || []).find((x) => x.index === index)
+  const drawable = (stream) => !isImageSubtitle(stream) || (/pgs/i.test(stream.codec || '') && !!stream.deliveryUrl)
+
+  // Shows a subtitle on the stream that's open, never reopening it. False when the track has to be
+  // burned in by the server.
+  const showSubtitle = async (index, result = session()) => {
     stopSubtitles()
-    // A subtitle the server drew into the picture goes with a fresh stream without it.
-    if (burned >= 0 && index !== burned) {
-      setSubIndex(index)
-      return open(ticks(), {})
-    }
     setSubIndex(index)
-    if (index < 0 || !result) return
-    const stream = (result.subtitleStreams || []).find((s) => s.index === index)
-    if (!stream) return
+    if (index < 0 || !result) return true
+    const stream = streamOf(index, result)
+    if (!stream) return true
+    if (!drawable(stream)) return false
     if (isImageSubtitle(stream)) {
-      // PGS the server hands out as a file is drawn here; anything else (VobSub, DVB) is burned in.
-      const isPgs = /pgs/i.test(stream.codec || '')
-      if (isPgs && stream.deliveryUrl) {
-        try {
-          const { PgsRenderer } = await import('libpgs')
-          if (!alive || subIndex() !== index) return
-          const url = /^https?:/.test(stream.deliveryUrl) ? stream.deliveryUrl : `${String(jellyfinApi.getServerUrl()).replace(/\/+$/, '')}${stream.deliveryUrl}`
-          pgs = new PgsRenderer({ video, subUrl: url, mode: 'mainThread' })
-          return
-        } catch (e) {
-          console.warn('[watch] PGS renderer', e)
-        }
+      try {
+        const { PgsRenderer } = await import('libpgs')
+        if (!alive || subIndex() !== index) return true
+        const url = /^https?:/.test(stream.deliveryUrl) ? stream.deliveryUrl : `${String(jellyfinApi.getServerUrl()).replace(/\/+$/, '')}${stream.deliveryUrl}`
+        pgs = new PgsRenderer({ video, subUrl: url, mode: 'mainThread' })
+        return true
+      } catch (e) {
+        console.warn('[watch] PGS renderer', e)
+        return false
       }
-      return open(ticks(), { burn: index })
     }
     const data = await playback.fetchSubtitleData(stream)
-    if (!alive || subIndex() !== index) return
+    if (!alive || subIndex() !== index) return true
     cues = data && data.TrackEvents ? data.TrackEvents.slice().sort((a, b) => a.StartPositionTicks - b.StartPositionTicks) : null
+    return true
+  }
+
+  // The viewer's pick from the menu. A burned-in track takes a new stream with it, and leaving one
+  // takes a stream without it; both open from where the video is now.
+  const pickSubtitle = async (index) => {
+    if (index === subIndex() && (burned < 0 || burned === index)) return
+    const at = ticks()
+    const stream = streamOf(index)
+    if (stream && !drawable(stream)) return open(at, { burn: index })
+    if (burned >= 0) return open(at, { sub: index })
+    if (!(await showSubtitle(index))) open(at, { burn: index })
   }
 
   // Text cues follow the clock every frame.
@@ -244,8 +301,19 @@ export default function Watch() {
     }
   }
 
-  const leave = () => {
+  // Leaving reports where the video stopped before the title's page reads it again, so its
+  // "Continuar" is up to date (at most a second and a half's wait).
+  let stopped = false
+  const reportStopNow = () => {
+    if (stopped || !session()) return Promise.resolve()
+    stopped = true
+    playback.stopProgressReporting()
+    return Promise.race([playback.reportStop(ticks()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
+  }
+  const leave = async () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    if (video) video.pause()
+    await reportStopNow()
     if (history.length > 1) history.back()
     else navigate(item() && item().SeriesId ? `/item/${item().SeriesId}` : `/item/${params.id}`)
   }
@@ -313,10 +381,8 @@ export default function Watch() {
 
   // Each title the route names: the next episode keeps this page and changes the id.
   const load = async (id) => {
-    if (session()) {
-      playback.stopProgressReporting()
-      await playback.reportStop(ticks()).catch(() => {})
-    }
+    await reportStopNow()
+    stopped = false
     setItem(null)
     setSession(null)
     setSegments(null)
@@ -355,8 +421,8 @@ export default function Watch() {
     window.removeEventListener('keydown', onKey)
     cancelAnimationFrame(raf)
     clearTimeout(hideTimer)
-    playback.stopProgressReporting()
-    if (video && session()) playback.reportStop(ticks()).catch(() => {})
+    clearTimeout(slowTimer)
+    if (video) reportStopNow()
     destroyStream()
     document.title = 'Cabralflix'
   })
@@ -408,7 +474,11 @@ export default function Watch() {
           setUi(true)
         }}
         onWaiting={() => setWaiting(true)}
-        onPlaying={() => setWaiting(false)}
+        onPlaying={() => {
+          setWaiting(false)
+          clearTimeout(slowTimer)
+          if (/demorando/.test(error())) setError('')
+        }}
         onCanPlay={() => setWaiting(false)}
         onDurationChange={() => setDuration(isFinite(video.duration) ? video.duration : (s() && s().runTimeTicks / TICKS) || 0)}
         onProgress={() => {
@@ -446,9 +516,16 @@ export default function Watch() {
         <div class="error-box">
           <div>
             <p style={{ 'font-size': '20px' }}>{error()}</p>
-            <button class="btn btn-primary" onClick={leave}>
-              Voltar
-            </button>
+            <div class="actions" style={{ 'justify-content': 'center' }}>
+              <Show when={lastOpen}>
+                <button class="btn btn-primary" onClick={() => open(...lastOpen)}>
+                  Tentar de novo
+                </button>
+              </Show>
+              <button class="btn btn-gray" onClick={leave}>
+                Voltar
+              </button>
+            </div>
           </div>
         </div>
       </Show>
@@ -472,6 +549,7 @@ export default function Watch() {
 
       <div class="bottom">
         <div class="timeline">
+          <span class="time now">{clock(time())}</span>
           <div
             class="track"
             classList={{ drag: dragging() }}
@@ -553,11 +631,11 @@ export default function Watch() {
                 <button
                   classList={{ on: s().selectedAudioStreamIndex === a.index }}
                   onClick={() => {
-                    if (s().selectedAudioStreamIndex !== a.index) open(ticks(), { audio: a.index, burn: burned >= 0 ? burned : undefined })
+                    if (s().selectedAudioStreamIndex !== a.index) open(ticks(), { audio: a.index, burn: burned })
                   }}
                 >
                   <span class="tick">{s().selectedAudioStreamIndex === a.index ? '✓' : ''}</span>
-                  {languageName(a.language) || a.displayTitle || `Faixa ${a.index}`}
+                  {languagePt(a.language) || a.displayTitle || `Faixa ${a.index}`}
                   {a.channels > 2 ? ` ${a.channels === 6 ? '5.1' : a.channels === 8 ? '7.1' : a.channels + 'ch'}` : ''}
                 </button>
               )}

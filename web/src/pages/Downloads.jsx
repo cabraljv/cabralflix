@@ -3,7 +3,7 @@ import Dialog from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { toast } from '../components/Toast.jsx'
 import { deleteFromServer, getServerStorage } from '@shared/fork/cabralflixApi.js'
-import { L, brDates } from '../lib/i18n.js'
+import { L, brDates, brNum } from '../lib/i18n.js'
 import { deleteDialog, deleteWhat, deletedToast, diskModel, itemSubtitle, itemTitle, seasonLabel, sizeText, sortItems } from '@shared/fork/downloadsModel.js'
 
 const SORTS = [
@@ -28,7 +28,7 @@ export default function Downloads() {
     setBusy(true)
     try {
       const done = await deleteFromServer({ kind: it.kind, id: it.id, season })
-      toast(deletedToast(deleteWhat(it, season, L), done.freed, L))
+      toast(brNum(deletedToast(deleteWhat(it, season, L), done.freed, L)))
       setConfirm(null)
       refetch()
     } catch (e) {
@@ -43,14 +43,14 @@ export default function Downloads() {
       <Show when={data()} fallback={<Show when={data.error} fallback={<div class="spinner" />}><p class="empty">Não foi possível ler o disco do servidor.</p></Show>}>
         <section class="disk">
           <div class="disk-top">
-            <strong>{disk().free}</strong> <span>{disk().of}</span>
+            <strong>{brNum(disk().free)}</strong> <span>{brNum(disk().of)}</span>
           </div>
           <div class="disk-bar">
             <i style={{ width: `${disk().usedFrac * 100}%`, background: 'rgba(255,255,255,.35)' }} />
             <i style={{ width: `${disk().libFrac * 100}%`, background: disk().color }} />
           </div>
           <div class="disk-legend">
-            <For each={disk().legend}>{(l) => <span>{l.text}</span>}</For>
+            <For each={disk().legend}>{(l) => <span>{brNum(l.text)}</span>}</For>
           </div>
         </section>
         <div class="filters">
@@ -81,7 +81,7 @@ export default function Downloads() {
                       <small>{brDates(itemSubtitle(it, L))}</small>
                     </div>
                     <span class="dl-size" classList={{ dim: size.cloud }}>
-                      {size.text}
+                      {brNum(size.text)}
                     </span>
                     <Show when={data().canDelete}>
                       <button class="icon-btn" aria-label="Apagar" title="Apagar" onClick={() => setConfirm({ it, season: null })}>
@@ -97,7 +97,7 @@ export default function Downloads() {
                           <div class="dl-name">
                             <span>{seasonLabel(s, L)}</span>
                           </div>
-                          <span class="dl-size">{sizeText(s.size, s.total, L).text}</span>
+                          <span class="dl-size">{brNum(sizeText(s.size, s.total, L).text)}</span>
                           <Show when={data().canDelete}>
                             <button class="icon-btn" aria-label="Apagar temporada" onClick={() => setConfirm({ it, season: s.season })}>
                               <Icon name="trash" />
