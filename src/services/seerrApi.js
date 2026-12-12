@@ -111,12 +111,14 @@ const errorDetail = (body) => {
 	return detail.length > 200 ? `${detail.slice(0, 200)}...` : detail;
 };
 
-// Cabralflix: titles and synopses from TMDB in Brazilian Portuguese, as the library's are. On the
-// discover lists Seerr reads "language" as a filter on the original language, so those are left to
-// Seerr's own locale (homelab.toml).
+// Cabralflix: titles and synopses from TMDB in Brazilian Portuguese, as the library's are. Only the
+// routes where Seerr reads "language" as the display language get it: on the discover lists it's a
+// filter on the original language, and others (requests) turn it away. Seerr's own locale
+// (homelab.toml) covers the rest.
 const CATALOG_LANGUAGE = 'pt-BR';
+const LANGUAGE_ROUTES = /^(movie|tv|search|discover\/trending|person|collection)\b/;
 const withLanguage = (path, method) => {
-	if ((method && method !== 'GET') || /[?&]language=/.test(path) || /^discover\/(movies|tv)\b/.test(path)) return path;
+	if ((method && method !== 'GET') || /[?&]language=/.test(path) || !LANGUAGE_ROUTES.test(path)) return path;
 	return `${path}${path.indexOf('?') >= 0 ? '&' : '?'}language=${CATALOG_LANGUAGE}`;
 };
 

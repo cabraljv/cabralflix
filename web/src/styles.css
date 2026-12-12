@@ -27,6 +27,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+html { scrollbar-gutter: stable; }
 body {
   font-family: 'Netflix Sans', 'Helvetica Neue', Roboto, 'Segoe UI', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -205,7 +206,7 @@ img { display: block; }
 .option:hover { background: rgba(255, 255, 255, 0.08); }
 .option.on { border-color: var(--red); background: rgba(229, 9, 20, 0.12); }
 .option small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; }
-.toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 200; background: #fff; color: #000; padding: 12px 20px; border-radius: 4px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.toast { position: fixed; left: 50%; top: calc(var(--nav-h) + 12px); transform: translateX(-50%); z-index: 200; background: #fff; color: #000; padding: 12px 20px; border-radius: 4px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 
 /* Forms */
 .auth { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at top, #3a0508, var(--bg) 70%); }
@@ -320,8 +321,10 @@ img { display: block; }
 .dl-row .icon-btn { width: 36px; height: 36px; }
 .dl-row .icon-btn svg { width: 18px; height: 18px; }
 .player .flash.wide { width: auto; height: 64px; padding: 0 22px; border-radius: 32px; gap: 10px; display: flex; font-size: 22px; font-weight: 700; }
-.hero-trailer { transition: opacity 0.8s; }
+.hero-trailer { transition: opacity 0.8s; transform: translate(-50%, -50%) scale(1.2); }
 .resume-line { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--text-2); font-size: 14px; }
 .resume-bar { width: 180px; height: 4px; background: rgba(255, 255, 255, 0.3); border-radius: 2px; overflow: hidden; }
 .resume-bar i { display: block; height: 100%; background: var(--red); }
 .title-body .progress-panel { margin-top: 0; margin-bottom: 18px; }
+
+.timeline .time.now { text-align: left; min-width: 56px; }

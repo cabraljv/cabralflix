@@ -1,4 +1,4 @@
-import { A, useNavigate, useParams } from '@solidjs/router'
+import { A, useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import Icon from '../components/Icon.jsx'
 import Card from '../components/Card.jsx'
@@ -10,6 +10,7 @@ import * as seerrApi from '@shared/services/seerrApi.js'
 import { getProgress, isReady, progressStep, remainingSeconds, formatEta } from '@shared/fork/cabralflixApi.js'
 import { nextSeasonFor } from '@shared/fork/details/requestFlow.js'
 import { offersChangeVersion } from '@shared/fork/versionSwap.js'
+import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '@shared/fork/details/freshImport.js'
 import { jfImage, jfLogo, jfWide, libraryIdOf, runtimeText, seerrCard, tmdbImage } from '../lib/model.js'
 import { progressText } from '../lib/i18n.js'
 
@@ -24,6 +25,7 @@ const STEPS = ['Procurando', 'Baixando', 'Adicionando', 'Pronto']
 // A title's page, for one the library has (/item/:id) or one only the catalog knows (/title/:type/:id).
 export default function Title() {
   const params = useParams()
+  const [query] = useSearchParams()
   const navigate = useNavigate()
   const [item, setItem] = createSignal(null)
   const [details, setDetails] = createSignal(null)
@@ -43,21 +45,24 @@ export default function Title() {
   const [error, setError] = createSignal('')
   let poll = null
   let trailerTimer = null
+  let metaTimer = null
   let gen = 0
   onCleanup(() => {
     gen++
     clearTimeout(poll)
     clearTimeout(trailerTimer)
+    clearTimeout(metaTimer)
   })
 
   const mediaType = () => {
     const it = item()
-    if (it) return it.Type === 'Movie' ? 'movie' : 'tv'
+    if (it && (it.Type === 'Movie' || it.Type === 'Series')) return it.Type === 'Movie' ? 'movie' : 'tv'
+    if (query.type === 'movie' || query.type === 'tv') return query.type
     return params.type === 'movie' ? 'movie' : 'tv'
   }
   const tmdbId = () => {
     const it = item()
-    return (it && it.ProviderIds && Number(it.ProviderIds.Tmdb)) || (params.type ? Number(params.id) : null)
+    return (it && it.ProviderIds && Number(it.ProviderIds.Tmdb)) || (params.type ? Number(params.id) : null) || (query.tmdb ? Number(query.tmdb) : null)
   }
   const status = () => {
     const d = details()
@@ -78,6 +83,7 @@ export default function Title() {
     setTrailerLive(false)
     clearTimeout(poll)
     clearTimeout(trailerTimer)
+    clearTimeout(metaTimer)
     window.scrollTo(0, 0)
     try {
       let it = null
@@ -87,9 +93,11 @@ export default function Title() {
         if (it && it.Type === 'Episode' && it.SeriesId) return navigate(`/item/${it.SeriesId}`, { replace: true })
         if (mine !== gen) return
         setItem(it)
+        // A title that has just landed has no metadata yet: it's read again until it does.
+        if (awaitsMetadata(it)) waitForMetadata(mine, 1)
       }
-      const tmdb = (it && it.ProviderIds && Number(it.ProviderIds.Tmdb)) || (params.type ? Number(params.id) : null)
-      const type = it ? (it.Type === 'Movie' ? 'movie' : 'tv') : params.type
+      const tmdb = (it && it.ProviderIds && Number(it.ProviderIds.Tmdb)) || (params.type ? Number(params.id) : null) || (query.tmdb ? Number(query.tmdb) : null)
+      const type = query.type || (it ? (it.Type === 'Movie' ? 'movie' : 'tv') : params.type)
       if (tmdb) {
         const d = await (type === 'movie' ? seerrApi.getMovie(tmdb) : seerrApi.getTv(tmdb)).catch(() => null)
         if (mine !== gen) return
@@ -122,6 +130,18 @@ export default function Title() {
   }
   createEffect(on(() => [params.id, params.type], load))
 
+  const waitForMetadata = (mine, tries) => {
+    metaTimer = setTimeout(async () => {
+      if (mine !== gen) return
+      const it = await jellyfinApi.api.getItemForDetail(params.id).catch(() => null)
+      if (mine !== gen || !it) return
+      if (!awaitsMetadata(it)) {
+        setItem(it)
+        armTrailer()
+      } else if (tries < METADATA_TRIES) waitForMetadata(mine, tries + 1)
+    }, METADATA_RETRY_MS)
+  }
+
   const pickSeason = async (s) => {
     if (!s) return
     setSeason(s)
@@ -141,7 +161,7 @@ export default function Title() {
       if (p) setProgress(p)
       if (isReady(p) && !item()) {
         toast('Pronto para assistir')
-        return navigate(`/item/${p.jellyfinId}`, { replace: true })
+        return navigate(`/item/${p.jellyfinId}?tmdb=${tmdbId()}&type=${mediaType()}`, { replace: true })
       }
       poll = setTimeout(tick, POLL_MS)
     }
@@ -201,6 +221,8 @@ export default function Title() {
     return t ? t.key : ''
   })
   // The frame stays hidden until YouTube says it's playing, so its black start never shows.
+  let liveTimer = null
+  onCleanup(() => clearTimeout(liveTimer))
   const onYoutube = (e) => {
     if (!/youtube/.test(String(e.origin))) return
     let data
@@ -210,13 +232,27 @@ export default function Title() {
       return
     }
     const state = data && (data.event === 'onStateChange' ? data.info : data.info && data.info.playerState)
-    if (state === 1) setTrailerLive(true)
+    // YouTube shows its own buttons for the first moments of playback, so the trailer fades in after
+    // them, with the captions module unloaded.
+    if (state === 1 && !trailerLive() && !liveTimer) {
+      try {
+        e.source.postMessage(JSON.stringify({ event: 'command', func: 'unloadModule', args: ['captions'] }), '*')
+      } catch (err) {
+        // frame gone
+      }
+      liveTimer = setTimeout(() => {
+        liveTimer = null
+        setTrailerLive(true)
+      }, 2500)
+    }
     if (state === 0) setTrailerLive(false)
   }
   window.addEventListener('message', onYoutube)
   onCleanup(() => window.removeEventListener('message', onYoutube))
   const armTrailer = () => {
     clearTimeout(trailerTimer)
+    clearTimeout(liveTimer)
+    liveTimer = null
     trailerTimer = setTimeout(() => trailerKey() && setTrailerOn(true), 2500)
   }
 
@@ -237,14 +273,16 @@ export default function Title() {
     toast(played ? 'Marcado como assistido' : 'Marcado como não assistido')
   }
 
-  const title = () => (item() && item().Name) || (details() && (details().title || details().name)) || ''
+  // While the library still shows the folder's name, the catalog's title and art stand in.
+  const raw = () => awaitsMetadata(item())
+  const title = () => (!raw() && item() && item().Name) || (details() && (details().title || details().name)) || (item() && item().Name) || ''
   const backdrop = () => {
     const it = item()
     const d = details()
-    return (it && jfWide(it, 1920)) || (d && tmdbImage(d.backdropPath, 'original')) || ''
+    return (!raw() && it && jfWide(it, 1920)) || (d && tmdbImage(d.backdropPath, 'original')) || (it && jfWide(it, 1920)) || ''
   }
   const logo = () => item() && jfLogo(item())
-  const overview = () => (item() && item().Overview) || (details() && details().overview) || ''
+  const overview = () => (!raw() && item() && item().Overview) || (details() && details().overview) || ''
   const year = () => {
     const it = item()
     if (it && it.ProductionYear) return it.ProductionYear
@@ -346,7 +384,7 @@ export default function Title() {
             <Show when={trailerOn() && trailerKey()}>
               <iframe
                 class="hero-trailer"
-                src={`https://www.youtube-nocookie.com/embed/${trailerKey()}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey()}&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`}
+                src={`https://www.youtube-nocookie.com/embed/${trailerKey()}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey()}&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`}
                 style={{ opacity: trailerLive() ? 1 : 0 }}
                 onLoad={(e) => {
                   try {
