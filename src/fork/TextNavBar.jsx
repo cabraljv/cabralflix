@@ -1,5 +1,4 @@
 import { For, createMemo, createSignal } from 'solid-js'
-import { over, targets } from '../ui/mouse.js'
 import { fontFor, textWidth, faceDy, themeSpacing, uiFont } from '../ui/text.js'
 import { focusActivePage } from '../state/pages.js'
 import { getStore } from '../state/store.js'
@@ -93,16 +92,6 @@ export default function TextNavBar(props) {
     return true
   }
   const focusTarget = () => (cur() === 0 ? nodes.user : nodes[(placed().list[cur() - 1] || {}).key])
-  // The mouse: a click opens an item, and while the bar has focus the pointer moves it.
-  const pick = (i) => {
-    setCur(i)
-    keepInView()
-  }
-  const mouseTargets = () =>
-    targets([
-      over(nodes.user, 'nav:user', () => (pick(0), enter()), () => open() && pick(0)),
-      ...placed().list.map((p) => over(nodes[p.key], `nav:${p.key}`, () => (pick(p.i), enter()), () => open() && pick(p.i))),
-    ])
 
   return (
     <view
@@ -121,7 +110,6 @@ export default function TextNavBar(props) {
       onDown={down}
       onEnter={enter}
       onBack={back}
-      mouseTargets={mouseTargets}
     >
       <NavAvatar ref={(n) => (nodes.user = n)} x={62} y={10} focused={isFocused(0)} opacity={userOpacity()} />
       <view x={ROW_X} y={16} width={ROW_W} height={H} clipping>

@@ -2,8 +2,9 @@
 //
 // Everything is asked of the browser itself: MediaSource for what hls.js can feed it, and the
 // <video> element for files it opens directly. H.264 and AAC play everywhere. HEVC, AV1 and VP9
-// are offered only where the browser says yes, which on Chrome and Edge depends on the GPU. HDR is
-// offered only on a screen that shows it; anywhere else the server tone maps to SDR.
+// are offered only where the browser says yes, which on Chrome and Edge depends on the GPU. HDR10 and
+// HLG go as they are wherever the browser decodes 10-bit HEVC or AV1: on an SDR screen Chrome and Edge
+// tone map them, which spares the server a 4K conversion. Elsewhere the server tone maps to SDR.
 //
 // A browser opens MP4, MOV and WebM directly. Anything else, Matroska first of all, comes as HLS
 // in fMP4 segments, where the server copies a video the browser can decode and converts only what
@@ -19,7 +20,6 @@ const element = (type) => {
 	return !!probe.canPlayType(type).replace(/no/, '');
 };
 const either = (type) => mse(type) || element(type);
-const media = (query) => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches;
 
 export const clearCapabilitiesCache = () => {
 	cached = null;
@@ -32,16 +32,16 @@ export const getDeviceCapabilities = async () => {
 	const av1 = either('video/mp4; codecs="av01.0.08M.08"');
 	const av110 = av1 && either('video/mp4; codecs="av01.0.12M.10"');
 	const vp9 = either('video/webm; codecs="vp9"') || either('video/mp4; codecs="vp09.00.10.08"');
-	// An HDR picture needs the screen and a 10-bit decoder; without them the server tone maps.
-	const hdrScreen = media('(dynamic-range: high)') || media('(video-dynamic-range: high)');
+	// An HDR picture needs a 10-bit decoder; the browser maps it to the screen it's on.
 	const tenBit = hevc10 || av110;
 	cached = {
 		modelName: 'Web browser',
-		uhd: (window.screen && Math.max(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1) >= 3000) || false,
+		// A browser scales any picture to its window, so a 4K file plays as it is rather than converted.
+		uhd: true,
 		uhd8K: false,
-		hdr10: hdrScreen && tenBit,
+		hdr10: tenBit,
 		hdr10Plus: false,
-		hlg: hdrScreen && tenBit,
+		hlg: tenBit,
 		dolbyVision: false,
 		hevc,
 		hevcMain10: hevc10,
@@ -104,8 +104,9 @@ export const getJellyfinDeviceProfile = async () => {
 	const caps = await getDeviceCapabilities();
 	const video = browserVideoCodecs(caps).join(',');
 	const audio = browserAudioCodecs(caps).join(',');
-	// fMP4 HLS carries HEVC and AV1, which TS segments can't.
-	const hlsVideo = browserVideoCodecs(caps).filter((c) => c !== 'vp9').join(',');
+	// fMP4 HLS carries HEVC and AV1, which TS segments can't. They go first, so a file in them is copied
+	// rather than converted to H.264, which at 4K is slow and needs tone mapping for HDR.
+	const hlsVideo = [...(caps.hevc ? ['hevc'] : []), ...(caps.av1 ? ['av1'] : []), 'h264'].join(',');
 	const directPlay = [
 		{Container: 'mp4,m4v,mov', Type: 'Video', VideoCodec: video, AudioCodec: audio},
 		...(caps.webm ? [{Container: 'webm', Type: 'Video', VideoCodec: caps.vp9 ? 'vp8,vp9,av1' : 'vp8', AudioCodec: 'opus,vorbis'}] : []),
