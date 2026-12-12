@@ -13,6 +13,7 @@ import { offersChangeVersion } from '@shared/fork/versionSwap.js'
 import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '@shared/fork/details/freshImport.js'
 import { jfImage, jfLogo, jfWide, libraryIdOf, runtimeText, seerrCard, tmdbImage } from '../lib/model.js'
 import { progressText } from '../lib/i18n.js'
+import { onMyList, toggleMyList } from '../lib/mylist.js'
 
 // Seerr's media status codes.
 const PENDING = 2
@@ -23,10 +24,34 @@ const POLL_MS = 3000
 const STEPS = ['Procurando', 'Baixando', 'Adicionando', 'Pronto']
 
 // A title's page, for one the library has (/item/:id) or one only the catalog knows (/title/:type/:id).
-export default function Title() {
-  const params = useParams()
-  const [query] = useSearchParams()
+// With `modal` it's the same page drawn over another one (TitleOverlay): its title comes from props,
+// and moving to another title (the library's copy, a series' page) changes the overlay's address.
+export default function Title(props) {
+  const routeParams = useParams()
+  const [routeQuery] = useSearchParams()
+  const params = props.modal
+    ? {
+        get id() {
+          return props.id
+        },
+        get type() {
+          return props.type
+        },
+      }
+    : routeParams
+  const query = props.modal
+    ? {
+        get tmdb() {
+          return props.tmdb
+        },
+        get type() {
+          return props.mtype
+        },
+      }
+    : routeQuery
   const navigate = useNavigate()
+  // Opens another library title in this page's place.
+  const openItem = (id, extra = '') => (props.modal ? props.onOpen(`item:${id}`, extra) : navigate(`/item/${id}${extra}`, { replace: true }))
   const [item, setItem] = createSignal(null)
   const [details, setDetails] = createSignal(null)
   const [recs, setRecs] = createSignal([])
@@ -84,13 +109,14 @@ export default function Title() {
     clearTimeout(poll)
     clearTimeout(trailerTimer)
     clearTimeout(metaTimer)
-    window.scrollTo(0, 0)
+    if (props.modal) props.scrollTop && props.scrollTop()
+    else window.scrollTo(0, 0)
     try {
       let it = null
       if (!params.type) {
         it = await jellyfinApi.api.getItemForDetail(params.id)
         // An episode's page is its series'.
-        if (it && it.Type === 'Episode' && it.SeriesId) return navigate(`/item/${it.SeriesId}`, { replace: true })
+        if (it && it.Type === 'Episode' && it.SeriesId) return openItem(it.SeriesId)
         if (mine !== gen) return
         setItem(it)
         // A title that has just landed has no metadata yet: it's read again until it does.
@@ -104,7 +130,7 @@ export default function Title() {
         setDetails(d)
         // A catalog title the library already has opens as the library's.
         const libId = d && libraryIdOf(d.mediaInfo)
-        if (!it && libId) return navigate(`/item/${libId}`, { replace: true })
+        if (!it && libId) return openItem(libId)
         const r = await (type === 'movie' ? seerrApi.getMovieRecommendations(tmdb) : seerrApi.getTvRecommendations(tmdb)).catch(() => null)
         if (mine !== gen) return
         setRecs(((r && r.results) || []).filter((x) => !x.adult).slice(0, 18).map(seerrCard))
@@ -161,7 +187,7 @@ export default function Title() {
       if (p) setProgress(p)
       if (isReady(p) && !item()) {
         toast('Pronto para assistir')
-        return navigate(`/item/${p.jellyfinId}?tmdb=${tmdbId()}&type=${mediaType()}`, { replace: true })
+        return openItem(p.jellyfinId, `?tmdb=${tmdbId()}&type=${mediaType()}`)
       }
       poll = setTimeout(tick, POLL_MS)
     }
@@ -256,13 +282,12 @@ export default function Title() {
     trailerTimer = setTimeout(() => trailerKey() && setTrailerOn(true), 2500)
   }
 
-  const toggleFavorite = async () => {
+  // Minha lista: the library's favorite, or the catalog's watchlist for a title not in it yet.
+  const listCard = () => {
     const it = item()
-    if (!it) return
-    const fav = !(it.UserData && it.UserData.IsFavorite)
-    await jellyfinApi.api.setFavorite(it.Id, fav).catch(() => null)
-    setItem({ ...it, UserData: { ...(it.UserData || {}), IsFavorite: fav } })
-    toast(fav ? 'Adicionado à Minha lista' : 'Removido da Minha lista')
+    if (it) return { jellyfinId: it.Id, raw: it }
+    const d = details()
+    return d ? { mediaType: mediaType(), tmdbId: d.id, raw: { onUserWatchlist: d.onUserWatchlist === true } } : null
   }
   const toggleWatched = async () => {
     const it = item()
@@ -370,7 +395,7 @@ export default function Title() {
     if (dir.length) out.push(['Direção', dir.slice(0, 2).join(', ')])
     return out
   }
-  const fav = () => !!(item() && item().UserData && item().UserData.IsFavorite)
+  const fav = () => !!listCard() && onMyList(listCard())
   const played = () => !!(item() && item().UserData && item().UserData.Played)
 
   return (
@@ -454,10 +479,12 @@ export default function Title() {
                   <Icon name="movie" />
                 </button>
               </Show>
-              <Show when={item()}>
-                <button class="icon-btn" classList={{ on: fav() }} title={fav() ? 'Tirar da Minha lista' : 'Adicionar à Minha lista'} aria-label="Minha lista" onClick={toggleFavorite}>
+              <Show when={listCard()}>
+                <button class="icon-btn" classList={{ on: fav() }} title={fav() ? 'Tirar da Minha lista' : 'Adicionar à Minha lista'} aria-label="Minha lista" onClick={() => toggleMyList(listCard())}>
                   <Icon name={fav() ? 'check' : 'plus'} />
                 </button>
+              </Show>
+              <Show when={item()}>
                 <button class="icon-btn" classList={{ on: played() }} title={played() ? 'Marcar como não assistido' : 'Marcar como assistido'} aria-label="Assistido" onClick={toggleWatched}>
                   <Icon name={played() ? 'eyeCheck' : 'eye'} />
                 </button>
