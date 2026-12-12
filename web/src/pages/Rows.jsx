@@ -195,11 +195,6 @@ export default function Rows(props) {
                   {(c) => <Card card={c} />}
                 </Row>
               </Show>
-              <Show when={i() === 0 && latest().length}>
-                <Row title="Adicionados recentemente" items={latest()}>
-                  {(c) => <Card card={c} />}
-                </Row>
-              </Show>
             </>
           )}
         </For>
