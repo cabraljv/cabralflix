@@ -1,21 +1,18 @@
 // Everything between a sign-in and Home: the account's sign-in PIN, then the first-run setup
 // wizard. Startup, sign-in and every switch of account go through enterApp.
 import { getApiKey } from '../../services/jellyfinApi.js'
-import { getActiveServer } from '../../services/multiServerManager.js'
 import {
   PIN_ACCEPTED, isSignInPinEnabled, markPinForgotten, refreshSignInPin, resetForgottenPin, signInPinChanges,
   signInPinFor, signInPinMessage, takeForgottenPin, takeProvedSignIn, verifySignInPin,
 } from '../../utils/signInPin.js'
 import { signInPinStillUnlocked } from '../../services/serverPinApi.js'
-import { deferThisLaunch, shouldRun } from '../../utils/setupWizardGate.js'
 import * as settings from '../settings.js'
 import { getStore } from '../store.js'
 import { leaveSession } from '../auth.js'
-import { afterSignIn, settingsRead } from '../session.js'
+import { afterSignIn } from '../session.js'
 import { shellApp } from './shellState.js'
 
 // How long the wizard waits on the server profile, which would land on top of its answers.
-const PROFILE_WAIT_MS = 3000
 
 let proof = { userId: null, proved: false }
 
@@ -57,28 +54,9 @@ const checkPin = async () => {
   return { gate: true, error: '' }
 }
 
-// The wizard asks once per server and user, after the server profile has had its say. A profile
-// that doesn't arrive in time defers the wizard to a later launch. The stored answer comes first,
-// so an account that's set up never waits on the profile.
-const wizardDue = async () => {
-  const s = store()
-  const active = await getActiveServer().catch(() => null)
-  const due = () => shouldRun(active && active.id, s.serverUrl, s.userId).catch(() => false)
-  if (!(await due())) return false
-  const settled = await Promise.race([
-    settingsRead().then(() => true, () => true),
-    new Promise((resolve) => setTimeout(() => resolve(false), PROFILE_WAIT_MS)),
-  ])
-  if (!settled) {
-    deferThisLaunch()
-    return false
-  }
-  return due()
-}
-
+// Cabralflix has no setup wizard, so the PIN leads straight Home.
 export const afterPin = async (router) => {
-  if (await wizardDue()) router.to('/setup', {}, { inHistory: false })
-  else router.to('/home')
+  router.to('/home')
 }
 
 export const enterApp = async (router) => {

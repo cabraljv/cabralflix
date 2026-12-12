@@ -21,7 +21,6 @@ import ChapterModal from '../../ui/components/player/ChapterModal.jsx'
 import CastModal from '../../ui/components/player/CastModal.jsx'
 import ChannelCarousel from '../../ui/components/player/ChannelCarousel.jsx'
 import LiveFailedCard from '../../ui/components/player/LiveFailedCard.jsx'
-import LiveRecordingDialog from '../../ui/components/player/LiveRecordingDialog.jsx'
 import PlayerOsd from '../../ui/components/player/PlayerOsd.jsx'
 import SubtitleSearch from '../../ui/components/modals/SubtitleSearch.jsx'
 import {
@@ -50,7 +49,6 @@ import { getH264FallbackProfile } from '../../services/deviceProfile.js'
 import { setLiveTvLastChannelId } from '../../services/liveTvLastChannel.js'
 import * as engine from '../../state/videoEngine.js'
 import * as party from '../../state/watchParty.js'
-import { openPartyChat, openPartyPanel } from '../../ui/components/party/PartyLayer.jsx'
 import { stop as stopAudio } from '../../state/audioPlayer.js'
 import * as settings from '../../state/settings.js'
 import { getStore, toast } from '../../state/store.js'
@@ -87,7 +85,6 @@ import { findNextAirDate } from './nextAirDate.js'
 import { createLiveRecovery } from './liveRecovery.js'
 import { createStreamReconnect } from './streamReconnect.js'
 import { createChannelSwitch, liveTvApiFor } from './channelSwitch.js'
-import { createLiveRecording } from './liveRecording.js'
 import * as bitmapSubs from './bitmapSubs.js'
 import {
   clampSecondaryDelay,
@@ -1777,7 +1774,6 @@ export default function Player(props) {
     else if (kind === 'cast') refs.castModal.open(my.item)
     else if (kind === 'channels') fillCarousel()
     else if (kind === 'download') openSubtitleSearch()
-    else if (kind === 'record') refs.record.open(recording(), my.item)
     else if (kind === 'tracksMenu') {
       const audio = (my.info.audioStreams || []).find((st) => st.index === my.audioIndex)
       const sub = (my.info.subtitleStreams || []).find((st) => st.index === my.subIndex)
@@ -2077,14 +2073,9 @@ export default function Player(props) {
     else if (action === 'chapter') openPanel('chapters')
     else if (action === 'channels') openCarousel()
     else if (action === 'guide') openGuide()
-    else if (action === 'record') openRecord()
     else if (action === 'zoom') toggleZoom()
     else if (action === 'jumpToLive') jumpToLive()
     else if (action === 'favorite') toggleFavorite()
-    // The party's chat bar and people panel are the layer's, and the controls hide under them as under any modal.
-    else if (action === 'partyChat' || action === 'party') {
-      if (action === 'party' ? openPartyPanel(closePanel) : openPartyChat(closePanel)) s.panel = action
-    }
     else if (MODALS[action]) openPanel(action)
   }
   // A Moonbase party that's playing adds Chat and the party's people to the controls.
@@ -2100,31 +2091,6 @@ export default function Player(props) {
     my.recovery.abandon('the viewer left the player')
     await stopSession()
     props.slideshow.onStep(dir)
-  }
-  // The Record button's dialog, opened on what the server has now.
-  function openRecord() {
-    recording()
-      .prepare()
-      .then((ready) => ready && !gone && openModal('record'))
-  }
-  // The airing program's recording, which sets the Record button and fills its dialog.
-  function recording() {
-    if (!my.rec) {
-      my.rec = createLiveRecording({
-        api: () => (s.isLive && my.item ? liveTvApiFor(my.item._serverUrl) : null),
-        program: () => s.liveProgram,
-        onChange: (st) => {
-          if (s.recordable !== st.available) s.recordable = st.available
-          if (s.recordMark !== st.mark) s.recordMark = st.mark
-          if (!st.available && s.panel === 'record') closePanel()
-        },
-        toast: (message) => {
-          if (refs.record) refs.record.toast(message)
-        },
-        onChanged: () => my.live && my.live.refreshRecordings(),
-      })
-    }
-    return my.rec
   }
   function jumpToLive() {
     const w = s.liveWindow
@@ -2571,12 +2537,10 @@ export default function Player(props) {
     on(
       () => s.osd,
       (v) => {
-        if (s.isLive) recording().sync(v)
       },
       { defer: true }
     )
   )
-  createEffect(on(() => s.liveProgram, () => recording().sync(s.osd), { defer: true }))
 
   my.popups = createPopups()
   my.sleep = createSleepTimer(() => exit())
@@ -2848,7 +2812,6 @@ export default function Player(props) {
     my.recovery.abandon('the viewer left the player')
     if (!my.stopped) stopSession()
     if (my.live) my.live.dispose()
-    if (my.rec) my.rec.dispose()
     disposeTextSource()
     if (s.subTex) s.subTex.destroy()
     if (my.offMedia) my.offMedia()
@@ -3225,7 +3188,6 @@ export default function Player(props) {
         openCarousel={openCarousel}
       />
       <StillWatchingDialog ref={(n) => (refs.still = n)} show={s.dialog === 'still'} onDialog={onDialog} />
-      <LiveRecordingDialog ref={(n) => (refs.record = n)} up={s.panel === 'record'} closePanel={closePanel} />
     </view>
   )
 }

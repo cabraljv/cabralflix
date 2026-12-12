@@ -3,7 +3,6 @@
 // while the app is idle.
 import * as settings from '../settings.js'
 import { getStore } from '../store.js'
-import { audio, stop as stopAudio } from '../audioPlayer.js'
 import { releasePlayer } from '../../services/remoteControl.js'
 import { exitApp } from '../../utils/appLifecycle.js'
 import { isRoku, isVega, isXbox } from '../../platform.js'
@@ -55,14 +54,12 @@ const sleepMs = () => (isXbox() || isVega() ? 0 : Number(settings.get('sleepAfte
 const SAVER_OFF = /^\/((login|pin|setup|settings|games\/play|read)(\/|$)|$)/
 const SAVER_BLOCKERS = { exit: 1, shuffle: 1, account: 1, messages: 1 }
 
-// Music keeps the screensaver away unless the viewer lets it start over audio. A playing video
-// keeps it away, a paused one doesn't.
+// A playing video keeps the screensaver away, a paused one doesn't.
 const saverAllowed = async () => {
   const store = getStore()
   const app = shellApp()
   if (!settings.get('screensaverEnabled') || !store || !store.authenticated || !app || held()) return false
   if (shell.timesUp || SAVER_BLOCKERS[app.overlay] || SAVER_OFF.test((app.$router.state && app.$router.state.path) || '/')) return false
-  if (audio.playing) return settings.get('screensaverDuringAudio') === true
   return !(await videoPlaying())
 }
 
@@ -91,7 +88,7 @@ const checkSleep = async () => {
   const wait = limit - (Date.now() - Math.max(last, sleepFrom))
   if (wait > 50) return armSleep(wait)
   // Playing media and slideshows go on without key presses, so the wait starts once they stop.
-  if (audio.playing || held() || (await videoPlaying())) {
+  if (held() || (await videoPlaying())) {
     sleepFrom = Date.now()
     return armSleep(SLEEP_RECHECK)
   }
@@ -101,7 +98,6 @@ const checkSleep = async () => {
     return armSleep(limit)
   }
   // Whatever sits paused reports its stop first, which keeps its resume point.
-  if (audio.active) stopAudio()
   await Promise.race([
     Promise.resolve(releasePlayer()).catch(() => {}),
     new Promise((resolve) => setTimeout(resolve, STOP_REPORT_WAIT)),

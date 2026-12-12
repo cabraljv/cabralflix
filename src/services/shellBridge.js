@@ -1,10 +1,3 @@
-import {isVega, isXbox} from '../platform';
-
-// On Fire TV and on Xbox the app is a page inside a native shell, and the two
-// shells are spoken to the same way. Resolves with the platform's bridge, or
-// with null where there's no shell.
-export const loadShellBridge = () => {
-	if (isVega()) return import('@moonfin/platform-vega/bridge');
-	if (isXbox()) return import('@moonfin/platform-xbox/bridge');
-	return Promise.resolve(null);
-};
+// Fire TV and Xbox spoke to a native shell through a bridge. Cabralflix runs on webOS and in the
+// browser, which have none, so this resolves with null.
+export const loadShellBridge = () => Promise.resolve(null);

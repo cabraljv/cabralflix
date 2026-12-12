@@ -17,7 +17,6 @@ import SettingsList from '../../ui/components/settings/SettingsList.jsx'
 import OptionsDialog from '../../ui/components/settings/OptionsDialog.jsx'
 import ChecklistDialog from '../../ui/components/settings/ChecklistDialog.jsx'
 import ClearDataDialog from '../../ui/components/settings/ClearDataDialog.jsx'
-import LivePreview from '../../ui/components/settings/LivePreview.jsx'
 import { dp, textWidth } from '../../ui/components/settings/look.js'
 import { palette } from '../../ui/components/settings/palette.js'
 import { SETTINGS_PREVIEW } from '../../fork/cabralflix.js'
@@ -1133,29 +1132,6 @@ export default function Settings(props) {
       </view>
 
       {column(COL_X, COL_Y, 33.39)}
-      <view alpha={SETTINGS_PREVIEW ? 1 : 0}>
-        <LivePreview
-          ref={(n) => (previewRef = n)}
-          x={PREVIEW_X}
-          y={COL_Y}
-          scenes={scenes()}
-          scene={scene()}
-          row={described()}
-          live={live()}
-          tryingHere={tryingHere()}
-          tried={tried()}
-          accent={p().accent}
-          stageProps={p()}
-          colH={COL_H}
-          multiServer={ctx().hasMultipleServers}
-          bg={PAGE}
-          hasLiveTv={ctx().hasLiveTv}
-          onPickScene={setScene}
-          onLeaveChips={onLeaveChips}
-          onChipsUp={onChipsUp}
-        />
-      </view>
-
       {overlays()}
       <Keyboard
         ref={(n) => (kb = n)}
