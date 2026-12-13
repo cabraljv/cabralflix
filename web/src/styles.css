@@ -277,7 +277,14 @@ img { display: block; }
 .filters button.on { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
 .spinner { width: 48px; height: 48px; border: 4px solid rgba(255, 255, 255, 0.15); border-top-color: var(--red); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 80px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.skeleton { background: linear-gradient(90deg, #222 25%, #2c2c2c 50%, #222 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius); aspect-ratio: 16 / 9; }
+.skeleton { background: linear-gradient(90deg, #222 25%, #2c2c2c 50%, #222 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--card-radius); aspect-ratio: 16 / 9; }
+/* Placeholders while a page fills: the billboard's panel and rows of cards, the same size as the real ones. */
+.hero-skeleton { background: linear-gradient(90deg, #1c1c1c 25%, #242424 50%, #1c1c1c 75%); background-size: 200% 100%; animation: shimmer 1.6s infinite; }
+.skeleton-row .skel-title { width: clamp(140px, 12vw, 260px); height: clamp(17px, 0.95vw, 24px); margin: 0 var(--pad) clamp(6px, 0.5vw, 12px); border-radius: 4px; background: #222; }
+.skeleton-row .row-track { overflow: hidden; }
+/* A row arriving fades in where its placeholder was. */
+.rows > .row:not(.skeleton-row), .rows > .top10 { animation: row-in 0.35s ease-out both; }
+@keyframes row-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* Player */
