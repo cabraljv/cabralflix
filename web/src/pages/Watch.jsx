@@ -7,6 +7,7 @@ import * as settings from '@shared/state/settings.js'
 import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
 import { TICKS, clock, jfImage } from '../lib/model.js'
+import { subtitlesAuto } from '@shared/fork/cabralflixApi.js'
 
 const HIDE_MS = 3200
 const SEEK_STEP = 10
@@ -159,6 +160,49 @@ export default function Watch() {
   // once it's open (left out, the one showing now, or on the first open the default).
   let burned = -1
   let started = false
+  // Portuguese from Bazarr: '' idle, 'searching', 'found', 'none' (with a message), once per title on its own.
+  const [bz, setBz] = createSignal({ state: '', message: '' })
+  let bzAsked = false
+  let bzNoteTimer = null
+  const noteBz = (state, message = '') => {
+    setBz({ state, message })
+    clearTimeout(bzNoteTimer)
+    if (state === 'found' || state === 'none') bzNoteTimer = setTimeout(() => setBz((b) => ({ ...b, note: false })), 6000)
+  }
+  // Why Bazarr found nothing: the providers that are throttled or down, when there are any.
+  const PROVIDER_STATE = { DownloadLimitExceeded: 'atingiu o limite de downloads do dia', TooManyRequests: 'pediu para esperar', ServiceUnavailable: 'está fora do ar', AuthenticationError: 'recusou o login' }
+  const missReason = (out) => {
+    const down = ((out && out.providers) || []).filter((p) => p.status && p.status !== 'Good')
+    const pretty = { legendasnet: 'LegendasNet', opensubtitlescom: 'OpenSubtitles', opensubtitles: 'OpenSubtitles', subf2m: 'Subf2m', yifysubtitles: 'YIFY', embeddedsubtitles: 'legendas embutidas' }
+    const names = down.map((p) => `${pretty[p.name] || p.name} ${PROVIDER_STATE[p.status] || 'está com problema'}`)
+    return names.length ? `Nenhuma legenda em português agora: ${names.join('; ')}.` : 'Nenhuma legenda em português encontrada nos provedores.'
+  }
+  const hasPortuguese = (result) => ((result && result.subtitleStreams) || []).some((x) => isPortuguese(x.language))
+  // Asks Bazarr for a Brazilian Portuguese subtitle; when one lands, waits for Jellyfin to list it and
+  // reopens from where the video is, with it on.
+  const fetchPortuguese = async () => {
+    const it = item()
+    if (!it || bz().state === 'searching') return
+    noteBz('searching')
+    const before = ((session() && session().subtitleStreams) || []).length
+    const out = await subtitlesAuto(it.Id, 'pb')
+    if (!alive || !item() || item().Id !== it.Id) return
+    if (!out || !out.ok) {
+      noteBz('none', out && out.available === false ? 'O Bazarr ainda está importando este título. Tente de novo em um minuto.' : missReason(out))
+      return
+    }
+    for (let i = 0; i < 15; i++) {
+      const fresh = await jellyfinApi.api.getItem(it.Id).catch(() => null)
+      const subs = ((fresh && fresh.MediaStreams) || []).filter((x) => x.Type === 'Subtitle')
+      if (subs.length > before && subs.some((x) => isPortuguese(x.Language))) break
+      await new Promise((r) => setTimeout(r, 2000))
+      if (!alive) return
+    }
+    if (!alive || !item() || item().Id !== it.Id) return
+    noteBz('found', 'Legenda em português adicionada.')
+    started = false
+    open(ticks())
+  }
   let lastOpen = null
   let slowTimer = null
   const open = async (startTicks, { audio, burn = -1, sub } = {}) => {
@@ -244,6 +288,14 @@ export default function Watch() {
       want = s ? s.index : -1
     }
     if (!alive) return
+    // No Portuguese in the file and audio in another language: Bazarr is asked for one, once per title.
+    if (!bzAsked && !hasPortuguese(result)) {
+      const playingAudio = (result.audioStreams || []).find((a) => a.index === result.selectedAudioStreamIndex)
+      if (!(playingAudio && isPortuguese(playingAudio.language))) {
+        bzAsked = true
+        fetchPortuguese()
+      }
+    }
     // One the browser can't draw reopens once, burned in, from where this open started.
     if (!(await showSubtitle(want, result))) open(startTicks, { burn: want })
   }
@@ -422,6 +474,8 @@ export default function Watch() {
     setSubIndex(-1)
     started = false
     burned = -1
+    bzAsked = false
+    setBz({ state: '', message: '' })
     try {
       const it = await jellyfinApi.api.getItem(id)
       if (!alive || id !== params.id) return
@@ -463,6 +517,7 @@ export default function Watch() {
     cancelAnimationFrame(raf)
     clearTimeout(hideTimer)
     clearTimeout(slowTimer)
+    clearTimeout(bzNoteTimer)
     if (video) reportStopNow()
     destroyStream()
     document.title = 'Cabralflix'
@@ -672,6 +727,14 @@ export default function Watch() {
         </div>
       </div>
 
+      <Show when={bz().state && bz().note !== false}>
+        <div class="bz-note" classList={{ searching: bz().state === 'searching' }} role="status">
+          <Show when={bz().state === 'searching'} fallback={<span>{bz().message}</span>}>
+            <i class="bz-spin" />
+            <span>Procurando legenda em português…</span>
+          </Show>
+        </div>
+      </Show>
       <Show when={panel() === 'episodes'}>
         <div class="panel episodes-panel" onClick={(e) => e.stopPropagation()}>
           <section>
@@ -732,6 +795,13 @@ export default function Watch() {
                 </button>
               )}
             </For>
+            <button class="bz-fetch" disabled={bz().state === 'searching'} onClick={fetchPortuguese}>
+              <span class="tick">{bz().state === 'searching' ? <i class="bz-spin" /> : '+'}</span>
+              {bz().state === 'searching' ? 'Procurando no Bazarr…' : bz().state === 'none' ? 'Procurar em português de novo' : 'Buscar legenda em português'}
+            </button>
+            <Show when={bz().state === 'none' && bz().message}>
+              <small class="bz-msg">{bz().message}</small>
+            </Show>
           </section>
           <section>
             <h3>Velocidade</h3>
