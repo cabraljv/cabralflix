@@ -37,7 +37,7 @@ export default function Billboard(props) {
     ].filter(Boolean)
   return (
     <Show when={c()}>
-      <section class="billboard" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+      <section class="billboard inset" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
         <div class="billboard-media">
           <Show when={art()} keyed>
             <img class="hero-img" src={art()} alt="" fetchpriority="high" />
@@ -60,7 +60,7 @@ export default function Billboard(props) {
                 <Icon name="play" /> Assistir
               </A>
             </Show>
-            <A class="btn btn-gray" href={withDetails(loc, detailsKey(c()))} noScroll onClick={notePush}>
+            <A class="btn btn-gray" href={withDetails(loc, detailsKey(c()))} noScroll onClick={() => notePush()}>
               <Icon name="info" /> Mais informações
             </A>
           </div>

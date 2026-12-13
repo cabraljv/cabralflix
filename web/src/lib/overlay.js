@@ -17,7 +17,17 @@ export const withDetails = (loc, key) => {
 // How many overlays this tab opened by pushing an address, so closing goes back instead of
 // leaving a ?t= entry behind.
 const [pushes, setPushes] = createSignal(0)
-export const notePush = () => setPushes(pushes() + 1)
+// `from`: the element the title was opened from (a card, the preview); the details grow out of its place.
+let origin = null
+export const notePush = (from) => {
+  origin = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null
+  setPushes(pushes() + 1)
+}
+export const takeOrigin = () => {
+  const o = origin
+  origin = null
+  return o
+}
 export const takePush = () => {
   if (pushes() <= 0) return false
   setPushes(pushes() - 1)
