@@ -16,6 +16,8 @@ const PROGRESS_TIMEOUT_MS = 15000
 const REQUEST_TIMEOUT_MS = 30000
 const STORAGE_TIMEOUT_MS = 3 * 60 * 1000
 const RECS_TIMEOUT_MS = 8000
+// Bazarr searching every provider for a subtitle (and syncing a title it doesn't know yet) can take a while.
+const SUBTITLES_TIMEOUT_MS = 150000
 // The first answer of the day is computed while the app waits (up to ~25 s on the server).
 const RECS_API_TIMEOUT_MS = 30000
 
@@ -187,5 +189,20 @@ export const getRecs = async () => {
     return { movie: list(data.movie), tv: list(data.tv), top10: {}, fresh: [], history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
   } catch (e) {
     return null
+  }
+}
+
+// Subtitles through the homelab's Bazarr (status API /subtitles, see home/media/config/subtitles_api.py).
+// subtitlesAuto asks Bazarr for the best subtitle in `language` ("pb" Brazilian Portuguese) for a Jellyfin item:
+// { ok, message, refreshed } or { available: false, message } when Bazarr doesn't have the title.
+export const subtitlesAuto = async (itemId, language = 'pb') => {
+  try {
+    return await call(`${STATUS_API}/subtitles/auto?itemId=${encodeURIComponent(itemId)}&language=${encodeURIComponent(language)}`, {
+      method: 'POST',
+      body: {},
+      timeout: SUBTITLES_TIMEOUT_MS,
+    })
+  } catch (e) {
+    return { ok: false, message: (e && e.message) || 'Bazarr não respondeu.' }
   }
 }
