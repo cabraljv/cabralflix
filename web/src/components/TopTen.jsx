@@ -18,7 +18,7 @@ export default function TopTen(props) {
             title={c.title}
             onMouseEnter={(e) => armPreview(c, e.currentTarget, { center: true })}
             onMouseLeave={disarmPreview}
-            onClick={() => (setTimeout(closePreview, 0), notePush())}
+            onClick={(e) => (setTimeout(closePreview, 0), notePush(document.querySelector('.preview') || e.currentTarget))}
           >
             <svg class="top10-rank" viewBox="0 0 100 150" aria-hidden="true">
               <text x={c.rank === 10 ? 98 : 96} y="142" text-anchor="end" textLength={c.rank === 10 ? 104 : undefined} lengthAdjust="spacingAndGlyphs">

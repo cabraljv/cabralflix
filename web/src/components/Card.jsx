@@ -18,9 +18,9 @@ export default function Card(props) {
       title={c().title}
       onMouseEnter={(e) => armPreview(c(), e.currentTarget)}
       onMouseLeave={disarmPreview}
-      onClick={() => {
+      onClick={(e) => {
         setTimeout(closePreview, 0)
-        if (!props.href) notePush()
+        if (!props.href) notePush(e.currentTarget)
       }}
     >
       <Show when={props.poster ? c().poster || c().image : c().image} fallback={<span class="card-fallback">{(c().title || '?').charAt(0)}</span>}>
