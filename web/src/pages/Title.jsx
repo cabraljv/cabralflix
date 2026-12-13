@@ -670,11 +670,31 @@ const ProgressPanel = (props) => {
     const left = remainingSeconds(p())
     return left == null ? '' : formatEta(left)
   }
+  const pct = () => (typeof p().progress === 'number' ? Math.max(0, Math.min(1, p().progress)) : null)
+  // Motion so it reads as working: a live dot and dots after the step's name, the finished steps full, and the
+  // current one either filling with the real percent (with a sheen running over it) or, with no percent yet, a
+  // streak sweeping across it.
   return (
     <div class="progress-panel">
-      <strong>{STEPS[step()]}</strong>
-      <div class="steps">
-        <For each={STEPS}>{(_, i) => <i classList={{ done: i() <= step() }} />}</For>
+      <div class="pp-head">
+        <span class="pp-live" aria-hidden="true" />
+        <strong>{STEPS[step()]}</strong>
+        <span class="pp-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+      <div class="steps" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct() != null ? Math.round(pct() * 100) : undefined}>
+        <For each={STEPS}>
+          {(_, i) => (
+            <i classList={{ done: i() < step(), active: i() === step() }}>
+              <Show when={i() === step()}>
+                <b classList={{ fill: pct() != null, sweep: pct() == null }} style={pct() != null ? { width: `${Math.max(4, pct() * 100)}%` } : undefined} />
+              </Show>
+            </i>
+          )}
+        </For>
       </div>
       <div class="muted">{[progressText(p().detail), typeof p().progress === 'number' ? `${Math.round(p().progress * 100)}%` : '', eta() ? `faltam ${eta()}` : ''].filter(Boolean).join(' · ')}</div>
     </div>
