@@ -59,6 +59,10 @@ export default function Rows(props) {
   const [seerrOff, setSeerrOff] = createSignal(false)
   const [myList, setMyList] = createSignal([])
   const [latest, setLatest] = createSignal([])
+  // Home's own reads (My List, the newest in the library): the rows and the billboard wait for them, so
+  // neither pops in over what's on screen. Other pages have none.
+  const [listDone, setListDone] = createSignal(props.plan !== 'home')
+  const [latestDone, setLatestDone] = createSignal(props.plan !== 'home')
   const [, bump] = createSignal(0)
   const my = { alive: true, plan: null, got: null, more: {} }
   onCleanup(() => {
@@ -66,12 +70,35 @@ export default function Rows(props) {
     clearInterval(my.timer)
   })
 
+  // One entry per row, kept for the row's life (so the browser never draws a row again just because
+  // another one arrived); its cards are a signal that "load more" updates.
+  const entries = new WeakMap()
+  const entryOf = (row) => {
+    let c = entries.get(row)
+    if (!c) {
+      const [cards, setCards] = createSignal(cardsOf(row))
+      c = { items: row.items, set: setCards, e: { row, cards } }
+      entries.set(row, c)
+    } else if (c.items !== row.items) {
+      c.items = row.items
+      c.set(cardsOf(row))
+    }
+    return c.e
+  }
+  // The rows shown: the plan's in order, each only once every row above it has arrived, so a late row
+  // never lands above the ones already on screen and pushes them down.
   const rows = createMemo(() => {
     bump()
     const out = []
-    slots().forEach((list) => (list || []).forEach((row) => !isNoiseRow(row) && out.push({ row, cards: cardsOf(row) })))
+    if (!listDone()) return out
+    for (const list of slots()) {
+      if (list == null) break
+      list.forEach((row) => !isNoiseRow(row) && out.push(entryOf(row)))
+    }
     return out
   })
+  // Rows still on their way: placeholders hold their place under the ones shown.
+  const waiting = () => pending() && (!slots().length || slots().some((x) => x == null) || !listDone())
   // The billboard's titles: on Home the newest in the library first (they have Assistir), then the
   // first good-looking title of each row, five at most.
   const heroes = createMemo(() => {
@@ -87,7 +114,7 @@ export default function Rows(props) {
       .forEach(add)
     for (const r of rows()) {
       if (r.row.type === 'tile' || r.row.type === 'library') continue
-      add(r.cards.find((x) => x.image && x.overview && heroWorthy(x.raw) && !seen.has(x.key)))
+      add(r.cards().find((x) => x.image && x.overview && heroWorthy(x.raw) && !seen.has(x.key)))
     }
     return out
   })
@@ -98,11 +125,15 @@ export default function Rows(props) {
   const loadPersonal = async () => {
     if (props.plan !== 'home') return
     const list = await loadMyList().catch(() => [])
-    if (my.alive) setMyList(list)
+    if (!my.alive) return
+    setMyList(list)
+    setListDone(true)
     const got = await jellyfinApi.api
       .getLatestItems({ IncludeItemTypes: 'Movie,Series', Limit: 24, Fields: 'Overview,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb,Logo' })
       .catch(() => null)
-    if (my.alive) setLatest((Array.isArray(got) ? got : (got && got.Items) || []).map(libraryCard))
+    if (!my.alive) return
+    setLatest((Array.isArray(got) ? got : (got && got.Items) || []).map(libraryCard))
+    setLatestDone(true)
   }
   const load = async () => {
     loadPersonal()
@@ -118,6 +149,7 @@ export default function Rows(props) {
     const got = new Array(plan.length).fill(null)
     my.plan = plan
     my.got = got
+    setSlots(got.slice())
     await mapLimit(plan, 3, async (spec, i) => {
       const loaded = await loadSpec(spec, ctx)
       if (!my.alive) return
@@ -146,7 +178,10 @@ export default function Rows(props) {
     my.more[row.key] = true
     try {
       const next = await loadMore(row)
-      if (my.alive && next.items.length) row.items = row.items.concat(next.items)
+      if (my.alive && next.items.length) {
+        row.items = row.items.concat(next.items)
+        entryOf(row)
+      }
       row.page = next.page
       if (!next.hasMore) row.totalPages = row.page
       bump((n) => n + 1)
@@ -158,13 +193,20 @@ export default function Rows(props) {
   onMount(load)
 
   const withHero = () => props.plan !== 'genres'
+  // The billboard's place is held from the start; its titles are chosen once the library's newest and
+  // the first row are in, so it doesn't change title as the page fills.
+  const heroReady = () => latestDone() && (rows().length > 0 || !pending())
+  const heroShown = () => withHero() && heroReady() && !!hero()
   return (
     <main>
-      <Show when={withHero() && hero()} fallback={<div class="page-top" />}>
+      <Show when={withHero() && !heroReady()}>
+        <div class="billboard inset hero-skeleton" aria-hidden="true" />
+      </Show>
+      <Show when={heroShown()} fallback={<Show when={!withHero() || heroReady()}><div class="page-top" /></Show>}>
         <Billboard cards={heroes()} />
       </Show>
       <div class="rows">
-        <Show when={pageTitle() && !(withHero() && hero())}>
+        <Show when={pageTitle() && (!withHero() || (heroReady() && !hero()))}>
           <h1 class="page-title">{pageTitle()}</h1>
         </Show>
         <For each={rows()}>
@@ -176,17 +218,17 @@ export default function Rows(props) {
                     <h2 class="row-title">{rowTitle(r.row.title)}</h2>
                   </Show>
                   <div class="grid">
-                    <For each={r.cards}>{(t) => <Tile card={t} href={tileHref(r.row, t)} />}</For>
+                    <For each={r.cards()}>{(t) => <Tile card={t} href={tileHref(r.row, t)} />}</For>
                   </div>
                 </section>
               ) : r.row.ranked ? (
-                <TopTen title={rowTitle(r.row.title)} items={r.cards.map((c, n) => ({ ...c, rank: n + 1 }))} />
+                <TopTen title={rowTitle(r.row.title)} items={r.cards().map((c, n) => ({ ...c, rank: n + 1 }))} />
               ) : r.row.type === 'tile' ? (
-              <Row title={rowTitle(r.row.title)} items={r.cards}>
+              <Row title={rowTitle(r.row.title)} items={r.cards()}>
                 {(t) => <Tile card={t} href={tileHref(r.row, t)} />}
               </Row>
             ) : (
-              <Row title={rowTitle(r.row.title)} items={r.cards} onNearEnd={() => more(r.row)}>
+              <Row title={rowTitle(r.row.title)} items={r.cards()} onNearEnd={() => more(r.row)}>
                 {(c) => <Card card={c} />}
               </Row>
             )}
@@ -198,8 +240,17 @@ export default function Rows(props) {
             </>
           )}
         </For>
-        <Show when={pending() && !rows().length}>
-          <div class="spinner" />
+        <Show when={waiting()}>
+          <For each={[0, 1, 2]}>
+            {() => (
+              <section class="row skeleton-row" aria-hidden="true">
+                <div class="skel-title" />
+                <div class="row-track">
+                  <For each={[0, 1, 2, 3, 4, 5, 6]}>{() => <div class="skeleton" />}</For>
+                </div>
+              </section>
+            )}
+          </For>
         </Show>
         <Show when={seerrOff()}>
           <p class="empty">O catálogo (Seerr) está fora do ar agora.</p>
