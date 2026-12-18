@@ -56,7 +56,28 @@ export const rowTitle = (t) => {
 // The status API's progress lines.
 export const progressText = (detail) => {
   const d = String(detail || '')
+  // A series' line about one episode: "S01E02: Downloading via TorBox".
+  const ep = /^S(\d+)E(\d+): (.*)$/.exec(d)
+  if (ep) return `T${Number(ep[1])}:E${Number(ep[2])} · ${progressText(ep[3])}`
   if (d === 'Adding to the library') return 'Adicionando à biblioteca'
+  if (d === 'Downloaded, adding to the library') return 'Baixado, adicionando à biblioteca'
+  if (d === 'Downloaded, but it could not be added to the library') return 'Baixado, mas não entrou na biblioteca'
+  if (d === 'Waiting for an admin to approve the request') return 'Aguardando um administrador aprovar o pedido'
+  if (d === 'No air date yet') return 'Ainda sem data de estreia'
+  let r = /^The request did not reach (\w+)\. Try again\.$/.exec(d)
+  if (r) return `O pedido não chegou ao ${r[1]}. Tente de novo.`
+  r = /^Waiting in the queue(?: \((.+)\))?$/.exec(d)
+  if (r) return r[1] ? `Na fila (${r[1]})` : 'Na fila'
+  r = /^Download stalled \(([^)]+)\)(?:: (.*))?$/.exec(d)
+  if (r) return `Download parado (${r[1]})${r[2] ? `: ${r[2]}` : ''}`
+  r = /^Download failed \((.+)\)$/.exec(d)
+  if (r) return `O download falhou (${r[1]})`
+  r = /^Airs (\d{4}-\d{2}-\d{2})$/.exec(d)
+  if (r) return `Estreia em ${br(r[1])}`
+  r = /^Every released episode is here(?: \(next episode (\d{4}-\d{2}-\d{2})\))?$/.exec(d)
+  if (r) return r[1] ? `Todos os episódios lançados já estão aqui (o próximo sai em ${br(r[1])})` : 'Todos os episódios lançados já estão aqui'
+  r = /^No release found yet(?: \(searched (\d+) min ago\))?(\. It keeps retrying on its own\.)?$/.exec(d)
+  if (r) return `Nenhuma versão encontrada ainda${r[1] ? ` (última busca há ${r[1]} min)` : ''}${r[2] ? '. Continua tentando sozinho.' : ''}`
   if (d === 'Getting the new version') return 'Baixando a nova versão'
   if (d === 'Searching for a release') return 'Procurando uma versão'
   if (d === 'Sending the request to the downloader') return 'Enviando o pedido'
@@ -67,6 +88,22 @@ export const progressText = (detail) => {
   m = /^Not released yet(?: \(expected (\d{4}-\d{2}-\d{2})\))?/.exec(d)
   if (m) return m[1] ? `Ainda não lançado (previsto para ${br(m[1])})` : 'Ainda não lançado'
   return brDates(d)
+}
+
+// The status API's log of a request ("Por quê?"): the fixed lines in Portuguese, the rest (the apps' own messages) as
+// they come, with the dates as Brazil writes them.
+export const logText = (line) => {
+  const l = String(line || '')
+  let m = /^The request never reached (\w+)\.$/.exec(l)
+  if (m) return `O pedido nunca chegou ao ${m[1]}.`
+  m = /^Last search: (\d+) min ago\.$/.exec(l)
+  if (m) return `Última busca: há ${m[1]} min.`
+  m = /^No errors in (\w+) since the request \(last hour at most\)\.$/.exec(l)
+  if (m) return `Nenhum erro no ${m[1]} desde o pedido (na última hora, no máximo).`
+  if (l === 'Nothing was grabbed for this title yet.') return 'Nada foi baixado para este título ainda.'
+  if (l === 'Not monitored: it will not be searched automatically.') return 'Não monitorado: não será buscado automaticamente.'
+  if (l === 'Not released yet according to Radarr.') return 'Ainda não lançado, segundo o Radarr.'
+  return brDates(l)
 }
 
 const STRINGS = {

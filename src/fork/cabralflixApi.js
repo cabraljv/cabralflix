@@ -6,7 +6,7 @@
 import { getApiKey, getServerUrl } from '../services/jellyfinApi.js'
 import { fetchWithTimeout } from '../utils/fetchTimeout.js'
 
-export { isReady, isStuck, progressStep, remainingSeconds, formatEta, formatBytes } from './requestProgress.js'
+export { isReady, isStuck, canStart, progressStep, remainingSeconds, formatEta, formatBytes } from './requestProgress.js'
 
 const STATUS_API = '/Moonfin/Web/cabralflix-api'
 const STORAGE_API = '/Moonfin/Web/cabralflix-storage'
@@ -54,7 +54,8 @@ const call = async (path, { method = 'GET', body, timeout, auth = true } = {}) =
 
 const titleQuery = (type, tmdbId) => `?type=${type === 'tv' ? 'tv' : 'movie'}&tmdbId=${encodeURIComponent(tmdbId)}`
 
-// Where a request stands: { stage, detail, progress, etaSeconds, jellyfinId, episodesReady, episodesWanted, fetchedAt },
+// Where a request stands: { stage, detail, progress, etaSeconds, jellyfinId, episodesReady, episodesWanted, reason,
+// episodes, playable, focus, notFound, fetchedAt },
 // fetchedAt being Date.now() when it arrived. Null when the call failed or the API isn't there, so a poller keeps its
 // last answer.
 export const getProgress = async (type, tmdbId) => {
@@ -69,6 +70,16 @@ export const getProgress = async (type, tmdbId) => {
       jellyfinId: typeof data.jellyfinId === 'string' && data.jellyfinId ? data.jellyfinId : null,
       episodesReady: typeof data.episodesReady === 'number' ? data.episodesReady : 0,
       episodesWanted: typeof data.episodesWanted === 'number' ? data.episodesWanted : null,
+      // Why a request is stuck: pending (awaiting approval), requestFailed, noRelease.
+      reason: typeof data.reason === 'string' ? data.reason : '',
+      // Series: every requested episode, { season, episode, title, airDate, state, progress, etaSeconds, detail,
+      // jellyfinId }, state being ready, downloading, queued, stalled, failed, importing, blocked, searching,
+      // notFound or unaired; the first one that can be played; the first one still missing, which leads the summary;
+      // and how many weren't found.
+      episodes: Array.isArray(data.episodes) ? data.episodes.filter((e) => e && typeof e === 'object') : [],
+      playable: data.playable && typeof data.playable === 'object' && data.playable.jellyfinId ? data.playable : null,
+      focus: data.focus && typeof data.focus === 'object' ? data.focus : null,
+      notFound: typeof data.notFound === 'number' ? data.notFound : 0,
       fetchedAt: Date.now(),
     }
   } catch (e) {

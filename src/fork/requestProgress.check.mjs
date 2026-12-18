@@ -1,6 +1,6 @@
 // Self-check for the request progress helpers and formatBytes: node src/fork/requestProgress.check.mjs
 import assert from 'node:assert/strict'
-import { isReady, isStuck, progressStep, remainingSeconds, formatEta, formatBytes } from './requestProgress.js'
+import { isReady, isStuck, canStart, progressStep, remainingSeconds, formatEta, formatBytes } from './requestProgress.js'
 
 // The stepper: searching-like stages, then downloading, adding, ready.
 for (const stage of ['sending', 'searching', 'notFound', 'unreleased']) assert.equal(progressStep(stage), 0, stage)
@@ -17,6 +17,13 @@ assert.equal(isReady({ stage: 'importing', jellyfinId: 'abc' }), false)
 assert.equal(isReady(null), false)
 assert.equal(isStuck({ stage: 'notFound' }), true)
 assert.equal(isStuck({ stage: 'searching' }), false)
+
+// A series can start as soon as one episode is in the library, while the rest are still coming.
+assert.equal(canStart({ stage: 'downloading', jellyfinId: 's', episodesReady: 1, playable: { jellyfinId: 'e' } }), true)
+assert.equal(canStart({ stage: 'downloading', jellyfinId: 's', episodesReady: 0, playable: null }), false)
+assert.equal(canStart({ stage: 'downloading', jellyfinId: null, episodesReady: 1, playable: { jellyfinId: 'e' } }), false)
+assert.equal(canStart({ stage: 'ready', jellyfinId: 'm' }), true)
+assert.equal(canStart(null), false)
 
 // The ETA counts down from when the answer arrived, and runs out to null.
 const t0 = 1000000
