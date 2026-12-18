@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useSearchParams } from '@solidjs/router'
-import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
 import Icon from '../components/Icon.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
 import * as playback from '@shared/services/playback.js'
@@ -565,11 +565,12 @@ export default function Watch() {
   // As on Netflix: when the credits start, the next episode counts down and plays by itself, unless "Ver créditos".
   const COUNTDOWN = 10
   const [creditsOff, setCreditsOff] = createSignal(false)
-  const inCredits = () => {
+  // A memo, so the countdown below starts when the credits do and not again on every tick of the video's clock.
+  const inCredits = createMemo(() => {
     const seg = segments()
     const t = time() * TICKS
     return !!(next() && seg && seg.creditsStart != null && t >= seg.creditsStart && (!seg.creditsEnd || t < seg.creditsEnd || duration() - time() < 2))
-  }
+  })
   const [countFrom, setCountFrom] = createSignal(0)
   createEffect(
     on(inCredits, (on_) => {
@@ -580,7 +581,7 @@ export default function Watch() {
   const [now, setNow] = createSignal(Date.now())
   const ticker = setInterval(() => countFrom() && setNow(Date.now()), 250)
   onCleanup(() => clearInterval(ticker))
-  const countLeft = () => (countFrom() && !creditsOff() ? Math.max(0, COUNTDOWN - Math.floor((now() - countFrom()) / 1000)) : null)
+  const countLeft = () => (countFrom() && !creditsOff() ? Math.max(0, Math.min(COUNTDOWN, COUNTDOWN - Math.floor((now() - countFrom()) / 1000))) : null)
   createEffect(() => {
     if (countLeft() === 0 && playing() && next()) {
       setCountFrom(0)
