@@ -173,7 +173,7 @@ export const deleteFromServer = async ({ kind, id, season }) => {
 }
 
 // The recommendations: the homelab's recommender (status API /recs, per user, recomputed every few hours) with the
-// Top 10 lists, else the old file. { movie, tv, all, fresh, top10, history: { all, movie, tv } } of Seerr discover
+// Top 10 lists, else the old file. { movie, tv, all, fresh, providers, top10, history: { all, movie, tv } } of Seerr discover
 // items; null when neither answers, and the rows they feed are left out.
 const list = (v) => (Array.isArray(v) ? v : [])
 export const getRecs = async () => {
@@ -186,6 +186,8 @@ export const getRecs = async () => {
         tv: list(p.tv),
         all: list(p.all),
         fresh: list(data.fresh),
+        // Recommended for You on each service's page, by TMDB watch provider id ("8" Netflix, "119" Prime Video...).
+        providers: data.providers && typeof data.providers === 'object' ? data.providers : {},
         top10: data.top10 && typeof data.top10 === 'object' ? data.top10 : {},
         history: { all: [], movie: [], tv: [] },
       }
@@ -197,7 +199,7 @@ export const getRecs = async () => {
     const data = await call(RECS_FILE, { timeout: RECS_TIMEOUT_MS, auth: false })
     if (!data || typeof data !== 'object') return null
     const h = data.history || {}
-    return { movie: list(data.movie), tv: list(data.tv), top10: {}, fresh: [], history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
+    return { movie: list(data.movie), tv: list(data.tv), top10: {}, fresh: [], providers: {}, history: { all: list(h.all), movie: list(h.movie), tv: list(h.tv) } }
   } catch (e) {
     return null
   }

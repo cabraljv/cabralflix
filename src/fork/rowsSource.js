@@ -71,14 +71,18 @@ export const createContext = (today = isoDay(new Date())) => {
 const tr = (title) => (title ? $L(title) : '')
 
 // A Top 10 list's title, in English like the other rows (the web translates them). The Netflix list is the official
-// one when it has a week, else (the official file didn't download) what's trending that's on Netflix.
-const top10Title = (list, l) =>
-  ({
+// one when it has a week, else (the official file didn't download) what's trending that's on Netflix. A service's
+// list of today (prov_<provider>_tv|movie) is named after the network's page.
+const top10Title = (list, l, name) => {
+  const m = /^prov_\d+_(tv|movie)$/.exec(list)
+  if (m && name) return `Top 10 ${m[1] === 'tv' ? 'Series' : 'Movies'} Today on ${name}`
+  return ({
     today: 'Top 10 Today',
     netflix_tv: l.week ? 'Top 10 Netflix Series in Brazil' : 'Trending on Netflix',
     netflix_movie: 'Top 10 Netflix Movies in Brazil',
     prime: 'Trending on Prime Video',
   })[list] || l.title || ''
+}
 
 // ----- discover -----
 
@@ -131,7 +135,7 @@ const freshStatus = async (raw) => {
 
 const recsRow = async (spec, ctx) => {
   const recs = await ctx.recs()
-  const lists = recsLists(recs, spec.category || null)
+  const lists = recsLists(recs, spec.category || null, spec.provider != null ? spec.provider : null)
   const list =
     spec.kind === 'picks'
       ? lists.picks
@@ -364,7 +368,7 @@ export const loadSpec = async (spec, ctx) => {
       case 'top10': {
         const recs = await ctx.recs()
         const l = recs && recs.top10 && recs.top10[spec.list]
-        rows = l && l.items ? [{ key: spec.key, title: tr(top10Title(spec.list, l)), type: 'media', ranked: true, items: filterItems(spec.filter, l.items).slice(0, 10), page: 1, totalPages: 1 }] : []
+        rows = l && l.items ? [{ key: spec.key, title: tr(top10Title(spec.list, l, spec.name)), type: 'media', ranked: true, items: filterItems(spec.filter, l.items).slice(0, 10), page: 1, totalPages: 1 }] : []
         break
       }
       case 'picks':
