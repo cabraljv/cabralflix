@@ -61,7 +61,7 @@ export default function Downloads() {
               </button>
             )}
           </For>
-          <input class="field" style={{ height: '34px', width: '240px', margin: 0, 'font-size': '14px' }} placeholder="Filtrar" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+          <input class="field dl-filter" type="search" placeholder="Filtrar" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         </div>
         <div class="dl-list">
           <For each={items()}>
@@ -71,7 +71,7 @@ export default function Downloads() {
               return (
                 <div class="dl-item">
                   <div class="dl-row">
-                    <Show when={it.kind === 'series'} fallback={<span style={{ width: '28px' }} />}>
+                    <Show when={it.kind === 'series'} fallback={<span class="dl-spacer" />}>
                       <button class="dl-toggle" aria-label="Temporadas" onClick={() => setOpen({ ...open(), [key]: !open()[key] })}>
                         <Icon name={open()[key] ? 'down' : 'right'} />
                       </button>
@@ -93,7 +93,7 @@ export default function Downloads() {
                     <For each={it.seasons}>
                       {(s) => (
                         <div class="dl-row season">
-                          <span style={{ width: '28px' }} />
+                          <span class="dl-spacer" />
                           <div class="dl-name">
                             <span>{seasonLabel(s, L)}</span>
                           </div>

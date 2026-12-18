@@ -9,8 +9,10 @@ import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
 import { TICKS, clock, jfImage } from '../lib/model.js'
 import { subtitlesAuto } from '@shared/fork/cabralflixApi.js'
 import { isPublicHost, linkMaxBitrate } from '../lib/link.js'
+import { canFullscreenElement, enterFullscreen, exitFullscreen, fullscreenElement, isTouch, nativeHls, playerVideo } from '../lib/video.js'
 
 const HIDE_MS = 3200
+const HIDE_TOUCH_MS = 4500
 const SEEK_STEP = 10
 
 // Subtitle text as plain lines: ASS override tags and markup go, line breaks stay.
@@ -79,7 +81,9 @@ export default function Watch() {
   const params = useParams()
   const [query] = useSearchParams()
   const navigate = useNavigate()
-  let video
+  // One <video> for the whole visit (see lib/video.js), put in this page's slot.
+  const video = playerVideo()
+  const touch = isTouch()
   let root
   let hls = null
   let pgs = null
@@ -111,6 +115,8 @@ export default function Watch() {
   const [waiting, setWaiting] = createSignal(true)
   const [segments, setSegments] = createSignal(null)
   const [next, setNext] = createSignal(null)
+  // The browser wouldn't start the video by itself (no tap behind it): a big Play waits for one.
+  const [blocked, setBlocked] = createSignal(false)
 
   const ticks = () => Math.floor((video ? video.currentTime : 0) * TICKS)
   // Timeline thumbnails from Jellyfin's trickplay tiles: the smallest set, one tile image holding a
@@ -153,7 +159,11 @@ export default function Watch() {
     clearTimeout(hideTimer)
     hideTimer = setTimeout(() => {
       if (video && !video.paused && !panel() && !dragging()) setUi(false)
-    }, HIDE_MS)
+    }, touch ? HIDE_TOUCH_MS : HIDE_MS)
+  }
+  const hideUi = () => {
+    clearTimeout(hideTimer)
+    if (video && !video.paused && !panel()) setUi(false)
   }
 
   // Opens the stream at `startTicks`. `audio` asks for an audio track (a remux), `burn` for an image
@@ -210,6 +220,7 @@ export default function Watch() {
     lastOpen = [startTicks, { audio, burn, sub }]
     setError('')
     setWaiting(true)
+    setBlocked(false)
     clearTimeout(slowTimer)
     destroyStream()
     const it = item()
@@ -247,8 +258,9 @@ export default function Watch() {
     const start = startTicks / TICKS
     const hlsUrl = /\.m3u8/i.test(result.url) || /mpegurl/i.test(result.mimeType || '')
     // hls.js wherever MediaSource exists: Chrome's own HLS player turns away HEVC and HDR in fMP4.
-    // Safari on iPhone has no MediaSource and plays HLS itself.
-    const Hls = hlsUrl ? (await import('hls.js')).default : null
+    // Safari on iPhone has no MediaSource (hls.js would run on its ManagedMediaSource, which loses
+    // AirPlay and the native fullscreen and stalls on seeks), so it plays HLS itself.
+    const Hls = hlsUrl && !nativeHls(video) ? (await import('hls.js')).default : null
     if (!alive) return
     if (Hls && Hls.isSupported()) {
       hls = new Hls({ startPosition: start, maxBufferLength: 40, backBufferLength: 30, enableWorker: true })
@@ -258,7 +270,8 @@ export default function Watch() {
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
         if (isPublicHost()) return
         const levels = data.levels || []
-        const copy = levels.findIndex((l) => /^(hvc1|hev1|av01|vp09)/.test(l.videoCodec || '') && MediaSource.isTypeSupported(`video/mp4; codecs="${l.videoCodec}"`))
+        const MS = window.MediaSource || window.ManagedMediaSource
+        const copy = levels.findIndex((l) => /^(hvc1|hev1|av01|vp09)/.test(l.videoCodec || '') && MS && MS.isTypeSupported(`video/mp4; codecs="${l.videoCodec}"`))
         if (copy >= 0 && levels.length > 1) {
           hls.startLevel = copy
           hls.currentLevel = copy
@@ -273,15 +286,36 @@ export default function Watch() {
       hls.loadSource(result.url)
       hls.attachMedia(video)
     } else {
+      // Safari's own HLS (iPhone) or a file it opens directly. The start is set once the stream's
+      // length is known; Safari sometimes drops a seek made that early, so it's checked again when the
+      // picture can play.
       video.src = result.url
-      if (start > 0) video.addEventListener('loadedmetadata', () => (video.currentTime = start), { once: true })
+      if (start > 0) {
+        const seek = () => {
+          if (Math.abs(video.currentTime - start) > 2) video.currentTime = start
+        }
+        video.addEventListener('loadedmetadata', seek, { once: true })
+        video.addEventListener('canplay', seek, { once: true })
+        dropSeek = () => {
+          video.removeEventListener('loadedmetadata', seek)
+          video.removeEventListener('canplay', seek)
+        }
+      }
     }
-    video.play().catch(() => setPlaying(false))
+    video.play().catch((e) => {
+      setPlaying(false)
+      // No tap behind this start (Safari on iPhone, a reload): a big Play instead of a spinner.
+      if (e && e.name === 'NotAllowedError' && alive) {
+        setBlocked(true)
+        setWaiting(false)
+        setUi(true)
+      }
+    })
     playback.reportStart(startTicks)
     playback.startProgressReporting(ticks, 10000, () => ({ isPaused: video.paused }))
     // A stream the server is still preparing gets an answer instead of an endless spinner.
     slowTimer = setTimeout(() => {
-      if (alive && video && video.readyState < 3) setError(burn >= 0 ? 'O servidor está demorando para gravar a legenda no vídeo.' : 'O servidor está demorando para preparar o vídeo.')
+      if (alive && video && video.readyState < 3 && !blocked()) setError(burn >= 0 ? 'O servidor está demorando para gravar a legenda no vídeo.' : 'O servidor está demorando para preparar o vídeo.')
     }, burn >= 0 ? 45000 : 30000)
     if (burn >= 0) {
       setSubIndex(burn)
@@ -309,7 +343,10 @@ export default function Watch() {
     if (!(await showSubtitle(want, result))) open(startTicks, { burn: want })
   }
 
+  let dropSeek = () => {}
   const destroyStream = () => {
+    dropSeek()
+    dropSeek = () => {}
     stopSubtitles()
     if (hls) {
       hls.destroy()
@@ -321,8 +358,38 @@ export default function Watch() {
     }
   }
 
+  // Safari's own fullscreen on iPhone draws only the video's text tracks, not the page: the text cues
+  // also go in a track of the element, shown only while that fullscreen is up.
+  const nativeTrack = () => {
+    if (!nativeHls(video) || typeof VTTCue === 'undefined' || !video.addTextTrack) return null
+    if (!video.__cfTrack) {
+      video.__cfTrack = video.addTextTrack('subtitles', 'Legenda', 'pt')
+      video.__cfTrack.mode = 'hidden'
+    }
+    return video.__cfTrack
+  }
+  const syncNativeCues = () => {
+    const tr = nativeTrack()
+    if (!tr) return
+    if (tr.mode === 'disabled') tr.mode = 'hidden'
+    try {
+      while (tr.cues && tr.cues.length) tr.removeCue(tr.cues[0])
+      for (const c of cues || []) {
+        const text = cleanCue(c.Text)
+        if (text) tr.addCue(new VTTCue(c.StartPositionTicks / TICKS, c.EndPositionTicks / TICKS, text))
+      }
+    } catch (e) {
+      console.warn('[watch] native subtitles', e)
+    }
+  }
+  const nativeShowing = (on_) => {
+    const tr = video.__cfTrack
+    if (tr) tr.mode = on_ ? 'showing' : 'hidden'
+  }
+
   const stopSubtitles = () => {
     cues = null
+    syncNativeCues()
     setCue('')
     if (pgs) {
       try {
@@ -361,6 +428,7 @@ export default function Watch() {
     const data = await playback.fetchSubtitleData(stream)
     if (!alive || subIndex() !== index) return true
     cues = data && data.TrackEvents ? data.TrackEvents.slice().sort((a, b) => a.StartPositionTicks - b.StartPositionTicks) : null
+    syncNativeCues()
     return true
   }
 
@@ -402,18 +470,34 @@ export default function Watch() {
     return Promise.race([playback.reportStop(ticks()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
   }
   const leave = async () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    if (fullscreenElement()) exitFullscreen()
     if (video) video.pause()
-    await reportStopNow()
+    // The stop report goes on its own; the page leaves at once (a quarter second at most), not after
+    // the server answers.
+    await Promise.race([reportStopNow(), new Promise((r) => setTimeout(r, 250))])
     if (history.length > 1) history.back()
     else navigate(item() && item().SeriesId ? `/item/${item().SeriesId}` : `/item/${params.id}`)
   }
 
   const toggle = () => {
     if (!video) return
-    if (video.paused) video.play()
+    if (video.paused) video.play().catch(() => {})
     else video.pause()
-    note({ icon: video.paused ? 'pause' : 'play' })
+    if (!touch) note({ icon: video.paused ? 'pause' : 'play' })
+  }
+  // A finger on the picture: a tap shows or hides the controls; two quick taps on a side jump 10
+  // seconds back or ahead, as in the phone apps.
+  let lastTap = { at: 0, side: '' }
+  const tapVideo = (e) => {
+    const r = root.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const side = x < 0.35 ? 'left' : x > 0.65 ? 'right' : ''
+    const now = Date.now()
+    const again = side && lastTap.side === side && now - lastTap.at < 350
+    lastTap = { at: now, side }
+    if (again) return seekBy(side === 'left' ? -SEEK_STEP : SEEK_STEP)
+    if (ui() && playing()) hideUi()
+    else showUi()
   }
   const seekTo = (sec) => {
     if (!video) return
@@ -439,9 +523,29 @@ export default function Watch() {
     if (video) video.muted = muted()
     note({ icon: muted() ? 'mute' : 'volume' })
   }
-  const toggleFull = () => {
-    if (document.fullscreenElement) document.exitFullscreen()
-    else root.requestFullscreen().catch(() => document.documentElement.requestFullscreen().catch(() => {}))
+  // Fullscreen on the player (its own controls stay), turned sideways on a phone; on iPhone, which
+  // has no fullscreen but a video's, Safari's own player, the subtitles going with it.
+  const toggleFull = async () => {
+    if (fullscreenElement()) {
+      if (screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock() } catch (e) { /* not locked */ }
+      return exitFullscreen()
+    }
+    if (canFullscreenElement(root)) {
+      try {
+        await enterFullscreen(root)
+        if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {})
+      } catch (e) {
+        console.warn('[watch] fullscreen', e)
+      }
+      return
+    }
+    if (video.webkitEnterFullscreen) {
+      try {
+        video.webkitEnterFullscreen()
+      } catch (e) {
+        console.warn('[watch] native fullscreen', e)
+      }
+    }
   }
 
   const onKey = (e) => {
@@ -458,7 +562,7 @@ export default function Watch() {
     else if (k === 'm' || k === 'M') toggleMute()
     else if (k === 'Escape') {
       if (panel()) setPanel('')
-      else if (!document.fullscreenElement) leave()
+      else if (!fullscreenElement()) leave()
     } else return
     e.preventDefault()
     showUi()
@@ -512,11 +616,60 @@ export default function Watch() {
     }
   }
 
+  // The video's events, on the shared element while this page has it.
+  const videoEvents = {
+    play: () => {
+      if (video.playbackRate !== speed()) video.playbackRate = speed()
+      setPlaying(true)
+      setBlocked(false)
+      showUi()
+    },
+    pause: () => {
+      setPlaying(false)
+      setUi(true)
+    },
+    waiting: () => setWaiting(true),
+    playing: () => {
+      setWaiting(false)
+      clearTimeout(slowTimer)
+      if (/demorando/.test(error())) setError('')
+    },
+    canplay: () => setWaiting(false),
+    durationchange: () => setDuration(isFinite(video.duration) ? video.duration : (s() && s().runTimeTicks / TICKS) || 0),
+    progress: () => {
+      const b = video.buffered
+      if (b.length) setBuffered(b.end(b.length - 1))
+    },
+    ended: async () => {
+      playback.reportStop(ticks()).catch(() => {})
+      const n = next() || (await findNext())
+      if (n) navigate(`/watch/${n.Id}`, { replace: true })
+      else leave()
+    },
+    error: () => !hls && video.getAttribute('src') && setError('Este arquivo não pôde ser reproduzido no navegador.'),
+    // Safari's own fullscreen (iPhone): its subtitles show only while it's up.
+    webkitbeginfullscreen: () => nativeShowing(true),
+    webkitendfullscreen: () => {
+      nativeShowing(false)
+      showUi()
+    },
+  }
+
   onMount(() => {
     window.addEventListener('keydown', onKey)
-    const onFull = () => setFull(!!document.fullscreenElement)
+    const onFull = () => setFull(!!fullscreenElement())
     document.addEventListener('fullscreenchange', onFull)
-    onCleanup(() => document.removeEventListener('fullscreenchange', onFull))
+    document.addEventListener('webkitfullscreenchange', onFull)
+    onCleanup(() => {
+      document.removeEventListener('fullscreenchange', onFull)
+      document.removeEventListener('webkitfullscreenchange', onFull)
+    })
+    for (const [name, fn] of Object.entries(videoEvents)) video.addEventListener(name, fn)
+    onCleanup(() => {
+      for (const [name, fn] of Object.entries(videoEvents)) video.removeEventListener(name, fn)
+    })
+    video.playbackRate = 1
+    video.muted = false
     raf = requestAnimationFrame(tick)
     video.volume = volume()
     showUi()
@@ -601,57 +754,49 @@ export default function Watch() {
   return (
     <div
       class="player"
-      classList={{ ui: ui() || !playing() }}
+      classList={{ ui: ui() || !playing(), touch, 'panel-open': !!panel() }}
       ref={root}
-      onMouseMove={showUi}
+      onMouseMove={() => !touch && showUi()}
       onClick={(e) => {
-        if (e.target === video || e.target.classList.contains('center-msg')) {
-          if (panel()) setPanel('')
-          else toggle()
-        }
+        if (!(e.target === video || e.target.classList.contains('center-msg') || e.target.classList.contains('video-slot'))) return
+        if (panel()) return setPanel('')
+        if (touch) return tapVideo(e)
+        toggle()
       }}
-      onDblClick={(e) => e.target === video && toggleFull()}
+      onDblClick={(e) => !touch && e.target === video && toggleFull()}
     >
-      <video
-        ref={video}
-        playsinline
-        onPlay={() => {
-          if (video.playbackRate !== speed()) video.playbackRate = speed()
-          setPlaying(true)
-          showUi()
-        }}
-        onPause={() => {
-          setPlaying(false)
-          setUi(true)
-        }}
-        onWaiting={() => setWaiting(true)}
-        onPlaying={() => {
-          setWaiting(false)
-          clearTimeout(slowTimer)
-          if (/demorando/.test(error())) setError('')
-        }}
-        onCanPlay={() => setWaiting(false)}
-        onDurationChange={() => setDuration(isFinite(video.duration) ? video.duration : (s() && s().runTimeTicks / TICKS) || 0)}
-        onProgress={() => {
-          const b = video.buffered
-          if (b.length) setBuffered(b.end(b.length - 1))
-        }}
-        onEnded={async () => {
-          playback.reportStop(ticks()).catch(() => {})
-          const n = next() || (await findNext())
-          if (n) navigate(`/watch/${n.Id}`, { replace: true })
-          else leave()
-        }}
-        onError={() => !hls && setError('Este arquivo não pôde ser reproduzido no navegador.')}
-      />
+      <div class="video-slot" ref={(el) => el.appendChild(video)} />
       <Show when={cue()}>
         <div class="subtitle">
           <span>{cue()}</span>
         </div>
       </Show>
-      <Show when={waiting() && !error()}>
+      <Show when={!touch && waiting() && !error()}>
         <div class="center-msg">
           <div class="spinner" style={{ margin: 0 }} />
+        </div>
+      </Show>
+      <Show when={!touch && blocked() && !error()}>
+        <div class="center-msg">
+          <button class="ctl big center-play" aria-label="Assistir" onClick={toggle}>
+            <Icon name="play" />
+          </button>
+        </div>
+      </Show>
+      {/* On a phone the main controls sit in the middle, big enough for a thumb. */}
+      <Show when={touch && !error()}>
+        <div class="center-ctl" classList={{ busy: waiting() && !blocked() }}>
+          <button class="ctl" aria-label="Voltar 10 segundos" onClick={() => seekBy(-SEEK_STEP)}>
+            <Icon name="replay10" />
+          </button>
+          <Show when={!(waiting() && !blocked())} fallback={<div class="spinner" />}>
+            <button class="ctl big" aria-label={playing() ? 'Pausar' : 'Assistir'} onClick={() => (toggle(), showUi())}>
+              <Icon name={playing() ? 'pause' : 'play'} />
+            </button>
+          </Show>
+          <button class="ctl" aria-label="Avançar 10 segundos" onClick={() => seekBy(SEEK_STEP)}>
+            <Icon name="forward10" />
+          </button>
         </div>
       </Show>
       <Show when={flash()}>
@@ -716,24 +861,37 @@ export default function Watch() {
           <div
             class="track"
             classList={{ drag: dragging() }}
-            onMouseMove={(e) => {
+            onPointerMove={(e) => {
+              if (e.pointerType !== 'mouse' && !dragging()) return
               const p = trackAt(e)
               setHover({ x: p.f * 100, sec: p.sec })
               if (dragging()) setTime(p.sec)
             }}
-            onMouseLeave={() => !dragging() && setHover(null)}
-            onMouseDown={(e) => {
+            onPointerLeave={() => !dragging() && setHover(null)}
+            onPointerDown={(e) => {
+              if (e.button > 0) return
               const el = e.currentTarget
+              try {
+                el.setPointerCapture(e.pointerId)
+              } catch (err) {
+                // capture is a nicety
+              }
               setDragging(true)
-              setTime(trackAt(e).sec)
+              showUi()
+              const p = trackAt(e)
+              setTime(p.sec)
+              setHover({ x: p.f * 100, sec: p.sec })
               const up = (ev) => {
-                window.removeEventListener('mouseup', up)
+                el.removeEventListener('pointerup', up)
+                el.removeEventListener('pointercancel', up)
                 setDragging(false)
                 const r = el.getBoundingClientRect()
                 seekTo(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * (duration() || 0))
                 setHover(null)
+                showUi()
               }
-              window.addEventListener('mouseup', up)
+              el.addEventListener('pointerup', up)
+              el.addEventListener('pointercancel', up)
             }}
           >
             <div class="rail">
@@ -753,20 +911,22 @@ export default function Watch() {
           <span class="time">{clock(Math.max(0, duration() - time()))}</span>
         </div>
         <div class="bar">
-          <button class="ctl" aria-label={playing() ? 'Pausar' : 'Assistir'} onClick={toggle}>
-            <Icon name={playing() ? 'pause' : 'play'} />
-          </button>
-          <button class="ctl" aria-label="Voltar 10 segundos" onClick={() => seekBy(-SEEK_STEP)}>
-            <Icon name="replay10" />
-          </button>
-          <button class="ctl" aria-label="Avançar 10 segundos" onClick={() => seekBy(SEEK_STEP)}>
-            <Icon name="forward10" />
-          </button>
+          <Show when={!touch}>
+            <button class="ctl" aria-label={playing() ? 'Pausar' : 'Assistir'} onClick={toggle}>
+              <Icon name={playing() ? 'pause' : 'play'} />
+            </button>
+            <button class="ctl" aria-label="Voltar 10 segundos" onClick={() => seekBy(-SEEK_STEP)}>
+              <Icon name="replay10" />
+            </button>
+            <button class="ctl" aria-label="Avançar 10 segundos" onClick={() => seekBy(SEEK_STEP)}>
+              <Icon name="forward10" />
+            </button>
+          </Show>
           <div class="volume">
             <button class="ctl" aria-label={muted() ? 'Ativar som' : 'Silenciar'} onClick={toggleMute}>
               <Icon name={muted() || volume() === 0 ? 'mute' : 'volume'} />
             </button>
-            <input type="range" min="0" max="1" step="0.05" value={muted() ? 0 : volume()} onInput={(e) => applyVolume(Number(e.currentTarget.value))} aria-label="Volume" />
+            <input type="range" min="0" max="1" step="0.05" value={muted() ? 0 : volume()} onInput={(e) => applyVolume(Number(e.currentTarget.value))} onPointerUp={(e) => e.currentTarget.blur()} aria-label="Volume" />
           </div>
           <div class="name">
             {name()}

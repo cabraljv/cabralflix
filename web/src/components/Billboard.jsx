@@ -61,7 +61,7 @@ export default function Billboard(props) {
               </A>
             </Show>
             <A class="btn btn-gray" href={withDetails(loc, detailsKey(c()))} noScroll onClick={() => notePush()}>
-              <Icon name="info" /> Mais informações
+              <Icon name="info" /> <span class="long-label">Mais informações</span><span class="short-label">Detalhes</span>
             </A>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { Portal } from 'solid-js/web'
 import Icon from './Icon.jsx'
 import { closePreview } from './Preview.jsx'
 import { takeOrigin, takePush, withDetails } from '../lib/overlay.js'
+import { rememberBox } from '../lib/scrollMemory.js'
 
 // Netflix's details open by growing out of the preview (or the card) that was clicked, to the full card in
 // ~450 ms with a strong ease-out; without a place to grow from they rise and scale in. Closing shrinks a little and
@@ -81,7 +82,13 @@ export default function TitleOverlay() {
         onCleanup(() => (document.body.style.overflow = ''))
         return (
           <Portal>
-            <div class="overlay" ref={scroller} onClick={(e) => e.target === e.currentTarget && close()}>
+            <div
+              class="overlay"
+              ref={(el) => {
+                scroller = el
+                onCleanup(rememberBox(el, q.t))
+              }}
+              onClick={(e) => e.target === e.currentTarget && close()}>
               <div
                 class="overlay-card"
                 role="dialog"
