@@ -8,6 +8,7 @@ import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
 import { TICKS, clock, jfImage } from '../lib/model.js'
 import { subtitlesAuto } from '@shared/fork/cabralflixApi.js'
+import { isPublicHost, linkMaxBitrate } from '../lib/link.js'
 
 const HIDE_MS = 3200
 const SEEK_STEP = 10
@@ -224,10 +225,16 @@ export default function Watch() {
               subtitleStreamIndex: burn,
               enableDirectPlay: false,
               enableDirectStream: false,
+              maxBitrate: linkMaxBitrate(),
             })
           : audio != null
             ? await playback.changeAudioStream(audio, startTicks)
-            : await playback.getPlaybackInfo(it.Id, { item: it, startPositionTicks: startTicks, audioStreamIndex: burned >= 0 ? keepAudio : undefined })
+            : await playback.getPlaybackInfo(it.Id, {
+                item: it,
+                startPositionTicks: startTicks,
+                audioStreamIndex: burned >= 0 ? keepAudio : undefined,
+                maxBitrate: linkMaxBitrate(),
+              })
     } catch (e) {
       console.error('[watch] playback info', e)
       setError('Este título não pode ser reproduzido agora.')
@@ -246,8 +253,10 @@ export default function Watch() {
     if (Hls && Hls.isSupported()) {
       hls = new Hls({ startPosition: start, maxBufferLength: 40, backBufferLength: 30, enableWorker: true })
       // Jellyfin lists a converted H.264 version next to a copy of the file's own video: the copy is
-      // taken whenever the browser decodes it.
+      // taken whenever the browser decodes it. Not on the public address, where the copy would skip the
+      // bitrate ceiling and hls.js picks the level from the link.
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        if (isPublicHost()) return
         const levels = data.levels || []
         const copy = levels.findIndex((l) => /^(hvc1|hev1|av01|vp09)/.test(l.videoCodec || '') && MediaSource.isTypeSupported(`video/mp4; codecs="${l.videoCodec}"`))
         if (copy >= 0 && levels.length > 1) {
