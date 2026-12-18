@@ -80,7 +80,13 @@ export const keeps = (filter, raw) => {
   if (isBlocklisted(raw) || isNsfw(raw)) return false
   return filter === 'home' ? !isAvailable(raw) : true
 }
-export const filterItems = (filter, list) => (list || []).filter((raw) => keeps(filter, raw))
+// A premiere, making-of or behind-the-scenes special of a film: the same film again in trending rows
+// ("Avengers: Doomsday World Premiere" beside the film itself). Out of every row.
+const SPECIAL = /\b(world premiere|premiere|pr[eé]-?estreia|making of|behind the scenes|bastidores)\b/i
+export const isSpecial = (raw) =>
+  !!raw && [raw.title, raw.name, raw.originalTitle, raw.originalName].some((t) => t && SPECIAL.test(t))
+
+export const filterItems = (filter, list) => (list || []).filter((raw) => keeps(filter, raw) && !isSpecial(raw))
 
 // "Because You Watched": TMDB's recommendations that are well liked.
 export const wellRated = (raw) => (Number(raw && raw.voteCount) || 0) >= 100 && (Number(raw && raw.voteAverage) || 0) >= 6

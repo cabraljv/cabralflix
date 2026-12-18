@@ -1,6 +1,6 @@
 // Self-check for recs.json statuses read again from Seerr: node src/fork/rowsModel.check.mjs
 import assert from 'node:assert/strict'
-import { networkPlan, recsLists, withFreshStatus } from './rowsModel.js'
+import { filterItems, isSpecial, networkPlan, recsLists, withFreshStatus } from './rowsModel.js'
 
 const stale = { id: 1119449, title: 'Good Luck, Have Fun, Don\'t Die', mediaInfo: { status: 3, status4k: 1 } }
 
@@ -24,4 +24,8 @@ const recs = { all: [{ id: 1 }], providers: { 8: [{ id: 2 }] } }
 assert.deepEqual(recsLists(recs, null, 8).picks, [{ id: 2 }])
 assert.deepEqual(recsLists(recs, null, '119').picks, [])
 assert.deepEqual(recsLists(recs, null).picks, [{ id: 1 }])
+// A premiere special of a film is left out of every row; the film stays.
+assert.equal(isSpecial({ title: 'Avengers: Doomsday World Premiere' }), true)
+assert.equal(isSpecial({ title: 'Vingadores: Doutor Destino', originalTitle: 'Avengers: Doomsday' }), false)
+assert.deepEqual(filterItems('none', [{ id: 1, title: 'Vingadores: Doutor Destino' }, { id: 2, title: 'x', originalTitle: 'Avengers: Doomsday World Premiere' }]).map((r) => r.id), [1])
 console.log('rowsModel checks passed')
