@@ -17,6 +17,12 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
     gzip_min_length 1024;
 
+    # The upstreams are looked up on each request (Docker's DNS), not once at start: a container recreated by a
+    # deploy (the watcher, every homelab release that touches it) comes back with another address, and nginx kept
+    # sending to the old one: 502 on /recs until this container restarted. proxy_pass with a variable does that;
+    # the rewrite drops /jf and the query goes along.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
     location = /healthz {
         access_log off;
         return 200 "ok\n";
@@ -24,19 +30,25 @@ server {
 
     # The request progress and version swap API (watcher) and the disk page's API (limpeza).
     location ^~ /jf/Moonfin/Web/cabralflix-api/ {
-        proxy_pass ${STATUS_UPSTREAM}/Moonfin/Web/cabralflix-api/;
+        set $status_upstream ${STATUS_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $status_upstream;
         proxy_read_timeout 120s;
         proxy_set_header Host $host;
     }
     location ^~ /jf/Moonfin/Web/cabralflix-storage/ {
-        proxy_pass ${STORAGE_UPSTREAM}/Moonfin/Web/cabralflix-storage/;
+        set $storage_upstream ${STORAGE_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $storage_upstream;
         proxy_read_timeout 120s;
         proxy_set_header Host $host;
     }
 
     # Jellyfin, with its socket and streams unbuffered.
     location /jf/ {
-        proxy_pass ${JELLYFIN_UPSTREAM}/;
+        set $jellyfin_upstream ${JELLYFIN_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $jellyfin_upstream;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
