@@ -8,7 +8,7 @@ import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
 import { TICKS, clock, jfImage } from '../lib/model.js'
 import { subtitlesAuto } from '@shared/fork/cabralflixApi.js'
-import { isPublicHost, linkMaxBitrate } from '../lib/link.js'
+import { isPublicHost, linkMaxBitrate, linkMaxResolution } from '../lib/link.js'
 import { canFullscreenElement, enterFullscreen, exitFullscreen, fullscreenElement, isTouch, nativeHls, playerVideo } from '../lib/video.js'
 
 const HIDE_MS = 3200
@@ -237,6 +237,7 @@ export default function Watch() {
               enableDirectPlay: false,
               enableDirectStream: false,
               maxBitrate: linkMaxBitrate(),
+              maxVideoResolution: linkMaxResolution(),
             })
           : audio != null
             ? await playback.changeAudioStream(audio, startTicks)
@@ -245,6 +246,7 @@ export default function Watch() {
                 startPositionTicks: startTicks,
                 audioStreamIndex: burned >= 0 ? keepAudio : undefined,
                 maxBitrate: linkMaxBitrate(),
+                maxVideoResolution: linkMaxResolution(),
               })
     } catch (e) {
       console.error('[watch] playback info', e)
