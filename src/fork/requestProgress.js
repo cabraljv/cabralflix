@@ -7,6 +7,8 @@
 
 export const isReady = (p) => !!p && p.stage === 'ready' && p.jellyfinId != null && p.jellyfinId !== ''
 export const isStuck = (p) => !!p && p.stage === 'notFound'
+// A series can be started once its first episode is in: the page switches to the library's copy while the rest come.
+export const canStart = (p) => isReady(p) || (!!p && !!p.jellyfinId && !!p.playable && (p.episodesReady || 0) > 0)
 
 // Step of the request on its way, 0 to 3, for the Searching / Downloading / Adding / Ready stepper.
 export const progressStep = (stageOrProgress) => {

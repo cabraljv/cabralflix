@@ -8,12 +8,13 @@ import TrailerDialog from '../components/TrailerDialog.jsx'
 import { toast } from '../components/Toast.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
 import * as seerrApi from '@shared/services/seerrApi.js'
-import { getProgress, isReady, progressStep, remainingSeconds, formatEta } from '@shared/fork/cabralflixApi.js'
+import { canStart, getProgress, getRequestLog, isReady, progressStep, remainingSeconds, formatEta, retrySearch } from '@shared/fork/cabralflixApi.js'
 import { nextSeasonFor } from '@shared/fork/details/requestFlow.js'
 import { offersChangeVersion } from '@shared/fork/versionSwap.js'
 import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '@shared/fork/details/freshImport.js'
 import { jfImage, jfLogo, jfWide, libraryIdOf, runtimeText, seerrCard, tmdbImage } from '../lib/model.js'
-import { progressText } from '../lib/i18n.js'
+import { brDate, logText, progressText } from '../lib/i18n.js'
+import { epLabel, episodeStatus, episodesSummary, stateClass } from '../lib/episodes.js'
 import { onMyList, toggleMyList } from '../lib/mylist.js'
 
 // Seerr's media status codes.
@@ -22,6 +23,8 @@ const PROCESSING = 3
 const PARTIAL = 4
 const AVAILABLE = 5
 const POLL_MS = 3000
+// Nothing moves on its own for a while in these: no release yet, not out yet, awaiting approval.
+const SLOW_POLL_MS = 15000
 const STEPS = ['Procurando', 'Baixando', 'Adicionando', 'Pronto']
 
 // A title's page, for one the library has (/item/:id) or one only the catalog knows (/title/:type/:id).
@@ -58,7 +61,11 @@ export default function Title(props) {
   const [recs, setRecs] = createSignal([])
   const [seasons, setSeasons] = createSignal([])
   const [season, setSeason] = createSignal(null)
+  // The season shown, by number: one the library has, or one whose episodes are still on their way.
+  const [seasonNum, setSeasonNum] = createSignal(null)
   const [episodes, setEpisodes] = createSignal([])
+  // TMDB's episodes of the seasons still coming (names, stills), by season number.
+  const [tmdbSeasons, setTmdbSeasons] = createSignal({})
   const [nextUp, setNextUp] = createSignal(null)
   const [progress, setProgress] = createSignal(null)
   const [tab, setTab] = createSignal('')
@@ -102,7 +109,9 @@ export default function Title(props) {
     setDetails(null)
     setRecs([])
     setSeasons([])
+    setSeasonNum(null)
     setEpisodes([])
+    setTmdbSeasons({})
     setNextUp(null)
     setProgress(null)
     setTrailerOn(false)
@@ -136,17 +145,15 @@ export default function Title(props) {
         if (mine !== gen) return
         setRecs(((r && r.results) || []).filter((x) => !x.adult).slice(0, 18).map(seerrCard))
         const st = d && d.mediaInfo && d.mediaInfo.status
-        if (st === PENDING || st === PROCESSING) track()
+        // A series partly in the library may still have episodes on their way: followed too, until all are in.
+        if (st === PENDING || st === PROCESSING || (type === 'tv' && st === PARTIAL)) track()
       }
       if (it && it.Type === 'Series') {
-        const [s, n] = await Promise.all([jellyfinApi.api.getSeasons(it.Id).catch(() => null), jellyfinApi.api.getNextUp(1, it.Id).catch(() => null)])
+        const up = await refreshSeries()
         if (mine !== gen) return
-        const list = (s && s.Items) || []
-        setSeasons(list)
-        const up = n && n.Items && n.Items[0]
-        setNextUp(up || null)
+        const list = seasons()
         const start = (up && list.find((x) => x.Id === up.SeasonId)) || list.find((x) => x.IndexNumber > 0) || list[0]
-        if (start) pickSeason(start)
+        if (start) selectSeason(start.IndexNumber)
       }
       setTab(type === 'tv' ? 'episodes' : 'more')
       armTrailer()
@@ -169,31 +176,79 @@ export default function Title(props) {
     }, METADATA_RETRY_MS)
   }
 
-  const pickSeason = async (s) => {
-    if (!s) return
+  // Shows season `n`: the library's episodes of it, if it has the season, and TMDB's for the ones still coming.
+  const selectSeason = async (n) => {
+    if (n == null) return
+    setSeasonNum(n)
+    const s = seasons().find((x) => x.IndexNumber === n) || null
     setSeason(s)
+    if (requestedEpisodes(n).length) loadTmdbSeason(n)
     const it = item()
-    if (!it) return
+    if (!s || !it) return setEpisodes([])
     const e = await jellyfinApi.api.getEpisodes(it.Id, s.Id).catch(() => null)
-    if (season() === s) setEpisodes((e && e.Items) || [])
+    if (seasonNum() === n) setEpisodes((e && e.Items) || [])
+  }
+  const loadTmdbSeason = async (n) => {
+    const d = details()
+    if (!d || tmdbSeasons()[n]) return
+    setTmdbSeasons({ ...tmdbSeasons(), [n]: {} })
+    const res = await seerrApi.getTvSeason(d.id, n).catch(() => null)
+    const byNumber = {}
+    for (const e of (res && res.episodes) || []) byNumber[e.episodeNumber] = e
+    setTmdbSeasons({ ...tmdbSeasons(), [n]: byNumber })
+  }
+  // The library's seasons and the next episode to watch, read again as episodes land.
+  const refreshSeries = async () => {
+    const it = item()
+    if (!it) return null
+    const [s, n] = await Promise.all([jellyfinApi.api.getSeasons(it.Id).catch(() => null), jellyfinApi.api.getNextUp(1, it.Id).catch(() => null)])
+    if (item() !== it) return null
+    if (s) setSeasons(s.Items || [])
+    const up = n && n.Items && n.Items[0]
+    setNextUp(up || null)
+    return up || null
   }
 
-  // The request's progress on the homelab's status API, every few seconds until it can play.
+  // The request's progress on the homelab's status API, every few seconds until everything is in. A series' page
+  // switches to the library's copy as soon as its first episode is in, and keeps following the rest from there.
   const track = () => {
     clearTimeout(poll)
     const mine = gen
+    let ready = -1
     const tick = async () => {
       const p = await getProgress(mediaType(), tmdbId())
       if (mine !== gen) return
       if (p) setProgress(p)
-      if (isReady(p) && !item()) {
-        toast('Pronto para assistir')
+      if (canStart(p) && !item()) {
+        const first = p.playable
+        toast(first && mediaType() === 'tv' ? `${epLabel(first.season, first.episode)} já dá para assistir` : 'Pronto para assistir')
         return openItem(p.jellyfinId, `?tmdb=${tmdbId()}&type=${mediaType()}`)
       }
-      poll = setTimeout(tick, POLL_MS)
+      if (p && mediaType() === 'tv') {
+        // Where nothing is picked yet, the season being fetched shows.
+        if (seasonNum() == null && p.focus) selectSeason(p.focus.season)
+        if (item() && p.episodesReady !== ready) {
+          // New episodes in the library: the seasons, the list and the Play button follow.
+          const first = ready < 0
+          ready = p.episodesReady
+          if (!first) {
+            await refreshSeries()
+            if (mine !== gen) return
+            selectSeason(seasonNum() != null ? seasonNum() : seasons()[0] && seasons()[0].IndexNumber)
+          }
+        }
+      }
+      if (isReady(p)) {
+        refreshDetails()
+        return
+      }
+      const slow = p && (p.stage === 'notFound' || p.stage === 'unreleased' || p.reason === 'pending')
+      poll = setTimeout(tick, slow ? SLOW_POLL_MS : POLL_MS)
     }
     tick()
   }
+  // The episodes of season `n` the request is fetching, as the status API lists them.
+  const requestedEpisodes = (n) => ((progress() && progress().episodes) || []).filter((r) => r.season === n)
 
   const refreshDetails = async () => {
     const d = details()
@@ -334,6 +389,23 @@ export default function Title(props) {
     return it && it.Type === 'Movie' && it.UserData ? it.UserData.PlaybackPositionTicks || 0 : 0
   }
   const firstEpisode = () => episodes()[0] && episodes()[0].Id
+  // Seasons in the picker: the library's, plus the ones whose episodes are on their way.
+  const seasonChoices = createMemo(() => {
+    const out = seasons().map((s) => ({ n: s.IndexNumber, name: s.Name }))
+    for (const r of (progress() && progress().episodes) || []) if (!out.some((x) => x.n === r.season)) out.push({ n: r.season, name: `Temporada ${r.season}` })
+    return out.filter((x) => x.n != null).sort((a, b) => a.n - b.n)
+  })
+  // The season's rows: the library's episodes and, in order among them, the requested ones that aren't in it yet.
+  const episodeRows = createMemo(() => {
+    const n = seasonNum()
+    const lib = episodes().map((ep) => ({ num: ep.IndexNumber, ep }))
+    const has = (e) => episodes().some((ep) => ep.IndexNumber <= e && (ep.IndexNumberEnd || ep.IndexNumber) >= e)
+    const tm = tmdbSeasons()[n] || {}
+    const coming = requestedEpisodes(n)
+      .filter((r) => !has(r.episode))
+      .map((r) => ({ num: r.episode, row: r, tmdb: tm[r.episode] || null }))
+    return [...lib, ...coming].sort((a, b) => (a.num || 0) - (b.num || 0))
+  })
   const playTarget = () => {
     const it = item()
     if (!it) return null
@@ -345,6 +417,8 @@ export default function Title(props) {
     if (resumeTicks() > 0) return 'Continuar'
     if (up && up.UserData && up.UserData.PlaybackPositionTicks > 0) return `Continuar T${up.ParentIndexNumber}:E${up.IndexNumber}`
     if (up) return `Assistir T${up.ParentIndexNumber}:E${up.IndexNumber}`
+    const first = episodes()[0]
+    if (item() && item().Type === 'Series' && first && first.ParentIndexNumber != null) return `Assistir T${first.ParentIndexNumber}:E${first.IndexNumber}`
     return 'Assistir'
   }
 
@@ -363,13 +437,13 @@ export default function Title(props) {
     const n = details() && nextSeasonFor(details(), false)
     return n != null ? `Pedir temporada ${n}` : 'Pedir'
   }
-  const tmdbSeasons = () => ((details() && details().seasons) || []).filter((s) => s.seasonNumber > 0)
+  const catalogSeasons = () => ((details() && details().seasons) || []).filter((s) => s.seasonNumber > 0)
   const seasonStatus = (n) => {
     const d = details()
     const s = d && d.mediaInfo && (d.mediaInfo.seasons || []).find((x) => x.seasonNumber === n)
     return s ? s.status : null
   }
-  const missingSeasons = () => tmdbSeasons().filter((s) => !seasons().some((j) => j.IndexNumber === s.seasonNumber))
+  const missingSeasons = () => catalogSeasons().filter((s) => !seasonChoices().some((j) => j.n === s.seasonNumber))
 
   const people = () => {
     const it = item()
@@ -515,8 +589,8 @@ export default function Title(props) {
 
         <section class="title-body">
           <div>
-            <Show when={progress() && (requestState() === 'pending' || requestState() === 'processing')}>
-              <ProgressPanel p={progress()} />
+            <Show when={progress() && progress().stage !== 'ready'}>
+              <ProgressPanel p={progress()} type={mediaType()} tmdbId={tmdbId()} onRetry={track} />
             </Show>
             <p style={{ 'font-size': '18px' }}>{overview()}</p>
           </div>
@@ -547,34 +621,38 @@ export default function Title(props) {
 
         <Show when={tab() === 'episodes'}>
           <section class="section">
-            <Show when={seasons().length}>
-              <select class="select" style={{ 'margin-bottom': '14px' }} value={season() ? season().Id : ''} onChange={(e) => pickSeason(seasons().find((s) => s.Id === e.currentTarget.value))}>
-                <For each={seasons()}>{(s) => <option value={s.Id}>{s.Name}</option>}</For>
+            <Show when={seasonChoices().length}>
+              <select class="select" style={{ 'margin-bottom': '14px' }} value={seasonNum() != null ? String(seasonNum()) : ''} onChange={(e) => selectSeason(Number(e.currentTarget.value))}>
+                <For each={seasonChoices()}>{(s) => <option value={String(s.n)}>{s.name}</option>}</For>
               </select>
               <div class="episodes">
-                <For each={episodes()}>
-                  {(ep) => (
-                    <A class="episode" href={`/watch/${ep.Id}`}>
-                      <span class="num">{ep.IndexNumber}</span>
-                      <span class="thumb">
-                        <Show when={ep.ImageTags && ep.ImageTags.Primary}>
-                          <img src={jfImage(ep.Id, 'Primary', { width: 400, tag: ep.ImageTags.Primary })} alt="" loading="lazy" />
-                        </Show>
-                        <Show when={ep.UserData && ep.UserData.PlayedPercentage}>
-                          <span class="ep-progress">
-                            <i style={{ width: `${ep.UserData.PlayedPercentage}%` }} />
-                          </span>
-                        </Show>
-                      </span>
-                      <div>
-                        <h3>
-                          {ep.Name}
-                          <span>{ep.RunTimeTicks ? runtimeText(ep.RunTimeTicks) : ''}</span>
-                        </h3>
-                        <p>{ep.Overview}</p>
-                      </div>
-                    </A>
-                  )}
+                <For each={episodeRows()}>
+                  {(r) =>
+                    r.ep ? (
+                      <A class="episode" href={`/watch/${r.ep.Id}`}>
+                        <span class="num">{r.ep.IndexNumber}</span>
+                        <span class="thumb">
+                          <Show when={r.ep.ImageTags && r.ep.ImageTags.Primary}>
+                            <img src={jfImage(r.ep.Id, 'Primary', { width: 400, tag: r.ep.ImageTags.Primary })} alt="" loading="lazy" />
+                          </Show>
+                          <Show when={r.ep.UserData && r.ep.UserData.PlayedPercentage}>
+                            <span class="ep-progress">
+                              <i style={{ width: `${r.ep.UserData.PlayedPercentage}%` }} />
+                            </span>
+                          </Show>
+                        </span>
+                        <div>
+                          <h3>
+                            {r.ep.Name}
+                            <span>{r.ep.RunTimeTicks ? runtimeText(r.ep.RunTimeTicks) : ''}</span>
+                          </h3>
+                          <p>{r.ep.Overview}</p>
+                        </div>
+                      </A>
+                    ) : (
+                      <ComingEpisode r={r} fetchedAt={progress() && progress().fetchedAt} />
+                    )
+                  }
                 </For>
               </div>
             </Show>
@@ -662,7 +740,9 @@ export default function Title(props) {
   )
 }
 
-// The request's steps, its percent and the time left.
+// The request's steps, its percent and the time left. A series also says which episode is coming and how they all
+// stand. What needs someone (nothing found, the request lost, awaiting approval) or just time (not out yet) shows
+// still, in amber, with the way out: search again, and why.
 const ProgressPanel = (props) => {
   const p = () => props.p
   const step = () => Math.max(0, Math.min(3, progressStep(p()) || 0))
@@ -671,32 +751,188 @@ const ProgressPanel = (props) => {
     return left == null ? '' : formatEta(left)
   }
   const pct = () => (typeof p().progress === 'number' ? Math.max(0, Math.min(1, p().progress)) : null)
-  // Motion so it reads as working: a live dot and dots after the step's name, the finished steps full, and the
-  // current one either filling with the real percent (with a sheen running over it) or, with no percent yet, a
-  // streak sweeping across it.
+  const kind = () => {
+    const x = p()
+    if (x.reason === 'pending') return 'pending'
+    if (x.stage === 'unreleased') return 'unreleased'
+    if (x.stage === 'notFound') return x.reason === 'requestFailed' ? 'failed' : 'notFound'
+    return 'moving'
+  }
+  const focus = () => p().focus
+  const playable = () => p().playable
+  const headline = () => {
+    const f = focus()
+    const ep = f ? `${epLabel(f.season, f.episode)} ` : ''
+    switch (kind()) {
+      case 'pending':
+        return 'Aguardando aprovação'
+      case 'unreleased':
+        return props.type === 'tv' ? 'Ainda não lançada' : 'Ainda não lançado'
+      case 'failed':
+        return 'O pedido não foi enviado'
+      case 'notFound': {
+        const rows = p().episodes
+        const lost = rows.filter((r) => r.state === 'notFound').length
+        if (rows.length && lost === rows.filter((r) => r.state !== 'unaired' && r.state !== 'ready').length && lost > 1)
+          return rows.some((r) => r.state === 'ready') ? 'Os episódios que faltam não foram encontrados' : 'Nenhum episódio encontrado ainda'
+        return ep ? `${ep}não encontrado` : 'Nenhuma versão encontrada'
+      }
+    }
+    if (f) {
+      const L = epLabel(f.season, f.episode)
+      const by = {
+        downloading: `Baixando ${L}`,
+        queued: `${L} na fila para baixar`,
+        importing: `Adicionando ${L}`,
+        searching: `Procurando ${L}`,
+        notFound: `${L} não encontrado`,
+        stalled: `Download de ${L} parado`,
+        failed: `Download de ${L} falhou`,
+        blocked: `${L} não entrou na biblioteca`,
+      }
+      if (by[f.state]) return by[f.state]
+    }
+    return { sending: 'Enviando o pedido', searching: 'Procurando', downloading: 'Baixando', importing: 'Adicionando' }[p().stage] || STEPS[step()]
+  }
+  // The time left only means something for what's actually on its way.
+  const timed = () => !focus() || ['downloading', 'importing', 'queued', 'searching'].includes(focus().state)
+  const line = () => {
+    const x = p()
+    if (kind() === 'unreleased' && props.type === 'tv' && x.episodes.length) {
+      const next = x.episodes.find((r) => r.state === 'unaired')
+      return next && next.airDate ? `${epLabel(next.season, next.episode)} estreia em ${brDate(next.airDate)}` : progressText(x.detail)
+    }
+    if (kind() !== 'moving') return progressText(x.detail.replace(/^S\d+E\d+: /, ''))
+    const detail = progressText(x.detail.replace(/^S\d+E\d+: /, ''))
+    const downloading = x.stage === 'downloading' && (!focus() || focus().state === 'downloading')
+    return [detail, pct() != null && downloading ? `${Math.round(pct() * 100)}%` : '', eta() && timed() ? `faltam ${eta()}` : ''].filter(Boolean).join(' · ')
+  }
+  // Retry and the log of what Radarr/Sonarr did, for the stuck ones.
+  const [busy, setBusy] = createSignal(false)
+  const [note, setNote] = createSignal('')
+  const [why, setWhy] = createSignal(null)
+  const retry = async () => {
+    setBusy(true)
+    const r = await retrySearch(props.type, props.tmdbId)
+    setBusy(false)
+    setNote(r.ok ? (r.message === 'Request sent again.' ? 'Pedido enviado de novo.' : 'Busca iniciada. Pode levar alguns segundos.') : r.message === 'A search was just started. Wait a minute.' ? 'Uma busca acabou de começar. Espere um minuto.' : r.message)
+    if (r.ok && props.onRetry) props.onRetry()
+  }
+  const toggleWhy = async () => {
+    if (why()) return setWhy(null)
+    setWhy({ loading: true, lines: [] })
+    const log = await getRequestLog(props.type, props.tmdbId)
+    setWhy({ loading: false, lines: log ? log.lines : ['Não deu para ler o que aconteceu agora.'] })
+  }
   return (
-    <div class="progress-panel">
+    <div class={`progress-panel pp-${kind()}`}>
       <div class="pp-head">
-        <span class="pp-live" aria-hidden="true" />
-        <strong>{STEPS[step()]}</strong>
-        <span class="pp-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <Show when={kind() === 'moving'} fallback={<span class="pp-icon" aria-hidden="true">{kind() === 'unreleased' || kind() === 'pending' ? '◷' : '!'}</span>}>
+          <span class="pp-live" aria-hidden="true" />
+        </Show>
+        <strong>{headline()}</strong>
+        <Show when={kind() === 'moving'}>
+          <span class="pp-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </Show>
       </div>
-      <div class="steps" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct() != null ? Math.round(pct() * 100) : undefined}>
-        <For each={STEPS}>
-          {(_, i) => (
-            <i classList={{ done: i() < step(), active: i() === step() }}>
-              <Show when={i() === step()}>
-                <b classList={{ fill: pct() != null, sweep: pct() == null }} style={pct() != null ? { width: `${Math.max(4, pct() * 100)}%` } : undefined} />
-              </Show>
-            </i>
-          )}
-        </For>
-      </div>
-      <div class="muted">{[progressText(p().detail), typeof p().progress === 'number' ? `${Math.round(p().progress * 100)}%` : '', eta() ? `faltam ${eta()}` : ''].filter(Boolean).join(' · ')}</div>
+      <Show when={kind() === 'moving'}>
+        <div class="steps" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct() != null ? Math.round(pct() * 100) : undefined}>
+          <For each={STEPS}>
+            {(_, i) => (
+              <i classList={{ done: i() < step(), active: i() === step() }}>
+                <Show when={i() === step()}>
+                  <b classList={{ fill: pct() != null, sweep: pct() == null }} style={pct() != null ? { width: `${Math.max(4, pct() * 100)}%` } : undefined} />
+                </Show>
+              </i>
+            )}
+          </For>
+        </div>
+      </Show>
+      <div class="muted pp-line">{line()}</div>
+      <Show when={props.type === 'tv' && p().episodes.length > 1}>
+        <div class="ep-strip" aria-label="Episódios">
+          <For each={p().episodes}>
+            {(r) => (
+              <i class={`ep-seg ${stateClass(r)}`} title={`${epLabel(r.season, r.episode)} · ${episodeStatus(r, p().fetchedAt)}`}>
+                <Show when={r.state === 'downloading' && typeof r.progress === 'number'}>
+                  <b style={{ width: `${Math.round(r.progress * 100)}%` }} />
+                </Show>
+              </i>
+            )}
+          </For>
+        </div>
+        <div class="muted pp-summary">{episodesSummary(p())}</div>
+      </Show>
+      <Show when={playable() && props.type === 'tv'}>
+        <A class="btn btn-primary small pp-play" href={`/watch/${playable().jellyfinId}`}>
+          <Icon name="play" /> Assistir {epLabel(playable().season, playable().episode)}
+        </A>
+      </Show>
+      <Show when={kind() === 'notFound' || kind() === 'failed' || (p().notFound > 0 && kind() === 'moving')}>
+        <div class="pp-actions">
+          <button class="btn btn-gray small" onClick={retry} disabled={busy()}>
+            {busy() ? 'Buscando…' : kind() === 'failed' ? 'Enviar de novo' : 'Buscar de novo'}
+          </button>
+          <button class="btn btn-gray small" onClick={toggleWhy}>
+            {why() ? 'Esconder detalhes' : 'Por quê?'}
+          </button>
+        </div>
+        <Show when={note()}>
+          <div class="muted pp-note">{note()}</div>
+        </Show>
+        <Show when={why()}>
+          <div class="pp-why">
+            <Show when={!why().loading} fallback={<span class="muted">Lendo o que aconteceu…</span>}>
+              <For each={why().lines}>{(l) => <div>{logText(l)}</div>}</For>
+            </Show>
+          </div>
+        </Show>
+      </Show>
     </div>
+  )
+}
+
+// An episode of the request that isn't in the library yet: TMDB's name and still, and where it stands.
+const ComingEpisode = (props) => {
+  const r = () => props.r.row
+  const t = () => props.r.tmdb
+  const ready = () => r().state === 'ready' && r().jellyfinId
+  const body = () => (
+    <>
+      <span class="num">{r().episode}</span>
+      <span class="thumb">
+        <Show when={t() && t().stillPath}>
+          <img src={tmdbImage(t().stillPath, 'w300')} alt="" loading="lazy" />
+        </Show>
+        <span class={`ep-state ${stateClass(r())}`}>
+          <Show when={r().state === 'downloading' && typeof r().progress === 'number'}>
+            <span class="ep-progress">
+              <i style={{ width: `${Math.round(r().progress * 100)}%` }} />
+            </span>
+          </Show>
+        </span>
+      </span>
+      <div>
+        <h3>
+          {(t() && t().name) || r().title || `Episódio ${r().episode}`}
+          <span>{t() && t().runtime ? `${t().runtime} min` : ''}</span>
+        </h3>
+        <div class={`ep-status ${stateClass(r())}`}>{episodeStatus(r(), props.fetchedAt)}</div>
+        <Show when={t() && t().overview}>
+          <p>{t().overview}</p>
+        </Show>
+      </div>
+    </>
+  )
+  return (
+    <Show when={ready()} fallback={<div class="episode static coming">{body()}</div>}>
+      <A class="episode" href={`/watch/${r().jellyfinId}`}>
+        {body()}
+      </A>
+    </Show>
   )
 }

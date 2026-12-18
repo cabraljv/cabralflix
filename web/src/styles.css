@@ -468,3 +468,38 @@ a.rt:hover { text-decoration: underline; }
 .panel .bz-fetch { margin-top: 6px; color: #fff; border-top: 1px solid var(--line); padding-top: 12px; }
 .panel .bz-fetch[disabled] { opacity: 0.75; cursor: default; }
 .panel .bz-msg { display: block; color: var(--text-3); font-size: 12px; padding: 4px 0 0 30px; line-height: 1.35; }
+
+/* The request panel when it waits on someone or on time: still, amber, with what to do. */
+.progress-panel.pp-pending, .progress-panel.pp-unreleased { border-color: rgba(245, 166, 35, 0.45); }
+.progress-panel.pp-notFound, .progress-panel.pp-failed { border-color: rgba(249, 115, 22, 0.7); background: rgba(60, 22, 0, 0.6); }
+.pp-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: #000; font-size: 12px; font-weight: 800; flex: none; }
+.pp-notFound .pp-icon, .pp-failed .pp-icon { background: var(--fail); }
+.pp-line { margin-top: 6px; }
+.progress-panel .steps + .pp-line { margin-top: 0; }
+.pp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.pp-note { margin-top: 8px; }
+.pp-why { margin-top: 10px; padding: 10px 12px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.pp-play { margin-top: 12px; }
+/* One segment per requested episode, colored by where it stands. */
+.ep-strip { display: flex; gap: 3px; margin: 12px 0 6px; }
+.ep-seg { position: relative; flex: 1; max-width: 48px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.ep-seg b { position: absolute; top: 0; bottom: 0; left: 0; background: var(--red); transition: width 0.8s var(--ease); }
+.ep-seg.ok { background: var(--ok); }
+.ep-seg.busy { background: rgba(229, 9, 20, 0.3); }
+.ep-seg.busy:not(:has(b)) { background: var(--red); animation: pp-pulse 1.2s ease-in-out infinite; }
+.ep-seg.wait { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 4px, rgba(255, 255, 255, 0.12) 4px 8px); }
+.ep-seg.warn { background: var(--warn); }
+.ep-seg.fail { background: var(--fail); }
+.ep-seg.off { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+@keyframes pp-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ep-seg.busy:not(:has(b)) { animation: none; } }
+.pp-summary { font-size: 13px; }
+/* An episode on its way: its still dimmed, and where it stands under the name. */
+.episode.coming .thumb img { opacity: 0.45; filter: grayscale(0.4); }
+.ep-state { position: absolute; inset: 0; }
+.ep-status { font-size: 14px; font-weight: 600; margin: -2px 0 6px; color: var(--text-2); }
+.ep-status.ok { color: var(--ok); }
+.ep-status.busy { color: #ff4d55; }
+.ep-status.warn { color: var(--warn); }
+.ep-status.fail { color: var(--fail); }
+.ep-status.off { color: var(--text-3); }

@@ -3,6 +3,7 @@ import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import * as seerrApi from '@shared/services/seerrApi.js'
 import { getProgress, progressStep } from '@shared/fork/cabralflixApi.js'
 import { hrefOf, seerrCard } from '../lib/model.js'
+import { epLabel } from '../lib/episodes.js'
 
 const FILTERS = [
   { id: 'all', label: 'Todos' },
@@ -18,9 +19,16 @@ const chipOf = (req, media, p) => {
   if (req.status === 1) return { text: 'Aguardando aprovação', cls: 'warn' }
   if (req.status === 3) return { text: 'Recusado', cls: 'fail' }
   if (media.status === 5) return { text: 'Disponível', cls: 'ok' }
+  if (req.status === 4 || (p && p.reason === 'requestFailed')) return { text: 'Falhou', cls: 'fail' }
+  if (p && p.stage === 'notFound') return { text: p.focus ? `${epLabel(p.focus.season, p.focus.episode)} não encontrado` : 'Não encontrado', cls: 'fail' }
+  if (p && p.stage === 'unreleased') return { text: 'Ainda não lançado', cls: 'warn' }
+  if (p && p.stage && p.stage !== 'ready') {
+    const ep = p.focus ? ` ${epLabel(p.focus.season, p.focus.episode)}` : ''
+    const pct = typeof p.progress === 'number' && p.stage === 'downloading' ? ` ${Math.round(p.progress * 100)}%` : ''
+    const ready = p.episodesReady > 0 && p.episodesWanted ? ` · ${p.episodesReady}/${p.episodesWanted} prontos` : ''
+    return { text: STEP[Math.min(3, progressStep(p))] + ep + pct + ready, cls: 'red' }
+  }
   if (media.status === 4) return { text: 'Parcialmente disponível', cls: 'ok' }
-  if (req.status === 4) return { text: 'Falhou', cls: 'fail' }
-  if (p && p.stage) return { text: STEP[Math.min(3, progressStep(p))] + (typeof p.progress === 'number' && p.stage === 'downloading' ? ` ${Math.round(p.progress * 100)}%` : ''), cls: 'red' }
   return { text: 'Pedido', cls: 'red' }
 }
 
@@ -42,7 +50,8 @@ export default function Requests() {
         const media = r.media || {}
         const type = r.type || media.mediaType
         const d = await (type === 'movie' ? seerrApi.getMovie(media.tmdbId) : seerrApi.getTv(media.tmdbId)).catch(() => null)
-        const p = media.status === 3 || (r.status === 2 && media.status !== 5 && media.status !== 4) ? await getProgress(type, media.tmdbId) : null
+        // A series partly in may still have episodes coming.
+        const p = media.status === 3 || (r.status === 2 && media.status !== 5 && (media.status !== 4 || type === 'tv')) ? await getProgress(type, media.tmdbId) : null
         return { req: r, media, card: d ? seerrCard({ ...d, mediaType: type }) : null, p }
       }),
     )
