@@ -469,6 +469,9 @@ export default function Watch() {
     setSession(null)
     setSegments(null)
     setNext(null)
+    nextTried = 0
+    setCreditsOff(false)
+    setCountFrom(0)
     setTrick(null)
     setPanel('')
     setSubIndex(-1)
@@ -544,6 +547,47 @@ export default function Watch() {
   }
   const nearEnd = () => next() && duration() > 0 && duration() - time() < 40
 
+  // A series still arriving: the next episode may land while this one plays, so near the end it's looked up again.
+  let nextTried = 0
+  const findNext = async () => {
+    const it = item()
+    if (!it || it.Type !== 'Episode' || next()) return next()
+    nextTried = Date.now()
+    const n = await playback.getNextEpisode(it).catch(() => null)
+    if (alive && n && item() === it) setNext(n)
+    return n
+  }
+  createEffect(() => {
+    const left = duration() - time()
+    if (item() && !next() && duration() > 0 && left < 150 && Date.now() - nextTried > 20000) findNext()
+  })
+
+  // As on Netflix: when the credits start, the next episode counts down and plays by itself, unless "Ver créditos".
+  const COUNTDOWN = 10
+  const [creditsOff, setCreditsOff] = createSignal(false)
+  const inCredits = () => {
+    const seg = segments()
+    const t = time() * TICKS
+    return !!(next() && seg && seg.creditsStart != null && t >= seg.creditsStart && (!seg.creditsEnd || t < seg.creditsEnd || duration() - time() < 2))
+  }
+  const [countFrom, setCountFrom] = createSignal(0)
+  createEffect(
+    on(inCredits, (on_) => {
+      if (on_ && !creditsOff()) setCountFrom(Date.now())
+      else if (!on_) setCountFrom(0)
+    }),
+  )
+  const [now, setNow] = createSignal(Date.now())
+  const ticker = setInterval(() => countFrom() && setNow(Date.now()), 250)
+  onCleanup(() => clearInterval(ticker))
+  const countLeft = () => (countFrom() && !creditsOff() ? Math.max(0, COUNTDOWN - Math.floor((now() - countFrom()) / 1000)) : null)
+  createEffect(() => {
+    if (countLeft() === 0 && playing() && next()) {
+      setCountFrom(0)
+      navigate(`/watch/${next().Id}`, { replace: true })
+    }
+  })
+
   return (
     <div
       class="player"
@@ -582,9 +626,10 @@ export default function Watch() {
           const b = video.buffered
           if (b.length) setBuffered(b.end(b.length - 1))
         }}
-        onEnded={() => {
+        onEnded={async () => {
           playback.reportStop(ticks()).catch(() => {})
-          if (next()) navigate(`/watch/${next().Id}`, { replace: true })
+          const n = next() || (await findNext())
+          if (n) navigate(`/watch/${n.Id}`, { replace: true })
           else leave()
         }}
         onError={() => !hls && setError('Este arquivo não pôde ser reproduzido no navegador.')}
@@ -638,7 +683,18 @@ export default function Watch() {
           {skip().label}
         </button>
       </Show>
-      <Show when={!skip() && nearEnd()}>
+      <Show when={!skip() && countLeft() != null}>
+        <div class="skip-btn next-count">
+          <button class="btn btn-gray" onClick={() => setCreditsOff(true)}>
+            Ver créditos
+          </button>
+          <button class="btn btn-primary" onClick={() => navigate(`/watch/${next().Id}`, { replace: true })}>
+            <span class="count-ring" style={{ '--p': `${(countLeft() / COUNTDOWN) * 100}%` }} />
+            Próximo episódio em {countLeft()}
+          </button>
+        </div>
+      </Show>
+      <Show when={!skip() && countLeft() == null && nearEnd()}>
         <button class="btn btn-primary skip-btn" onClick={() => navigate(`/watch/${next().Id}`, { replace: true })}>
           <Icon name="next" /> Próximo episódio
         </button>
