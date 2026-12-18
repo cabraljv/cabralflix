@@ -503,3 +503,7 @@ a.rt:hover { text-decoration: underline; }
 .ep-status.warn { color: var(--warn); }
 .ep-status.fail { color: var(--fail); }
 .ep-status.off { color: var(--text-3); }
+
+/* The credits' countdown to the next episode. */
+.player .next-count { display: flex; gap: 10px; }
+.count-ring { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(currentColor var(--p), rgba(0, 0, 0, 0.18) 0); flex: none; }
