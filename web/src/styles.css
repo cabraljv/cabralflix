@@ -31,6 +31,11 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 a, button, input, select, label { -webkit-tap-highlight-color: transparent; }
+/* As an app on a phone: taps answer at once (no wait for a double-tap zoom), and a long press on a
+   card or a control doesn't open the browser's link preview or select text. */
+html { touch-action: manipulation; }
+.card, .top10-item, .tabbar, .nav, .player, .preview, .episode, .round, .btn, .icon-btn, .row-arrow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+img { -webkit-user-drag: none; }
 body {
   font-family: 'Netflix Sans', 'Helvetica Neue', Roboto, 'Segoe UI', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -625,7 +630,7 @@ a.rt:hover { text-decoration: underline; }
   .tabbar a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .tabbar a.active { color: #fff; font-weight: 700; }
   .tabbar a:active { transform: scale(0.94); }
-  body:has(.tabbar) { padding-bottom: var(--tabbar-h); }
+  body.with-tabbar { padding-bottom: var(--tabbar-h); }
   .toast { top: auto; bottom: calc(var(--tabbar-h) + 16px); max-width: calc(100vw - 32px); text-align: center; }
 }
 @media (max-width: 500px) { :root { --row-cards: 2.3; } }

@@ -43,11 +43,13 @@ export default function Nav() {
   onMount(() => {
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('pointerdown', onDown, true)
+    document.body.classList.add('with-tabbar')
     onScroll()
   })
   onCleanup(() => {
     window.removeEventListener('scroll', onScroll)
     document.removeEventListener('pointerdown', onDown, true)
+    document.body.classList.remove('with-tabbar')
   })
   const u = () => user() || {}
   const avatar = () => (u().PrimaryImageTag ? jfImage(u().Id, 'Primary', { width: 64, tag: u().PrimaryImageTag }).replace('/Items/', '/Users/') : '')
