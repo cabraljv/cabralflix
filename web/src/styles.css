@@ -507,3 +507,6 @@ a.rt:hover { text-decoration: underline; }
 /* The credits' countdown to the next episode. */
 .player .next-count { display: flex; gap: 10px; }
 .count-ring { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(currentColor var(--p), rgba(0, 0, 0, 0.18) 0); flex: none; }
+
+/* What isn't out yet, over the buttons, as Netflix says it. */
+.hero-premiere { display: inline-block; margin: 2px 0 14px; font-size: clamp(16px, 1.2vw, 22px); font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }

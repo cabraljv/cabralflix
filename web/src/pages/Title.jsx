@@ -378,6 +378,18 @@ export default function Title(props) {
     const n = (d && d.numberOfSeasons) || (it && it.ChildCount)
     return n ? `${n} temporada${n > 1 ? 's' : ''}` : ''
   }
+  // As on Netflix, what isn't out yet says when it will be, over the buttons: "Estreia em 25 de dezembro".
+  const premiere = () => {
+    const p = progress()
+    if (!p || p.stage !== 'unreleased') return ''
+    const next = (p.episodes || []).find((r) => r.state === 'unaired' && r.airDate)
+    const m = /(\d{4}-\d{2}-\d{2})/.exec((next && next.airDate) || p.detail || '')
+    if (!m) return 'Em breve'
+    const d = new Date(`${m[1]}T12:00:00`)
+    const sameYear = d.getFullYear() === new Date().getFullYear()
+    const when = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) })
+    return next && next.episode > 1 ? `Novo episódio em ${when}` : `Estreia em ${when}`
+  }
   const rating = () => (item() && item().OfficialRating) || ''
   const score = () => {
     const v = (item() && item().CommunityRating) || (details() && details().voteAverage)
@@ -529,6 +541,9 @@ export default function Title(props) {
                 <span>{runtime()}</span>
               </Show>
             </div>
+            <Show when={premiere()}>
+              <div class="hero-premiere">{premiere()}</div>
+            </Show>
             <div class="actions">
               <Show when={playTarget()}>
                 <A class="btn btn-primary" href={`/watch/${playTarget()}`}>
