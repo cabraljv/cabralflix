@@ -123,9 +123,11 @@ export const composePage = (spec, movieRes, tvRes) => {
 
 // ----- recs.json -----
 
-// The picks and the history recs.json holds for Home (category null) or the Movies/Series page.
-export const recsLists = (recs, category) => {
+// The picks and the history recs.json holds for Home (category null) or the Movies/Series page, or the picks for one
+// service's page (provider, a TMDB watch provider id).
+export const recsLists = (recs, category, provider) => {
   if (!recs) return { picks: [], history: [] }
+  if (provider != null) return { picks: (recs.providers && recs.providers[String(provider)]) || [], history: [] }
   const h = recs.history || {}
   if (category === 'movie') return { picks: recs.movie || [], history: h.movie || [] }
   if (category === 'tv') return { picks: recs.tv || [], history: h.tv || [] }
@@ -219,10 +221,21 @@ export const networkPlan = ({ id, name, provider, region, today }) => {
   const p = provider ? { watchProviders: provider, watchRegion: region } : null
   const k = (s) => `cf-net-${id}-${s}`
   const rows = []
-  // The ranked lists the recommender keeps: Netflix's official Top 10 in Brazil, the most popular on Prime Video.
-  // The id comes as a number on the web and as the route's text on the TV.
-  if (Number(id) === 213) rows.push({ key: k('top10-tv'), kind: 'top10', list: 'netflix_tv', filter: 'catalog' }, { key: k('top10-movie'), kind: 'top10', list: 'netflix_movie', filter: 'catalog' })
-  if (Number(id) === 1024) rows.push({ key: k('top10'), kind: 'top10', list: 'prime', filter: 'catalog' })
+  // With a watch provider: the recommender's Top 10 of today on that service (series, films) and Recommended for You
+  // within its catalog, both by the provider id (lists it has none for come back empty and are left out). Without
+  // one, the old lists: Netflix's official weekly Top 10, the trending on Prime Video. The id comes as a number on
+  // the web and as the route's text on the TV.
+  if (provider) {
+    rows.push(
+      { key: k('top10-tv'), kind: 'top10', list: `prov_${provider}_tv`, name, filter: 'catalog' },
+      { key: k('top10-movie'), kind: 'top10', list: `prov_${provider}_movie`, name, filter: 'catalog' },
+      { key: k('picks'), title: `Recommended for You on ${name}`, kind: 'picks', provider, filter: 'catalog' },
+    )
+  } else if (Number(id) === 213) {
+    rows.push({ key: k('top10-tv'), kind: 'top10', list: 'netflix_tv', filter: 'catalog' }, { key: k('top10-movie'), kind: 'top10', list: 'netflix_movie', filter: 'catalog' })
+  } else if (Number(id) === 1024) {
+    rows.push({ key: k('top10'), kind: 'top10', list: 'prime', filter: 'catalog' })
+  }
   rows.push(discover(k('popular'), `Popular on ${name}`, 'tv', null, p ? { ...p } : { network: id }))
   if (p) rows.push(discover(k('originals'), `${name} Originals`, 'tv', null, { network: id, sortBy: 'popularity.desc' }))
   rows.push(

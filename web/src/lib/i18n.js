@@ -38,9 +38,14 @@ const ROWS = {
   Studios: 'Estúdios',
   'New Releases': 'Lançamentos',
 }
+// "na Netflix", "no Prime Video": the article before a service's name.
+export const onService = (name) => `${/^(netflix|hbo|hbo max|max)$/i.test(String(name || '').trim()) ? 'na' : 'no'} ${name}`
+
 const PATTERNS = [
-  [/^Popular on (.+)$/, 'Populares na $1'],
-  [/^Movies on (.+)$/, 'Filmes na $1'],
+  [/^Top 10 (Series|Movies) Today on (.+)$/, (_, kind, name) => `Top 10 ${kind === 'Series' ? 'séries' : 'filmes'} hoje ${onService(name)}`],
+  [/^Recommended for You on (.+)$/, (_, name) => `Recomendados para você ${onService(name)}`],
+  [/^Popular on (.+)$/, (_, name) => `Populares ${onService(name)}`],
+  [/^Movies on (.+)$/, (_, name) => `Filmes ${onService(name)}`],
   [/^(.+) Originals$/, 'Originais $1'],
   [/^Because You Watched (.+)$/, 'Porque você assistiu $1'],
   [/^(.+) Series$/, 'Séries de $1'],
@@ -49,7 +54,7 @@ const PATTERNS = [
 export const rowTitle = (t) => {
   const s = String(t || '')
   if (ROWS[s]) return ROWS[s]
-  for (const [re, to] of PATTERNS) if (re.test(s)) return s.replace(re, (all, g) => to.replace('$1', genrePt(g)))
+  for (const [re, to] of PATTERNS) if (re.test(s)) return typeof to === 'function' ? s.replace(re, to) : s.replace(re, (all, g) => to.replace('$1', genrePt(g)))
   return s
 }
 
