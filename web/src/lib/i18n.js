@@ -77,7 +77,7 @@ export const progressText = (detail) => {
   r = /^Every released episode is here(?: \(next episode (\d{4}-\d{2}-\d{2})\))?$/.exec(d)
   if (r) return r[1] ? `Todos os episódios lançados já estão aqui (o próximo sai em ${br(r[1])})` : 'Todos os episódios lançados já estão aqui'
   r = /^No release found yet(?: \(searched (\d+) min ago\))?(\. It keeps retrying on its own\.)?$/.exec(d)
-  if (r) return `Nenhuma versão encontrada ainda${r[1] ? ` (última busca há ${r[1]} min)` : ''}${r[2] ? '. Continua tentando sozinho.' : ''}`
+  if (r) return `Nenhuma versão encontrada ainda${r[1] ? (r[1] === '0' ? ' (última busca agora há pouco)' : ` (última busca há ${r[1]} min)`) : ''}${r[2] ? '. Continua tentando sozinho.' : ''}`
   if (d === 'Getting the new version') return 'Baixando a nova versão'
   if (d === 'Searching for a release') return 'Procurando uma versão'
   if (d === 'Sending the request to the downloader') return 'Enviando o pedido'
