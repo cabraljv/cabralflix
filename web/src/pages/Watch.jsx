@@ -472,7 +472,9 @@ export default function Watch() {
   const leave = async () => {
     if (fullscreenElement()) exitFullscreen()
     if (video) video.pause()
-    await reportStopNow()
+    // The stop report goes on its own; the page leaves at once (a quarter second at most), not after
+    // the server answers.
+    await Promise.race([reportStopNow(), new Promise((r) => setTimeout(r, 250))])
     if (history.length > 1) history.back()
     else navigate(item() && item().SeriesId ? `/item/${item().SeriesId}` : `/item/${params.id}`)
   }
@@ -752,7 +754,7 @@ export default function Watch() {
   return (
     <div
       class="player"
-      classList={{ ui: ui() || !playing(), touch }}
+      classList={{ ui: ui() || !playing(), touch, 'panel-open': !!panel() }}
       ref={root}
       onMouseMove={() => !touch && showUi()}
       onClick={(e) => {
@@ -924,7 +926,7 @@ export default function Watch() {
             <button class="ctl" aria-label={muted() ? 'Ativar som' : 'Silenciar'} onClick={toggleMute}>
               <Icon name={muted() || volume() === 0 ? 'mute' : 'volume'} />
             </button>
-            <input type="range" min="0" max="1" step="0.05" value={muted() ? 0 : volume()} onInput={(e) => applyVolume(Number(e.currentTarget.value))} aria-label="Volume" />
+            <input type="range" min="0" max="1" step="0.05" value={muted() ? 0 : volume()} onInput={(e) => applyVolume(Number(e.currentTarget.value))} onPointerUp={(e) => e.currentTarget.blur()} aria-label="Volume" />
           </div>
           <div class="name">
             {name()}

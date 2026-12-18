@@ -35,20 +35,34 @@ export default function Nav() {
   let avatarEl
   const onScroll = () => setSolid(window.scrollY > 10)
   // A tap or click anywhere else closes the account menu (a finger has no "mouse leave").
+  // That tap only closes it: it doesn't also press whatever was under it.
+  let swallow = 0
   const onDown = (e) => {
     if (!menu()) return
     if ((menuEl && menuEl.contains(e.target)) || (avatarEl && avatarEl.contains(e.target))) return
     setMenu(false)
+    swallow = Date.now()
+  }
+  const onClickCapture = (e) => {
+    if (!swallow) return
+    const fresh = Date.now() - swallow < 800
+    swallow = 0
+    if (fresh) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
   }
   onMount(() => {
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('click', onClickCapture, true)
     document.body.classList.add('with-tabbar')
     onScroll()
   })
   onCleanup(() => {
     window.removeEventListener('scroll', onScroll)
     document.removeEventListener('pointerdown', onDown, true)
+    document.removeEventListener('click', onClickCapture, true)
     document.body.classList.remove('with-tabbar')
   })
   const u = () => user() || {}
@@ -110,7 +124,18 @@ export default function Nav() {
       <nav class="tabbar" aria-label="Atalhos">
         <For each={TABS}>
           {(t) => (
-            <A href={t.href} classList={{ active: isActive(t) }} aria-current={isActive(t) ? 'page' : undefined}>
+            <A
+              href={t.href}
+              classList={{ active: isActive(t) }}
+              aria-current={isActive(t) ? 'page' : undefined}
+              onClick={(e) => {
+                // The tab you're on takes you back to the top, as in the phone apps.
+                if (isActive(t) && loc.search === '') {
+                  e.preventDefault()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }
+              }}
+            >
               <Icon name={t.icon} />
               <span>{t.label}</span>
             </A>

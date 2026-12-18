@@ -375,6 +375,7 @@ img { display: block; }
 .dl-list { margin: 0 var(--pad); max-width: 1000px; }
 .dl-row { display: flex; align-items: center; gap: 14px; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 .dl-row.season { padding-left: 24px; color: var(--text-2); }
+.dl-toggle, .dl-spacer { width: 28px; flex: none; display: grid; place-items: center; }
 .dl-toggle svg { width: 24px; height: 24px; }
 .dl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dl-name small { color: var(--text-3); }
@@ -602,8 +603,8 @@ a.rt:hover { text-decoration: underline; }
 .btn-gray:active { background: rgba(109, 109, 110, 0.45); }
 
 /* Phones: a bar with the logo and the account, the sections as chips under it, and the places you go
-   back to all the time in a bar at the bottom, as in the Netflix app. */
-@media (max-width: 800px) {
+   back to all the time in a bar at the bottom, as in the Netflix app. Sideways, a phone keeps it too. */
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) {
   :root { --nav-h: calc(100px + env(safe-area-inset-top)); --tabbar-h: calc(56px + env(safe-area-inset-bottom)); --row-cards: 3.3; }
   .nav { padding: env(safe-area-inset-top) 0 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.35) 70%, transparent); }
   .nav.solid { background: rgba(20, 20, 20, 0.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
@@ -717,3 +718,38 @@ a.rt:hover { text-decoration: underline; }
   .dl-filter { order: -1; width: 100%; height: 44px; font-size: 16px; margin-bottom: 4px; }
   input, select, textarea { font-size: max(16px, 1em); }
 }
+
+/* A phone held sideways: the logo, the chips and the account on one line, the billboard short enough to
+   leave the rows in view. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  :root { --nav-h: calc(56px + env(safe-area-inset-top)); --tabbar-h: calc(50px + env(safe-area-inset-bottom)); --row-cards: 4.3; }
+  .nav { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .nav-main { flex-wrap: nowrap; align-items: center; }
+  .logo, .nav-right { height: 56px; }
+  .nav-links { order: 0; flex: 1 1 auto; padding: 0 12px; }
+  .tabbar a { flex-direction: row; gap: 8px; font-size: 12px; }
+  .tabbar a svg { width: 22px; height: 22px; }
+  .billboard.inset { aspect-ratio: auto; height: calc(100vh - var(--nav-h) - var(--tabbar-h) - 40px); height: calc(100dvh - var(--nav-h) - var(--tabbar-h) - 40px); min-height: 220px; max-height: none; }
+  .billboard.inset .billboard-info { width: min(52%, 420px); bottom: 16px; }
+  .billboard.inset .billboard-logo { max-height: 70px; margin-bottom: 8px; }
+  .billboard.inset .billboard-title { font-size: 26px; margin-bottom: 6px; }
+  .billboard.inset .billboard-overview { display: none; }
+  .billboard.inset .actions .btn { height: 40px; font-size: 15px; padding: 0 16px; }
+  .billboard.inset .hero-dots { bottom: 16px; }
+  .overlay-card .title-hero { aspect-ratio: auto; height: auto; }
+}
+
+/* Sheets and menus are solid: nothing of what's behind shows through. */
+@media (max-width: 700px), (max-height: 500px) {
+  .panel { background: #1f1f1f; }
+  .player.panel-open .center-ctl, .player.panel-open .top { opacity: 0; pointer-events: none; }
+}
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) {
+  .menu { background: #181818; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); z-index: 2; }
+  .overlay-close { background: rgba(70, 70, 70, 0.82); border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+  .card .card-sub { font-size: 11px; }
+  .avatar { width: 34px; height: 34px; }
+  .dl-toggle, .dl-spacer { width: 40px; min-height: 40px; }
+}
+/* The Top 10 numerals lean past the row's edge; they mustn't widen the page. */
+.top10 .row-body { overflow-x: clip; }
