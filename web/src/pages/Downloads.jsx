@@ -61,7 +61,7 @@ export default function Downloads() {
               </button>
             )}
           </For>
-          <input class="field" style={{ height: '34px', width: '240px', margin: 0, 'font-size': '14px' }} placeholder="Filtrar" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+          <input class="field dl-filter" type="search" placeholder="Filtrar" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         </div>
         <div class="dl-list">
           <For each={items()}>
