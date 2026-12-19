@@ -104,6 +104,7 @@ export default function Requests() {
                     <span class={`status ${chip.cls}`}>{chip.text}</span>
                     <small>
                       {r.req.requestedBy && (r.req.requestedBy.displayName || r.req.requestedBy.jellyfinUsername)} · {new Date(r.req.createdAt).toLocaleDateString('pt-BR')}
+                      {r.p && r.p.language === 'dub' ? ' · dublado' : ''}
                     </small>
                   </A>
                 )

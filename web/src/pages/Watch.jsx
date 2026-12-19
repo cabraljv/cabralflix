@@ -7,7 +7,8 @@ import * as settings from '@shared/state/settings.js'
 import { resolveInitialSubtitle } from '@shared/pages/Player/initialSubtitle.js'
 import { isImageSubtitle, textFirst } from '@shared/fork/subtitleNormalize.js'
 import { TICKS, clock, jfImage } from '../lib/model.js'
-import { subtitlesAuto } from '@shared/fork/cabralflixApi.js'
+import { getItemLanguage, subtitlesAuto } from '@shared/fork/cabralflixApi.js'
+import { brazilian, isPortuguese, languageAudio } from '../lib/audioLanguage.js'
 import { isPublicHost, linkMaxBitrate, linkMaxResolution } from '../lib/link.js'
 import { canFullscreenElement, enterFullscreen, exitFullscreen, fullscreenElement, isTouch, nativeHls, playerVideo } from '../lib/video.js'
 
@@ -24,8 +25,6 @@ const cleanCue = (t) =>
     .replace(/<[^>]+>/g, '')
     .trim()
 
-const isPortuguese = (lang) => /^(por|pt|pob|pt-br|pt_br|pt-pt|pt_pt)$/i.test(String(lang || ''))
-const brazilian = (x) => /pob|pt[-_]?br|bra[sz]il/i.test(`${x.language} ${x.displayTitle || ''} ${x.title || ''}`)
 
 // As on the TV: Portuguese subtitles over audio in another language, Brazilian first, then any
 // Portuguese, text before image; over Portuguese audio, only a forced track. Undefined when the file
@@ -171,6 +170,8 @@ export default function Watch() {
   // once it's open (left out, the one showing now, or on the first open the default).
   let burned = -1
   let started = false
+  // The audio track of the requested language, for the title's first open (languageAudio).
+  let langAudio
   // Portuguese from Bazarr: '' idle, 'searching', 'found', 'none' (with a message), once per title on its own.
   const [bz, setBz] = createSignal({ state: '', message: '' })
   let bzAsked = false
@@ -244,7 +245,9 @@ export default function Watch() {
             : await playback.getPlaybackInfo(it.Id, {
                 item: it,
                 startPositionTicks: startTicks,
-                audioStreamIndex: burned >= 0 ? keepAudio : undefined,
+                audioStreamIndex: burned >= 0 ? keepAudio : !started ? langAudio : undefined,
+                // Direct play always plays the file's default track: another one needs the server's remux.
+                ...(burned < 0 && !started && langAudio != null ? { enableDirectPlay: false } : {}),
                 maxBitrate: linkMaxBitrate(),
                 maxVideoResolution: linkMaxResolution(),
               })
@@ -593,9 +596,13 @@ export default function Watch() {
     started = false
     burned = -1
     bzAsked = false
+    langAudio = undefined
     setBz({ state: '', message: '' })
     try {
+      const lang = getItemLanguage(id)
       const it = await jellyfinApi.api.getItem(id)
+      if (!alive || id !== params.id) return
+      langAudio = languageAudio(it, await lang)
       if (!alive || id !== params.id) return
       setItem(it)
       document.title = `${it.SeriesName ? it.SeriesName + ' · ' : ''}${it.Name} — Cabralflix`
