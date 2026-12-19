@@ -246,8 +246,12 @@ export default function Watch() {
                 item: it,
                 startPositionTicks: startTicks,
                 audioStreamIndex: burned >= 0 ? keepAudio : !started ? langAudio : undefined,
-                // Direct play always plays the file's default track: another one needs the server's remux.
-                ...(burned < 0 && !started && langAudio != null ? { enableDirectPlay: false } : {}),
+                // Direct play always plays the file's default track: another one needs the server's remux. And
+                // Jellyfin only takes a track index along with the source it belongs to: without it, it plays the
+                // track it remembers for the viewer and the menu would name another.
+                ...(burned < 0 && !started && langAudio != null
+                  ? { enableDirectPlay: false, mediaSourceId: (it.MediaSources && it.MediaSources[0] && it.MediaSources[0].Id) || it.Id }
+                  : {}),
                 maxBitrate: linkMaxBitrate(),
                 maxVideoResolution: linkMaxResolution(),
               })
