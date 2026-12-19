@@ -1,4 +1,4 @@
-// Runs every *.check.mjs under src and scripts, with the browser export condition so solid-js
+// Runs every *.check.mjs under src, web/src and scripts, with the browser export condition so solid-js
 // loads its reactive build. Exits non-zero when any fails.
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -15,6 +15,7 @@ const walk = (d) => {
   }
 }
 walk(join(root, 'src'))
+walk(join(root, 'web', 'src'))
 walk(join(root, 'scripts'))
 const only = process.argv[2]
 const run = found.filter((p) => !only || p.includes(only))

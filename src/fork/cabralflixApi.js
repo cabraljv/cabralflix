@@ -80,6 +80,8 @@ export const getProgress = async (type, tmdbId) => {
       playable: data.playable && typeof data.playable === 'object' && data.playable.jellyfinId ? data.playable : null,
       focus: data.focus && typeof data.focus === 'object' ? data.focus : null,
       notFound: typeof data.notFound === 'number' ? data.notFound : 0,
+      // The language the title was requested in: 'dub' (Brazilian Portuguese dub), 'original', or null.
+      language: data.language === 'dub' || data.language === 'original' ? data.language : null,
       fetchedAt: Date.now(),
     }
   } catch (e) {
@@ -109,6 +111,52 @@ export const retrySearch = async (type, tmdbId) => {
     return { ok: !!(data && data.ok), message: (data && data.message) || 'Search started.' }
   } catch (e) {
     return { ok: false, message: `Could not start a search: ${e.message}` }
+  }
+}
+
+// The language a title is requested in (status_api.py language): 'dub' (only releases with Brazilian Portuguese
+// audio, a profile of its own in Radarr/Sonarr) or 'original'.
+const languageView = (data) => ({
+  language: data && (data.language === 'dub' || data.language === 'original') ? data.language : null,
+  // Radarr/Sonarr's name for it ("English", "Japanese"), when the title is there.
+  originalLanguage: (data && typeof data.originalLanguage === 'string' && data.originalLanguage) || '',
+  profiles: (data && data.profiles && typeof data.profiles === 'object' && data.profiles) || {},
+})
+
+// { language, originalLanguage, profiles: { dub, original } } of a title by its TMDB id. Null when the call failed.
+export const getLanguage = async (type, tmdbId) => {
+  try {
+    return languageView(await call(`${STATUS_API}/language${titleQuery(type, tmdbId)}`, { timeout: PROGRESS_TIMEOUT_MS }))
+  } catch (e) {
+    return null
+  }
+}
+
+// The same for a movie, series or episode in Jellyfin (the player picks the audio track by it). Null on failure.
+export const getItemLanguage = async (itemId, timeout = 4000) => {
+  try {
+    return languageView(await call(`${STATUS_API}/language?itemId=${encodeURIComponent(itemId)}`, { timeout }))
+  } catch (e) {
+    return null
+  }
+}
+
+// Asks for the title in `language`: a title already in Radarr/Sonarr gets that profile (and, with `search`, a new search
+// for what's missing). { ok, profileId, inLibrary, changed, searched, message }; profileId is what the Seerr request
+// carries for a title that isn't there yet.
+export const setLanguage = async (type, tmdbId, language, { search = false } = {}) => {
+  try {
+    const data = await call(`${STATUS_API}/language${titleQuery(type, tmdbId)}`, { method: 'POST', body: { language, search }, timeout: REQUEST_TIMEOUT_MS })
+    return {
+      ok: !!(data && data.ok),
+      profileId: data && typeof data.profileId === 'number' ? data.profileId : null,
+      inLibrary: !!(data && data.inLibrary),
+      changed: !!(data && data.changed),
+      searched: !!(data && data.searched),
+      message: (data && data.message) || '',
+    }
+  } catch (e) {
+    return { ok: false, profileId: null, message: e.message }
   }
 }
 

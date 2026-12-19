@@ -4,11 +4,12 @@ import Icon from '../components/Icon.jsx'
 import RtScore from '../components/RtScore.jsx'
 import Card from '../components/Card.jsx'
 import VersionDialog from '../components/VersionDialog.jsx'
+import LanguageDialog, { isPortugueseTitle } from '../components/LanguageDialog.jsx'
 import TrailerDialog from '../components/TrailerDialog.jsx'
 import { toast } from '../components/Toast.jsx'
 import * as jellyfinApi from '@shared/services/jellyfinApi.js'
 import * as seerrApi from '@shared/services/seerrApi.js'
-import { canStart, getProgress, getRequestLog, isReady, progressStep, remainingSeconds, formatEta, retrySearch } from '@shared/fork/cabralflixApi.js'
+import { canStart, getLanguage, getProgress, getRequestLog, isReady, progressStep, remainingSeconds, formatEta, retrySearch, setLanguage } from '@shared/fork/cabralflixApi.js'
 import { nextSeasonFor } from '@shared/fork/details/requestFlow.js'
 import { offersChangeVersion } from '@shared/fork/versionSwap.js'
 import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '@shared/fork/details/freshImport.js'
@@ -256,22 +257,43 @@ export default function Title(props) {
     const fresh = await (mediaType() === 'movie' ? seerrApi.getMovie(d.id) : seerrApi.getTv(d.id)).catch(() => null)
     if (fresh) setDetails(fresh)
   }
-  const request = async () => {
+  // A request first asks the language (LanguageDialog): dubbed in Brazilian Portuguese or the original. A title made
+  // in Portuguese has nothing to dub and goes straight in the original.
+  const [askLang, setAskLang] = createSignal(null) // { season, current } while the dialog is open
+  const ask = async (season) => {
     const d = details()
     if (!d || busy()) return
+    if (isPortugueseTitle(d.originalLanguage)) return send('original', season)
+    setAskLang({ season, current: null })
+    // A series already on the server has a language: the dialog marks it.
+    const now = await getLanguage(mediaType(), d.id)
+    if (askLang() && askLang().season === season && now && now.language) setAskLang({ season, current: now.language })
+  }
+  const request = () => {
+    const d = details()
+    if (!d || busy()) return
+    if (mediaType() === 'movie') return ask(null)
+    const next = nextSeasonFor(d, false)
+    if (next == null) return toast('Todas as temporadas já foram pedidas')
+    ask(next)
+  }
+  const requestSeason = (n) => ask(n)
+  // The request in `lang`: a title already in Radarr/Sonarr gets that profile first; a new one carries it in the
+  // Seerr request. Seerr drops the profile of a user who can't pick one, so it's checked again once the title lands.
+  const send = async (lang, season) => {
+    const d = details()
+    if (!d || busy()) return
+    const type = mediaType()
     setBusy(true)
     try {
-      if (mediaType() === 'movie') await seerrApi.requestMovie(d.id, { is4k: false })
-      else {
-        const next = nextSeasonFor(d, false)
-        if (next == null) {
-          toast('Todas as temporadas já foram pedidas')
-          setBusy(false)
-          return
-        }
-        await seerrApi.requestTv(d.id, { is4k: false, seasons: [next] })
-      }
-      toast('Pedido feito')
+      const pre = await setLanguage(type, d.id, lang)
+      if (!pre.ok && lang === 'dub') throw new Error(pre.message || 'o servidor não respondeu')
+      const opts = { is4k: false, ...(pre.ok && pre.profileId != null ? { profileId: pre.profileId } : {}) }
+      if (type === 'movie') await seerrApi.requestMovie(d.id, opts)
+      else await seerrApi.requestTv(d.id, { ...opts, seasons: [season] })
+      setAskLang(null)
+      toast(lang === 'dub' ? (type === 'tv' ? `Temporada ${season} pedida · dublada` : 'Pedido feito · dublado') : type === 'tv' ? `Temporada ${season} pedida · idioma original` : 'Pedido feito · idioma original')
+      if (pre.ok) confirmLanguage(type, d.id, lang)
       await refreshDetails()
       track()
     } catch (e) {
@@ -279,14 +301,11 @@ export default function Title(props) {
     }
     setBusy(false)
   }
-  const requestSeason = async (n) => {
-    try {
-      await seerrApi.requestTv(details().id, { is4k: false, seasons: [n] })
-      toast(`Temporada ${n} pedida`)
-      await refreshDetails()
-      track()
-    } catch (e) {
-      toast('O pedido falhou')
+  const confirmLanguage = async (type, id, lang) => {
+    for (const wait of [3000, 7000, 15000]) {
+      await new Promise((r) => setTimeout(r, wait))
+      const r = await setLanguage(type, id, lang, { search: true })
+      if (r.ok && r.inLibrary) return
     }
   }
 
@@ -605,7 +624,7 @@ export default function Title(props) {
         <section class="title-body">
           <div>
             <Show when={progress() && progress().stage !== 'ready'}>
-              <ProgressPanel p={progress()} type={mediaType()} tmdbId={tmdbId()} onRetry={track} />
+              <ProgressPanel p={progress()} type={mediaType()} tmdbId={tmdbId()} onRetry={track} onLanguage={(p) => setProgress(p)} />
             </Show>
             <p style={{ 'font-size': '18px' }}>{overview()}</p>
           </div>
@@ -736,6 +755,17 @@ export default function Title(props) {
         <div style={{ height: '60px' }} />
       </Show>
 
+      <Show when={askLang()}>
+        <LanguageDialog
+          title={title()}
+          what={mediaType() === 'tv' && askLang().season != null ? `Temporada ${askLang().season}` : ''}
+          originalLanguage={details() && details().originalLanguage}
+          current={askLang().current}
+          busy={busy()}
+          onPick={(lang) => send(lang, askLang().season)}
+          onClose={() => setAskLang(null)}
+        />
+      </Show>
       <Show when={showTrailer()}>
         <TrailerDialog videoKey={trailerKey()} onClose={() => setShowTrailer(false)} />
       </Show>
@@ -833,6 +863,15 @@ const ProgressPanel = (props) => {
     setNote(r.ok ? (r.message === 'Request sent again.' ? 'Pedido enviado de novo.' : 'Busca iniciada. Pode levar alguns segundos.') : r.message === 'A search was just started. Wait a minute.' ? 'Uma busca acabou de começar. Espere um minuto.' : r.message)
     if (r.ok && props.onRetry) props.onRetry()
   }
+  // Nothing dubbed found: the same request in the original language.
+  const toOriginal = async () => {
+    setBusy(true)
+    const r = await setLanguage(props.type, props.tmdbId, 'original', { search: true })
+    setBusy(false)
+    setNote(r.ok ? 'Buscando no idioma original.' : `Não deu para trocar: ${r.message}`)
+    if (r.ok && props.onLanguage) props.onLanguage({ ...p(), language: 'original' })
+    if (r.ok && props.onRetry) props.onRetry()
+  }
   const toggleWhy = async () => {
     if (why()) return setWhy(null)
     setWhy({ loading: true, lines: [] })
@@ -867,7 +906,12 @@ const ProgressPanel = (props) => {
           </For>
         </div>
       </Show>
-      <div class="muted pp-line">{line()}</div>
+      <div class="muted pp-line">
+        {line()}
+        <Show when={p().language}>
+          <span class="chip pp-lang">{p().language === 'dub' ? 'Dublado' : 'Idioma original'}</span>
+        </Show>
+      </div>
       <Show when={props.type === 'tv' && p().episodes.length > 1}>
         <div class="ep-strip" aria-label="Episódios">
           <For each={p().episodes}>
@@ -892,6 +936,11 @@ const ProgressPanel = (props) => {
           <button class="btn btn-gray small" onClick={retry} disabled={busy()}>
             {busy() ? 'Buscando…' : kind() === 'failed' ? 'Enviar de novo' : 'Buscar de novo'}
           </button>
+          <Show when={p().language === 'dub' && kind() === 'notFound'}>
+            <button class="btn btn-gray small" onClick={toOriginal} disabled={busy()}>
+              Pedir no idioma original
+            </button>
+          </Show>
           <button class="btn btn-gray small" onClick={toggleWhy}>
             {why() ? 'Esconder detalhes' : 'Por quê?'}
           </button>
