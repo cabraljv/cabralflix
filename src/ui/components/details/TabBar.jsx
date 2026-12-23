@@ -24,7 +24,7 @@ export default function TabBar(props) {
   const [scroll, setScroll] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
   const tabs = () => props.tabs || []
-  const t = () => props.tokens || { accent: '#0a84ffff', onAccent: '#ffffffff', focus: '#00a4dcff', os: (a) => '#ffffff' + Math.round(a * 255).toString(16) }
+  const t = () => props.tokens || { accent: '#e50914ff', onAccent: '#ffffffff', focus: '#e50914ff', os: (a) => '#ffffff' + Math.round(a * 255).toString(16) }
   const pills = createMemo(() => {
     let x = PAD
     return tabs().map((tab) => {
@@ -104,9 +104,10 @@ export default function TabBar(props) {
         <view x={-scroll()} width={inner()} height={63}>
           <view width={inner()} height={63}>
             <Index each={pills()}>
-              {(p) => (
+              {(p, i) => (
                 <view x={p().x} y={4} width={p().w} height={PILL_H}>
-                  <view width={p().w} height={PILL_H} borderRadius={square() ? 0 : 27.5} color={p().on ? t().accent : '#00000000'} />
+                  {/* Cabralflix: the focused tab fills white with dark ink, so it never looks like the red picked one. */}
+                  <view width={p().w} height={PILL_H} borderRadius={square() ? 0 : 27.5} color={focused() && i === cur() ? '#ffffffff' : p().on ? t().accent : '#00000000'} />
                   <text
                     x={25}
                     y={15.7}
@@ -114,7 +115,7 @@ export default function TabBar(props) {
                     fontSize={19}
                     lineHeight={26.6}
                     letterSpacing={themeSpacing()}
-                    color={p().on ? t().onAccent : t().os(0.75)}
+                    color={focused() && i === cur() ? '#141414ff' : p().on ? t().onAccent : t().os(0.75)}
                   >
                     {p().label}
                   </text>
@@ -131,7 +132,7 @@ export default function TabBar(props) {
             height={PILL_H}
             borderRadius={square() ? 0 : 27.5}
             color="#00000001"
-            border={{ width: 3, color: hex(t().focus) }}
+            border={{ width: 3, color: hex('#ffffffff') }}
             alpha={focused() ? 1 : 0}
           />
         </view>

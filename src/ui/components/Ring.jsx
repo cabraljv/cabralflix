@@ -28,7 +28,7 @@ export default function Ring(props) {
       rotation={turns() * Math.PI * 2}
       transition={{ rotation: { duration: 1000, easing: 'linear' } }}
     >
-      <view width={size()} height={size()} src={`icons/acc_arc${props.thick || 12}.webp`} color={props.tint || '#00a4dcff'} />
+      <view width={size()} height={size()} src={`icons/acc_arc${props.thick || 12}.webp`} color={props.tint || '#e50914ff'} />
     </view>
   )
 }

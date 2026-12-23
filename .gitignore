@@ -33,3 +33,4 @@ xbox/probe/media
 .DS_Store
 .vscode
 *.log
+web/dist

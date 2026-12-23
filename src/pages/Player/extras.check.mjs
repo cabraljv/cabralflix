@@ -128,7 +128,7 @@ assert.equal(tabs[1].x, tabs[0].x + tabs[0].w, 'tabs butt together')
 assert.equal(lay.revealTab(0, { x: 900, w: 300 }, 1000), 200, 'a tab past the edge moves the bar by the least')
 assert.equal(lay.revealTab(500, { x: 100, w: 100 }, 1000), 100)
 
-assert.equal(look.focusColor(''), '#00a4dc')
+assert.equal(look.focusColor(''), '#e50914')
 assert.equal(look.focusColor('#FFFF0000'), '#ff0000ff', 'ARGB from the setting becomes RGBA')
 assert.equal(look.white(0.08), '#ffffff14')
 

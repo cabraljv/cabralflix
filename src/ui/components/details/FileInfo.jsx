@@ -40,7 +40,7 @@ export default function FileInfo(props) {
   const [playStatus, setPlayStatus] = createSignal('loading')
   let play = null
   let key = ''
-  const t = () => props.tokens || { accent: '#0a84ffff', focus: '#00a4dcff' }
+  const t = () => props.tokens || { accent: '#e50914ff', focus: '#e50914ff' }
 
   // The rows, laid out top to bottom: boxes to draw, text lines and the focusable rows.
   const laid = createMemo(() => {

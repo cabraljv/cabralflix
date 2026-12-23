@@ -14,7 +14,7 @@ const ICON_GAP = 18
 const LINE = 33
 const AUTO_DISMISS_MS = 7000
 const EDGE = { width: 1, color: hex('#ffffff2e') }
-const ACCENT = { width: 4, color: hex('#00a4dcff') }
+const ACCENT = { width: 4, color: hex('#e50914ff') }
 
 export default function NotificationToast(props) {
   const [shown, setShown] = createSignal(null)
@@ -74,7 +74,7 @@ export default function NotificationToast(props) {
     <view ref={node} x={box().x} y={-12} alpha={0}>
       <view y={36} width={box().w} height={box().h} borderRadius={8} color="#141414eb" border={EDGE} />
       <view y={36} width={box().w} height={box().h} borderRadius={8} color="#00000000" borderLeft={ACCENT} />
-      <view x={28} y={box().iconY} width={40} height={40} src={(shown() && shown().icon) || ''} color="#00a4dcff" alpha={lead() ? 1 : 0} />
+      <view x={28} y={box().iconY} width={40} height={40} src={(shown() && shown().icon) || ''} color="#e50914ff" alpha={lead() ? 1 : 0} />
       <text
         fontFamily={fontFor(title(), 'bold')}
         fontSize={26}

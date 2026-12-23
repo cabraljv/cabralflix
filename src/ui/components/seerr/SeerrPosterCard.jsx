@@ -4,6 +4,7 @@ import { uiFont } from '../../text.js'
 import { hex } from '../../color.js'
 import { shadowColor } from '../../theme.js'
 import { tx } from '../../fx.js'
+import PosterBand from '../../../fork/PosterBand.jsx'
 
 // A Seerr title's poster with its type badge, its status dot or banner, and its title and a line
 // under it, as the Discover rows and the Browse grid draw it. Purely visual, the holder passes
@@ -108,6 +109,12 @@ export default function SeerrPosterCard(props) {
             )}
           </Show>
         </view>
+        {/* Cabralflix: the request or release band along the poster's bottom (fork/posterOverlay.js). */}
+        <view>
+          <Show when={c().band}>
+            <PosterBand band={c().band} item={c().raw} w={props.w} h={props.h} inset={0} radius={13} />
+          </Show>
+        </view>
         <view
           x={-8}
           y={-8}
@@ -115,7 +122,7 @@ export default function SeerrPosterCard(props) {
           height={props.h + 16}
           borderRadius={21}
           color="#00000000"
-          border={{ width: props.ringW || 5, color: hex(props.ring || '#00a4dcff') }}
+          border={{ width: props.ringW || 5, color: hex(props.ring || '#e50914ff') }}
           alpha={props.focused ? 1 : 0}
         />
       </view>

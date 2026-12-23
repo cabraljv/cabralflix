@@ -111,6 +111,19 @@ const errorDetail = (body) => {
 	return detail.length > 200 ? `${detail.slice(0, 200)}...` : detail;
 };
 
+// Cabralflix: titles and synopses from TMDB in Brazilian Portuguese, as the library's are. Only the
+// routes where Seerr reads "language" as the display language get it: on the discover lists it's a
+// filter on the original language, and others (requests) turn it away. Seerr's own locale
+// (homelab.toml) covers the rest.
+const CATALOG_LANGUAGE = 'pt-BR';
+const LANGUAGE_ROUTES = /^(movie|tv|search|discover\/trending|person|collection)\b/;
+// Routes under those that refuse the parameter (HTTP 400): Rotten Tomatoes and IMDb ratings.
+const NO_LANGUAGE = /\/ratings(combined)?(\?|$)/;
+const withLanguage = (path, method) => {
+	if ((method && method !== 'GET') || /[?&]language=/.test(path) || !LANGUAGE_ROUTES.test(path) || NO_LANGUAGE.test(path)) return path;
+	return `${path}${path.indexOf('?') >= 0 ? '&' : '?'}language=${CATALOG_LANGUAGE}`;
+};
+
 const moonfinRequest = async (endpoint, options = {}) => {
 	if (!jellyfinServerUrl || !jellyfinAccessToken) {
 		throw new Error('Moonfin not configured');
@@ -118,7 +131,7 @@ const moonfinRequest = async (endpoint, options = {}) => {
 	const silo = await siloSeerrReady();
 	if (silo) return silo.request(endpoint, options);
 
-	const path = endpoint.replace(/^\//, '');
+	const path = withLanguage(endpoint.replace(/^\//, ''), options.method);
 	const url = `${jellyfinServerUrl}/Moonfin/Seerr/Api/${path}`;
 	const headers = {
 		'Content-Type': 'application/json',
@@ -821,8 +834,11 @@ export const getGenreSliderTv = async () => {
 
 // One query builder for every discover browse, since the sort and filter
 // parameters are the same regardless of what the browse was opened on.
-export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, studio, network, keywords, language, status, voteAverageGte, voteCountGte, withRuntimeGte, withRuntimeLte, releaseDateGte, releaseDateLte} = {}) => {
+export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, studio, network, keywords, language, status, voteAverageGte, voteCountGte, withRuntimeGte, withRuntimeLte, releaseDateGte, releaseDateLte, watchProviders, watchRegion, primaryReleaseDateGte, primaryReleaseDateLte, firstAirDateGte, firstAirDateLte} = {}) => {
 	const endpoint = mediaType === 'movie' ? 'movies' : 'tv';
+	// Cabralflix: the bounds may also come under the media type's own names.
+	if (releaseDateGte == null) releaseDateGte = mediaType === 'movie' ? primaryReleaseDateGte : firstAirDateGte;
+	if (releaseDateLte == null) releaseDateLte = mediaType === 'movie' ? primaryReleaseDateLte : firstAirDateLte;
 	const params = {
 		page,
 		sortBy,
@@ -836,6 +852,8 @@ export const discoverFiltered = async (mediaType, {page = 1, sortBy, genre, stud
 		voteCountGte,
 		withRuntimeGte,
 		withRuntimeLte,
+		watchProviders,
+		watchRegion,
 		// The two media types name their release date bounds differently.
 		[mediaType === 'movie' ? 'primaryReleaseDateGte' : 'firstAirDateGte']: releaseDateGte,
 		[mediaType === 'movie' ? 'primaryReleaseDateLte' : 'firstAirDateLte']: releaseDateLte
@@ -877,6 +895,22 @@ export const getMovie = async (tmdbId) => {
 
 export const getTv = async (tmdbId) => {
 	return request(`/tv/${tmdbId}`);
+};
+
+// Cabralflix: Rotten Tomatoes for a title, as Seerr reads it: { title, url, criticsScore, criticsRating
+// ('Certified Fresh' | 'Fresh' | 'Rotten'), audienceScore, audienceRating ('Upright' | 'Spilled'), year }.
+export const getMovieRatings = async (tmdbId) => request(`/movie/${tmdbId}/ratings`);
+export const getTvRatings = async (tmdbId) => request(`/tv/${tmdbId}/ratings`);
+
+// Cabralflix: one season's episodes from TMDB, { episodes: [{episodeNumber, name, overview, stillPath, runtime, airDate}] }.
+export const getTvSeason = async (tmdbId, seasonNumber) => {
+	return request(`/tv/${tmdbId}/season/${seasonNumber}`);
+};
+
+// Cabralflix: the streaming services TMDB knows in a region, [{id, name, ...}], for 'tv' or 'movie'.
+export const getWatchProviders = async (mediaType, region) => {
+	const list = await request(`/watchproviders/${mediaType === 'movie' ? 'movies' : 'tv'}?watchRegion=${encodeURIComponent(region || 'BR')}`);
+	return Array.isArray(list) ? list : [];
 };
 
 export const getPerson = async (tmdbId) => {
@@ -1102,6 +1136,8 @@ export default {
 	search,
 	getMovie,
 	getTv,
+	getTvSeason,
+	getWatchProviders,
 	getPerson,
 	getPersonCombinedCredits,
 	getRequests,

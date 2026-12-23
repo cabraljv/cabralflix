@@ -6,7 +6,7 @@ import { textWidth } from '../../text.js'
 // Measured in the face the theme draws its text with, as the overlays draw in uiFont and fontFor.
 export { textWidth }
 
-export const ACCENT = '#00a4dc'
+export const ACCENT = '#e50914'
 // The anime pills' compact size: 13px with 1 by 9 padding, 23.5 tall.
 export const COMPACT_PILL_H = 23.5
 

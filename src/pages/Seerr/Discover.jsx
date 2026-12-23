@@ -59,7 +59,7 @@ const SIDEBAR_LAYOUT = { pillsTop: 47, rowsTop: 120, inset: 147, infoLeft: 160 }
 // Posters are Home's own size. Tiles are 180 by 90 points at Medium on an 1150 point canvas and
 // grow with the poster size. A Classic row leaves room for a focused poster's growth.
 const DP = 1920 / 1150
-const discoverSizes = (posterSize, zoom) => {
+export const discoverSizes = (posterSize, zoom) => {
   const { imageHeight, cardWidth } = modernCardMetrics({ posterSize })
   const scale = posterSizeScale(posterSize)
   const growth = zoom ? Math.round(imageHeight * 0.12) : 0
@@ -149,7 +149,7 @@ const classicCard = (item, i, sizes) => {
   return withHidden(card, 'item', item)
 }
 
-const tileCards = (config, items, sizes) => {
+export const tileCards = (config, items, sizes) => {
   const step = sizes.tileWidth + 20
   return items.map((it, i) => {
     const base = { idx: i, x: i * step }
@@ -197,12 +197,43 @@ const tileCards = (config, items, sizes) => {
 
 // The discover scrim, dark at the top, clearing a quarter of the way down, dark again from six
 // tenths. It's laid on the backdrop and the page fill themselves.
-const SCRIM = { angle: Math.PI * 2, ...cssStops([0x000000cc, 0x00000054, 0x000000de, 0x000000de], [0, 0.25, 0.6, 1]) }
+export const SCRIM = { angle: Math.PI * 2, ...cssStops([0x000000cc, 0x00000054, 0x000000de, 0x000000de], [0, 0.25, 0.6, 1]) }
 const COVER = { resizeMode: { type: 'cover' } }
 
 // The pill count stays for a minute across visits, so coming back doesn't refetch it.
 let cachedBadge = { count: 0, at: 0 }
 const BADGE_TTL_MS = 60000
+
+// The count beside Requests: requests waiting on approval for whoever can approve them, and open issues for whoever
+// can handle them. `userRead` is a promise of Seerr's user. Shared with the Cabralflix rows pages.
+export const cachedRequestsBadge = () => cachedBadge.count
+export const readRequestsBadge = async (userRead) => {
+  if (Date.now() - cachedBadge.at < BADGE_TTL_MS) return cachedBadge.count
+  const u = await userRead
+  const perms = u && u.permissions
+  let count = 0
+  if (seerrApi.canManageRequests(perms)) count += await seerrApi.getRequestCount().then((c) => (c && c.pending) || 0).catch(() => 0)
+  if (seerrApi.canManageIssues(perms)) count += await seerrApi.getIssueCount().then((c) => (c && c.open) || 0).catch(() => 0)
+  cachedBadge = { count, at: Date.now() }
+  return count
+}
+
+// Search and Requests at the top right, the last one ending 40 from the edge: [{ id, label, icon, badge, x, i }].
+export const placePills = (badge) => {
+  const labels = [
+    { id: 'search', label: $L('Search'), icon: 'search', badge: 0 },
+    { id: 'requests', label: $L('Requests'), icon: 'moveToInboxOutlined', badge },
+  ]
+  let right = 1920 - 40
+  const placed = []
+  for (let i = labels.length - 1; i >= 0; i--) {
+    const w = pillWidth(labels[i].label, labels[i].badge)
+    right -= w
+    placed.unshift({ ...labels[i], x: right, i })
+    right -= 17
+  }
+  return placed
+}
 
 export default function Discover(props) {
   const store = getStore()
@@ -218,7 +249,7 @@ export default function Discover(props) {
   const [grows, setGrows] = createSignal({})
   const [backdrop, setBackdrop] = createSignal('')
   const [focusedItem, setFocusedItem] = createSignal(null)
-  const [badge, setBadge] = createSignal(cachedBadge.count)
+  const [badge, setBadge] = createSignal(cachedRequestsBadge())
   const noticeFont = uiFont()
   const infoFont = uiFont()
   const my = { pages: {}, more: {}, curs: {}, backdropTimer: null, alive: true }
@@ -338,21 +369,7 @@ export default function Discover(props) {
     return rows().filter((r) => ys()[r.i] + r.h > top && ys()[r.i] < bottom)
   })
   const list = keyed(shownRows, (r) => `${r.kind}|${r.key}`)
-  const pills = createMemo(() => {
-    const labels = [
-      { id: 'search', label: $L('Search'), icon: 'search', badge: 0 },
-      { id: 'requests', label: $L('Requests'), icon: 'moveToInboxOutlined', badge: badge() },
-    ]
-    let right = 1920 - 40
-    const placed = []
-    for (let i = labels.length - 1; i >= 0; i--) {
-      const w = pillWidth(labels[i].label, labels[i].badge)
-      right -= w
-      placed.unshift({ ...labels[i], x: right, i })
-      right -= 17
-    }
-    return placed
-  })
+  const pills = createMemo(() => placePills(badge()))
   const showPills = () => !loading() && enabled() && authenticated()
   const notice = () => {
     if (!enabled()) return { a: $L('Seerr is not enabled.'), b: $L('Go to Settings to configure Seerr.') }
@@ -386,13 +403,7 @@ export default function Discover(props) {
   })
 
   const loadBadge = async (userRead) => {
-    if (Date.now() - cachedBadge.at < BADGE_TTL_MS) return setBadge(cachedBadge.count)
-    const u = await userRead
-    const perms = u && u.permissions
-    let count = 0
-    if (seerrApi.canManageRequests(perms)) count += await seerrApi.getRequestCount().then((c) => (c && c.pending) || 0).catch(() => 0)
-    if (seerrApi.canManageIssues(perms)) count += await seerrApi.getIssueCount().then((c) => (c && c.open) || 0).catch(() => 0)
-    cachedBadge = { count, at: Date.now() }
+    const count = await readRequestsBadge(userRead)
     if (my.alive) setBadge(count)
   }
 

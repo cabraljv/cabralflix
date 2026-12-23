@@ -1,7 +1,7 @@
 // The screensaver's running stick figure, drawn with canvas code. The renderer can't run a canvas
 // per frame cheaply, so one stride is baked once into a sprite sheet: FRAMES frames facing right,
 // then the same frames facing left.
-const LEAD_COLOR = '#00A4DC'
+const LEAD_COLOR = '#E50914'
 const TRAIL_COLOR = '#AA5CC3'
 const HEAD_COLOR = '#ffffff'
 export const STRIDE_DURATION = 620

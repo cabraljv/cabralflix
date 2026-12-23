@@ -292,7 +292,7 @@ export default function SeerrIssueThread(props) {
                 <view y={c.y} width={1014} height={c.h}>
                   <view width={1014} height={c.h} borderRadius={8} color={c.first ? '#ffffff0f' : '#ffffff0a'} />
                   <Show when={c.first}>
-                    <view width={5} height={c.h} borderRadius={[8, 0, 0, 8]} color="#00a4dcff" />
+                    <view width={5} height={c.h} borderRadius={[8, 0, 0, 8]} color="#e50914ff" />
                   </Show>
                   <text x={c.textX} y={18} fontFamily={c.authorFont} fontSize={20} lineHeight={33} color="#ffffffff">
                     {c.author}
@@ -313,8 +313,8 @@ export default function SeerrIssueThread(props) {
                 <text y={13.5} fontFamily={inputFont} fontSize={30} lineHeight={33} maxWidth={m().inputW} maxLines={1} color={comment() ? '#e6e6e6ff' : '#e6e6e673'}>
                   {fieldText()}
                 </text>
-                <view y={10.5} x={caretX()} width={2} height={33} color="#00a4dcff" alpha={caretOn() ? 1 : 0} />
-                <view x={1014 - m().sendW} width={m().sendW} height={54} borderRadius={10} color={canSend() ? '#00a4dcff' : '#00a4dc73'}>
+                <view y={10.5} x={caretX()} width={2} height={33} color="#e50914ff" alpha={caretOn() ? 1 : 0} />
+                <view x={1014 - m().sendW} width={m().sendW} height={54} borderRadius={10} color={canSend() ? '#e50914ff' : '#e5091473'}>
                   <view width={m().sendW} height={54} borderRadius={10} color="#00000000" border={THIN} alpha={ringAt() === 'send' ? 1 : 0} />
                   <text x={31} y={19} fontFamily={boldFont} fontSize={20} lineHeight={1} color={canSend() ? '#ffffffff' : '#ffffff73'}>
                     {sendLabel}

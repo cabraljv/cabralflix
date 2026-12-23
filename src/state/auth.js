@@ -18,7 +18,6 @@ import { syncNotificationPrefs } from '../services/notificationPrefs.js'
 import { parseUrl } from '../utils/urlCompat.js'
 import { noteProvedSignIn } from '../utils/signInPin.js'
 import { getStore } from './store.js'
-import { audio, stop as stopAudio } from './audioPlayer.js'
 import { stopAccess } from './shell/access.js'
 import { router } from '../app/router.js'
 
@@ -211,7 +210,6 @@ export const completeQuickConnect = async (server, secret, options = {}) => {
 
 // Music belongs to whoever started it, so a change of account stops it.
 const stopMusic = () => {
-  if (audio.active) stopAudio()
 }
 
 export const switchUser = async (serverId, userId) => {

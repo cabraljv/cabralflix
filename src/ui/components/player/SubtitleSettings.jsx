@@ -20,7 +20,7 @@ const TRACK_W = 546
 const SHADOW = { color: shadowColor('#000000cc'), x: 0, y: 15, blur: 50, spread: 0 }
 const KNOB_SHADOW = { color: shadowColor('#00000080'), x: 0, y: 3, blur: 6, spread: 0 }
 const PANEL_BORDER = { width: 1, color: hex('#ffffff26') }
-const FOCUS_BORDER = { width: 1, color: hex('#00a4dc') }
+const FOCUS_BORDER = { width: 1, color: hex('#e50914') }
 const FADE = { duration: 200, easing: 'ease' }
 
 export default function SubtitleSettings(props) {
@@ -167,13 +167,13 @@ export default function SubtitleSettings(props) {
                   const focused = () => lit(k)
                   return (
                     <view x={10} y={b().y} width={680} height={70} transition={{ scale: FADE }} scale={focused() ? 1.02 : 1}>
-                      <view width={680} height={70} borderRadius={10} transition={{ color: FADE }} color={focused() ? '#00a4dc4d' : '#ffffff14'} />
+                      <view width={680} height={70} borderRadius={10} transition={{ color: FADE }} color={focused() ? '#e509144d' : '#ffffff14'} />
                       <view width={680} height={70} borderRadius={10} color="#00000000" border={PANEL_BORDER} />
                       <view width={680} height={70} borderRadius={10} color="#00000000" border={FOCUS_BORDER} transition={{ alpha: FADE }} alpha={focused() ? 1 : 0} />
                       <text fontFamily={labelFont} fontSize={24} lineHeight={1} x={31} y={buttonTextY} color="#ffffffff">
                         {b().label}
                       </text>
-                      <text fontFamily={valueFont} fontSize={24} lineHeight={1} x={649} y={buttonTextY} mountX={1} color="#00a4dcff">
+                      <text fontFamily={valueFont} fontSize={24} lineHeight={1} x={649} y={buttonTextY} mountX={1} color="#e50914ff">
                         {b().value || ' '}
                       </text>
                     </view>
@@ -188,13 +188,13 @@ export default function SubtitleSettings(props) {
                   const focused = () => lit(k)
                   return (
                     <view x={10} y={sl().y} width={680} height={122}>
-                      <view width={680} height={122} borderRadius={10} transition={{ color: FADE }} color={focused() ? '#00a4dc26' : '#ffffff14'} />
+                      <view width={680} height={122} borderRadius={10} transition={{ color: FADE }} color={focused() ? '#e5091426' : '#ffffff14'} />
                       <view width={680} height={122} borderRadius={10} color="#00000000" border={PANEL_BORDER} />
                       <view width={680} height={122} borderRadius={10} color="#00000000" border={FOCUS_BORDER} transition={{ alpha: FADE }} alpha={focused() ? 1 : 0} />
                       <text fontFamily={labelFont} fontSize={24} lineHeight={33} x={31} y={sliderTextY} color="#ffffffff">
                         {sl().label}
                       </text>
-                      <text fontFamily={valueFont} fontSize={24} lineHeight={33} x={649} y={sliderTextY} mountX={1} color="#00a4dcff">
+                      <text fontFamily={valueFont} fontSize={24} lineHeight={33} x={649} y={sliderTextY} mountX={1} color="#e50914ff">
                         {sl().value || ' '}
                       </text>
                       <view x={67} y={82} width={546} height={6} borderRadius={3} color="#373a41ff" />

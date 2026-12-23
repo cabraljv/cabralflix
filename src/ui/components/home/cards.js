@@ -16,6 +16,8 @@ import { luminance } from './posterLabels.js'
 import { getCardDisplayTitle, getEpisodeLabels, isCarouselRow, isStaticLibraryCard, modernCardMetrics } from './modernCardLayout.js'
 import { classicCardSize, classicShape, rowCardType, rowImageType } from './rowPeek.js'
 import { episodeArtwork, modernCardImageUrl, requestedArtwork } from './cardArtwork.js'
+import { FORCE_AVAILABLE_BADGE } from '../../../fork/cabralflix.js'
+import { forcedAvailable, posterOverlay } from '../../../fork/posterOverlay.js'
 
 const formatRuntime = (ticks) => {
   if (!isFinite(ticks) || ticks <= 0) return ''
@@ -99,12 +101,16 @@ const bannerOf = (status, modern) => {
 // The top right corner: a server's or source's name, the Seerr marker, the
 // Seerr banner along the top, and where the poster labels start. A banner pushes the corner badges
 // and the favorite down to 43px on a Modern card and 28px on the others.
-const corner = (it, s, showServerBadge, ind, { modern = false, season = null } = {}) => {
+const corner = (it, s, showServerBadge, ind, { modern = false, season = null, band = null } = {}) => {
   const name = !!((showServerBadge || it._external) && it._serverName && serverCountOf(it) < 2 && !it._mergedType)
   const seerrStyle = seerrBadgeStyle(s)
   const titleStatus = isUnownedSeerrTitle(it) && !it._external && it.mediaInfo ? it.mediaInfo.status : null
   // Only a Classic card shows a season's status.
-  const bannerStatus = seerrStyle !== 'banner' ? null : BANNER_FILLS[titleStatus] ? titleStatus : !modern && BANNER_FILLS[season] ? season : null
+  const upstream = seerrStyle !== 'banner' ? null : BANNER_FILLS[titleStatus] ? titleStatus : !modern && BANNER_FILLS[season] ? season : null
+  // Cabralflix: an available title always gets its banner, and a title with a band along the bottom
+  // (fork/posterOverlay.js) shows its state there instead.
+  const forced = FORCE_AVAILABLE_BADGE ? forcedAvailable(it) : null
+  const bannerStatus = forced || (band ? null : upstream)
   const top = bannerStatus ? (modern ? 43 : 28) : 8
   const below = it._external ? 26 : 36
   const moved = name && (ind.played || !!ind.count)
@@ -115,7 +121,7 @@ const corner = (it, s, showServerBadge, ind, { modern = false, season = null } =
     // The watched check, the count and the Seerr marker move below a name in that corner.
     cornerY: name ? top + below : top,
     seerrMissing: !!(it._seerr && it._seerrMissing),
-    seerrDot: seerrStyle === 'badge' && it._seerr && !it._seerrMissing ? SEERR_DOTS[it.mediaInfo && it.mediaInfo.status] || '' : '',
+    seerrDot: seerrStyle === 'badge' && !band && !forced && it._seerr && !it._seerrMissing ? SEERR_DOTS[it.mediaInfo && it.mediaInfo.status] || '' : '',
     labelsTop: ind.fav ? 40 : 8,
     labelsTopRight: (moved ? 8 + below + 32 : ind.played || name ? 40 : 8) + (bannerStatus ? (modern ? 35 : 20) : 0),
     labelsBottom: ind.progress > 0 ? 26 : 8,
@@ -172,6 +178,7 @@ export const modernCard = (it, i, { s, rowKey, carousel, hideProgress, hideCount
   const title = getCardDisplayTitle(it) || ''
   const ind = indicators(it, s, hideProgress, hideCount)
   const ep = getEpisodeLabels(it)
+  const band = posterOverlay(it)
   const restLine = ep ? ep.short : it.Subtitle || ''
   const focusLines = ep ? [ep.full, metadata].filter(Boolean) : metadata || it.Subtitle ? [metadata || it.Subtitle] : []
   return withRaw({
@@ -198,7 +205,9 @@ export const modernCard = (it, i, { s, rowKey, carousel, hideProgress, hideCount
     overview: carousel ? '' : overview,
     overviewFont: fontFor(overview),
     ...ind,
-    ...corner(it, s, showServerBadge, ind, { modern: true }),
+    ...corner(it, s, showServerBadge, ind, { modern: true, band }),
+    // Cabralflix: the request or release band along the poster's bottom.
+    band,
     labelsId: labelsIdOf(it, s, serverUrl, posterLabels),
     anime: animeOf(it, s, serverUrl),
   }, it)
@@ -271,6 +280,7 @@ export const classicCard = (it, i, { s, cardType, imageType, hideProgress, hideC
   // Off Home a series name heads an episode or season in 600, any other title in 500.
   const strong = !plain || !!episodeInfo
   const ind = indicators(it, s, hideProgress, hideCount)
+  const band = posterOverlay(it)
   return withRaw({
     key: `${it.Id || i}-${i}`,
     idx: i,
@@ -292,7 +302,9 @@ export const classicCard = (it, i, { s, cardType, imageType, hideProgress, hideC
     // A season's Seerr marker sits in the top left corner, or with the banner style along the top.
     seerrLeft: seerrBadgeStyle(s) === 'badge' ? SEERR_DOTS[seerrSeason] || '' : '',
     ...ind,
-    ...corner(it, s, showServerBadge, ind, { season: seerrSeason }),
+    ...corner(it, s, showServerBadge, ind, { season: seerrSeason, band }),
+    // Cabralflix: the request or release band along the poster's bottom.
+    band,
     labelsId: labelsIdOf(it, s, serverUrl, posterLabels),
     anime: animeOf(it, s, serverUrl),
   }, it)

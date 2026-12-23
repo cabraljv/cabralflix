@@ -12,7 +12,7 @@ import { tx } from '../../fx.js'
 
 const ROW_H = CHAPTER.TOP + CHAPTER.H + CHAPTER.BOTTOM
 const BOX_H = 1 + BOX.LIST_Y + ROW_H + BOX.FOOT_GAP + BOX.FOOT_H + BOX.PAD + 1
-const GLOW = glowShadow({ color: '#00a4dc80', x: 0, y: 6, blur: 20, spread: 0 }).shadow
+const GLOW = glowShadow({ color: '#e5091480', x: 0, y: 6, blur: 20, spread: 0 }).shadow
 const SHADOW = { color: shadowColor('#000000cc'), x: 0, y: 15, blur: 50, spread: 0 }
 const PANEL_EDGE = { width: 1, color: hex('#ffffff29') }
 const COVER = { resizeMode: { type: 'cover' } }
@@ -72,8 +72,8 @@ export default function ChapterModal(props) {
       ...c,
       time: formatPlaybackDuration(c.start),
       nameFont: fontFor(c.name, 'bold'),
-      bg: c.current ? '#00a4dc40' : '#ffffff14',
-      border: { width: 1, color: hex(c.current ? '#00a4dc99' : '#ffffff26') },
+      bg: c.current ? '#e5091440' : '#ffffff14',
+      border: { width: 1, color: hex(c.current ? '#e5091499' : '#ffffff26') },
     }))
     setCards(list)
     const current = list.find((c) => c.current)
@@ -142,7 +142,7 @@ export default function ChapterModal(props) {
                     />
                     <view alpha={c.image ? 0 : 1} x={120} y={60} width={40} height={40} src="icons/video_library.webp" color="#ffffff40" />
                     <LoopMarquee x={13} y={171} text={c.name} font={c.nameFont} weight="bold" size={20} lh={24} ink="#ffffffff" width={254} active={focused()} />
-                    <text fontFamily={timeFont} fontSize={17} x={13} y={196} color="#00a4dcff">
+                    <text fontFamily={timeFont} fontSize={17} x={13} y={196} color="#e50914ff">
                       {c.time}
                     </text>
                     <view

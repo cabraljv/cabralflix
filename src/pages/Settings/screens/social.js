@@ -26,7 +26,7 @@ import { ACH_ICON_NAMES } from '../../../ui/components/settings/social/achNames.
 export const SCREENS = {}
 export const CUSTOM = {}
 
-const ACCENT = '#00a4dc'
+const ACCENT = '#e50914'
 const OVERALL_BOARD = 'score'
 const BOARDS = [OVERALL_BOARD, 'movies', 'episodes', 'hours', 'streak', 'series', 'unlocked']
 const PERIODS = ['week', 'month', 'year']
@@ -441,7 +441,7 @@ SCREENS.achievementsLoadout = {
       const held = heldLabel(slot.count)
       const lines = [{ kind: 'heading', text: powerUpName(slot.type) }]
       if (powerUpBody(slot.type)) lines.push({ kind: 'caption', text: powerUpBody(slot.type) })
-      lines.push({ kind: 'note', text: slot.active ? `${held} · ${$L('Running now')}` : held, color: slot.active ? '#00a4dcff' : null })
+      lines.push({ kind: 'note', text: slot.active ? `${held} · ${$L('Running now')}` : held, color: slot.active ? '#e50914ff' : null })
       // The row keeps its press only while there's one to spend, and it's never dimmed.
       out.push(
         row({
@@ -494,7 +494,7 @@ SCREENS.achievementsShop = {
           sid: 'achievement-shop-' + item.id,
           lead: shell('storefront', ACCENT),
           lines,
-          trail: { kind: 'text', size: 22, text: fmt($L('{score} points'), { score: item.priceScore }), color: affordable ? '#00a4dcff' : B.SECONDARY },
+          trail: { kind: 'text', size: 22, text: fmt($L('{score} points'), { score: item.priceScore }), color: affordable ? '#e50914ff' : B.SECONDARY },
           press: affordable
             ? (pg) =>
                 askSpend(pg, $L('Buy this?'), $L('It comes straight out of your score bank.'), (p2) =>
@@ -537,15 +537,15 @@ SCREENS.achievementsAppearance = {
       const held = ownsCosmetic(worn, item)
       const affordable = item.priceScore <= worn.bank
       const lines = [{ kind: 'heading', text: item.name }]
-      if (wearing) lines.push({ kind: 'note', text: $L('Equipped'), color: '#00a4dcff' })
+      if (wearing) lines.push({ kind: 'note', text: $L('Equipped'), color: '#e50914ff' })
       if (!wearing && held) lines.push({ kind: 'note', text: $L('Owned') })
       if (!held && item.isEarned) {
         lines.push({ kind: 'note', text: fmt($L('Earned at {score} lifetime score'), { score: item.milestoneScore }) })
-        lines.push({ kind: 'bar', slim: true, value: Math.min(1, worn.lifetimeScore / item.milestoneScore), fill: '#00a4dcff' })
+        lines.push({ kind: 'bar', slim: true, value: Math.min(1, worn.lifetimeScore / item.milestoneScore), fill: '#e50914ff' })
       }
       let trail = null
       if (wearing) trail = { kind: 'check' }
-      else if (!held && !item.isEarned) trail = { kind: 'text', size: 22, text: fmt($L('{score} points'), { score: item.priceScore }), color: affordable ? '#00a4dcff' : B.SECONDARY }
+      else if (!held && !item.isEarned) trail = { kind: 'text', size: 22, text: fmt($L('{score} points'), { score: item.priceScore }), color: affordable ? '#e50914ff' : B.SECONDARY }
       let press = null
       if (!s.busy) {
         if (held) {
@@ -694,7 +694,7 @@ SCREENS.achievementsQuests = {
         lines: [
           { kind: 'heading', text: quest.title },
           ...(quest.description ? [{ kind: 'caption', text: quest.description }] : []),
-          { kind: 'bar', slim: true, value: quest.progress, fill: '#00a4dcff' },
+          { kind: 'bar', slim: true, value: quest.progress, fill: '#e50914ff' },
           { kind: 'note', text: `${quest.current} / ${quest.target}` },
         ],
         trail: { kind: 'text', size: 26, text: fmt($L('+{points}'), { points: quest.reward }), tone: 'accent' },
@@ -863,7 +863,7 @@ SCREENS.achievementsLibrary = {
           sid: 'achievement-library-' + name,
           lines: [
             { kind: 'heading', text: name },
-            { kind: 'bar', slim: true, value: Math.min(1, Math.max(0, completion[name] / 100)), fill: '#00a4dcff' },
+            { kind: 'bar', slim: true, value: Math.min(1, Math.max(0, completion[name] / 100)), fill: '#e50914ff' },
           ],
           trail: { kind: 'text', size: 28, text: `${completion[name]}%`, tone: 'strong' },
         })

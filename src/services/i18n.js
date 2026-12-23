@@ -1,3 +1,4 @@
+import { brand } from '../fork/brand.js'
 // The app's $L. Strings come from resources/<locale>/strings.json, which Weblate fills, keyed by
 // the English text. loadStrings runs once before the app launches, so $L stays synchronous.
 let table = {}
@@ -54,7 +55,8 @@ export const loadStrings = async (locale) => {
   for (const name of candidates(current)) {
     const data = (await fetchStored(name)) || (await fetchJson(`resources/${name}/strings.json`))
     if (data) {
-      table = data
+      // Cabralflix: the fork's own strings sit beside Weblate's file, so its merges never touch them.
+      table = Object.assign(data, await fetchJson(`resources/${name}/strings.fork.json`))
       break
     }
   }
@@ -69,9 +71,9 @@ export const stringFiles = () => candidates(current).map((name) => `resources/${
 const $L = (str) => {
   if (str && typeof str === 'object') {
     const key = str.key || str.value
-    return table[key] || str.value || key
+    return brand(table[key] || str.value || key)
   }
-  return table[str] || str
+  return brand(table[str] || str)
 }
 
 export default $L

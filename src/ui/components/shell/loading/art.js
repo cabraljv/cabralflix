@@ -16,7 +16,7 @@ const once = (key, make) => (cache[key] !== undefined ? cache[key] : (cache[key]
 // toward the head. Past the head, the round end caps included, it stays cyan.
 const SWEEP = Math.PI * 1.35
 const PURPLE = [170, 92, 195]
-const CYAN = [0, 164, 220]
+const CYAN = [229, 9, 20]
 const arcColor = (t) => {
   if (t > 1) return [CYAN[0], CYAN[1], CYAN[2], 1]
   if (t < 0.45) return [PURPLE[0], PURPLE[1], PURPLE[2], t / 0.45]
@@ -91,11 +91,11 @@ const PALETTES = {
     maria: true,
   },
   moonfin: {
-    glow: 'rgba(0, 164, 220, 0.118)',
+    glow: 'rgba(229, 9, 20, 0.118)',
     base: [[0, '#0e1118'], [1, '#000000']],
-    lit: [[0.1, '#aa5cc3'], [0.2, '#9c62c5'], [0.4, '#7672cb'], [0.66, '#3a8cd4'], [0.9, '#00a4dc']],
+    lit: [[0.1, '#ff8a8f'], [0.2, '#ff5a61'], [0.4, '#f0303a'], [0.66, '#c40812'], [0.9, '#e50914']],
     litLinear: true,
-    rim: 'rgba(0, 164, 220, 0.157)',
+    rim: 'rgba(229, 9, 20, 0.157)',
   },
   neonfin: {
     glow: 'rgba(255, 46, 146, 0.118)',
@@ -269,8 +269,8 @@ export const labelImage = (text, size, spacing, face) =>
     ctx.font = measure.font
     ctx.textBaseline = 'alphabetic'
     const fill = ctx.createLinearGradient(0, 0, w, 0)
-    fill.addColorStop(0, '#aa5cc3')
-    fill.addColorStop(1, '#00a4dc')
+    fill.addColorStop(0, '#ffffff') // Cabralflix: white to light gray, not Moonfin's purple and blue
+    fill.addColorStop(1, '#b3b3b3')
     ctx.fillStyle = fill
     // Each letter at the width of the run before it, so kerning stays as CSS has it.
     const baseline = Math.round(0.927734 * size)

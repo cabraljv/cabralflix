@@ -27,14 +27,14 @@ const GONE = {
   authorFont: 'roboto', previewFont: 'roboto', overviewFont: 'roboto', iconFont: 'roboto', t: '', text: '', label: '', fill: '#00000000', color: '#00000000',
 }
 const KINDS = ['card', 'person', 'chapter', 'studio', 'review', 'episode', 'track', 'pill', 'clear', 'empty']
-const REVIEW_RING = hex('#00a4dcff')
+const REVIEW_RING = hex('#e50914ff')
 const CLEAR_EDGE = hex('#ffffff33')
 const FADE = { duration: 150 }
 
 export default function TabCells(props) {
   const [cur, setCur] = createSignal(0)
   const [focused, setFocused] = createSignal(false)
-  const t = () => props.tokens || { accent: '#0a84ffff', focus: '#00a4dcff', badgeWatched: '#00a4dcff', onBadge: '#ffffffff' }
+  const t = () => props.tokens || { accent: '#e50914ff', focus: '#e50914ff', badgeWatched: '#e50914ff', onBadge: '#ffffffff' }
   const cells = () => props.cells || []
   const byK = createMemo(() => {
     const m = {}
@@ -359,7 +359,7 @@ export default function TabCells(props) {
                 height={at(k).h}
                 borderRadius={14}
                 color="#00000001"
-                border={{ width: 2, color: hex(t().accentRing || '#00a4dcb3') }}
+                border={{ width: 2, color: hex(t().accentRing || '#e50914b3') }}
               />
               <view x={12} y={12} width={260} height={at(k).thumbH} borderRadius={10} color="#1a1d22ff" clipping>
                 <view

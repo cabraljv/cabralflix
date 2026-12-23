@@ -206,7 +206,7 @@ export default function SettingsRow(props) {
               maxLines={m().bubbleLines > 1 ? 3 : 1}
               contain="width"
               textAlign="center"
-              color={on() ? p().strong : p().accent}
+              color={on() ? p().strong : p().accentInk}
             >
               {bubbleText() || ' '}
             </text>

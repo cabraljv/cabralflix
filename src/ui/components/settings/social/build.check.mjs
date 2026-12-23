@@ -57,6 +57,6 @@ assert.equal(B.tabScroll(tabs, 'a', 300, 0), 20, 'going back left reveals the fi
 
 // A color at an alpha.
 assert.equal(B.tint('#2196F3', 0.18), '#2196f32e')
-assert.equal(B.tint('nonsense', 1), '#00a4dcff')
+assert.equal(B.tint('nonsense', 1), '#e50914ff')
 
 console.log('build.js ok')

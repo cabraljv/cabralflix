@@ -66,9 +66,12 @@ export default function Trailer(props) {
     if (p && p.catch) p.catch(() => {})
   }
   // The segments come with the first stream and stay for the one that takes over from it.
-  const run = async (sources, source, resumeAt, kept) => {
+  const run = async (sources, source, resumeAt, kept, retried) => {
     const s = await sources.stream(source, 'Trailer', !kept).catch(() => null)
     if (gone) return
+    // Cabralflix: the first fetch can lose to the details page's background trailer, which was reading the same
+    // video; one more try before giving up.
+    if (!s && !retried && !kept) return setTimeout(() => !gone && run(sources, source, resumeAt, kept, true), 1500)
     if (!s) return fail()
     const segments = kept || s.segments
     detach()

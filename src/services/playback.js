@@ -546,9 +546,17 @@ export const getPlaybackInfo = async (itemId, options = {}) => {
 
 	const isLiveTV = options.isLiveTV || options.item?.Type === 'TvChannel';
 
+	// A caller can cap the resolution for one playback (the web app does it off the home network) on top of
+	// the user's Max Resolution setting; the narrower of the two wins.
+	const RESOLUTION_ORDER = ['res480p', 'res720p', 'res1080p', 'res2160p'];
+	const userResolution = RESOLUTION_ORDER.indexOf(storedSettings.maxVideoResolution);
+	const callerResolution = RESOLUTION_ORDER.indexOf(options.maxVideoResolution);
+	const tuningSettings = callerResolution >= 0 && (userResolution < 0 || callerResolution < userResolution)
+		? {...storedSettings, maxVideoResolution: options.maxVideoResolution}
+		: storedSettings;
 	let deviceProfile = applyProfileTuning(
 		options.deviceProfile || await getDeviceProfile(serverType, profileOptions, api),
-		storedSettings,
+		tuningSettings,
 		capabilities,
 		{isLiveTV}
 	);
@@ -687,6 +695,7 @@ export const getPlaybackInfo = async (itemId, options = {}) => {
 			audioStreamIndex: mediaSource.DefaultAudioStreamIndex,
 			subtitleStreamIndex: requestedSubtitleStreamIndex,
 			maxBitrate: options.maxBitrate,
+			maxVideoResolution: options.maxVideoResolution,
 			allowDirectPlay,
 			allowDirectStream,
 			serverCredentials: creds
@@ -908,6 +917,7 @@ export const getPlaybackInfo = async (itemId, options = {}) => {
 		audioStreamIndex: audioStreamIndex ?? mediaSource.DefaultAudioStreamIndex,
 		subtitleStreamIndex: requestedSubtitleStreamIndex,
 		maxBitrate: options.maxBitrate,
+		maxVideoResolution: options.maxVideoResolution,
 		allowDirectPlay,
 		allowDirectStream,
 		serverCredentials: creds
@@ -1030,6 +1040,7 @@ const siloPlaybackResult = async ({
 		audioStreamIndex: selectedAudio,
 		subtitleStreamIndex: requestedSubtitleStreamIndex,
 		maxBitrate: options.maxBitrate,
+		maxVideoResolution: options.maxVideoResolution,
 		allowDirectPlay,
 		allowDirectStream,
 		serverCredentials: creds

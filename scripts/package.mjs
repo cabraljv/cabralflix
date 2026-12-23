@@ -2,7 +2,7 @@
 // scripts/bootPage.mjs picking the bundle at launch.
 //
 // The release flavor (the default) carries the earlier Moonfin TV app's identity from packaging/,
-// org.moonfin.webos with its Luna service and MoonfinApp.moonfin with its Smart Hub service, so it
+// com.cabraljv.cabralflix (Cabralflix's id for Moonfin's org.moonfin.webos) with its Luna service and MoonfinApp.moonfin with its Smart Hub service, so it
 // installs over that app and keeps its storage. MOONFIN_FLAVOR=test keeps the side-by-side ids
 // (org.moonfin.solidtv, MnfnSolid1.Moonfin) and "SolidTV" in the title.
 //
@@ -91,7 +91,7 @@ if (target === 'webos') {
   tool('ares-package', ares)
   let ipk = join(out, `${appinfo.id}_${version}_all.ipk`)
   if (!test) {
-    const named = join(out, `Moonfin_webOS_v${version}.ipk`)
+    const named = join(out, `Cabralflix_webOS_v${version}.ipk`)
     renameSync(ipk, named)
     ipk = named
     // The Homebrew Channel's repository entry, in the shape earlier releases published it.
@@ -100,14 +100,14 @@ if (target === 'webos') {
       version,
       type: 'web',
       title: appinfo.title,
-      appDescription: 'Moonfin is an enhanced Jellyfin client for LG Smart TVs supporting webOS 3+',
-      iconUri: 'https://raw.githubusercontent.com/Moonfin-Client/Smart-TV/main/packaging/webos/icon-130.png',
-      sourceUrl: 'https://github.com/Moonfin-Client/Smart-TV',
+      appDescription: appinfo.appDescription,
+      iconUri: 'https://raw.githubusercontent.com/cabraljv/cabralflix/cabralflix/packaging/webos/icon-130.png',
+      sourceUrl: 'https://github.com/cabraljv/cabralflix',
       rootRequired: false,
-      ipkUrl: `Moonfin_webOS_v${version}.ipk`,
+      ipkUrl: `Cabralflix_webOS_v${version}.ipk`,
       ipkHash: { sha256: createHash('sha256').update(readFileSync(ipk)).digest('hex') },
     }
-    writeFileSync(join(out, 'org.moonfin.webos.manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
+    writeFileSync(join(out, 'com.cabraljv.cabralflix.manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
   }
   console.log(`${ipk} (${sizeOf(ipk)})`)
 } else {

@@ -74,7 +74,7 @@ export default function SubtitleSearch(props) {
   })
   const look = createMemo(() => {
     const t = theme()
-    return { fill: t.accentA(0.3), ring: t.focus || '#00a4dcff', glow: t.focusGlow, mark: t.accent, rule: t.os(0.08) }
+    return { fill: t.accentA(0.3), ring: t.focus || '#e50914ff', glow: t.focusGlow, mark: t.accent, rule: t.os(0.08) }
   })
   const cancelOn = () => Boolean(laid().cancel) && cur() === laid().cancel.idx
   const cancelY = () => (laid().cancel ? laid().cancel.y : 0)

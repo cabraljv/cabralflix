@@ -10,7 +10,7 @@ const TONES = {
   mangaCanon: ['#9ce8b4', '#2ecc7129', '#2ecc7180'],
   animeCanon: ['#9ecbff', '#3498db2e', '#3498db8c'],
   recap: ['#d3b4ff', '#9b59e82e', '#9b59e88c'],
-  subbed: ['#a9d8ff', '#00a4dc2e', '#00a4dc8c'],
+  subbed: ['#a9d8ff', '#e509142e', '#e509148c'],
   dubbed: ['#ffb3b3', '#e74c3c2e', '#e74c3c8c'],
   dual: ['#c4c9ff', '#7878ff2e', '#7878ff8c'],
 }

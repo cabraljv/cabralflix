@@ -1,44 +1,31 @@
 import {getPlatform} from '../platform';
 
 // Loads the platform's version of a module. The bundler only splits out an import it can
-// see, so every platform is spelled out rather than built from a name. A platform it
-// doesn't know gets the webOS one, which runs in a plain browser.
+// see, so every platform is spelled out rather than built from a name. The browser build has
+// its own video, profile and device modules, and shares webOS's others, which fall back to
+// plain browser APIs off the TV.
 const LOADERS = {
 	storage: {
-		tizen: () => import('@moonfin/platform-tizen/storage'),
 		webos: () => import('@moonfin/platform-webos/storage'),
-		vega: () => import('@moonfin/platform-vega/storage'),
-		xbox: () => import('@moonfin/platform-xbox/storage')
+		web: process.env.REACT_APP_PLATFORM === 'web' ? () => import('@moonfin/platform-web/storage') : null
 	},
 	video: {
-		tizen: () => import('@moonfin/platform-tizen/video'),
 		webos: () => import('@moonfin/platform-webos/video'),
-		vega: () => import('@moonfin/platform-vega/video'),
-		xbox: () => import('@moonfin/platform-xbox/video')
+		web: process.env.REACT_APP_PLATFORM === 'web' ? () => import('@moonfin/platform-web/video') : null
 	},
 	deviceProfile: {
-		tizen: () => import('@moonfin/platform-tizen/deviceProfile'),
 		webos: () => import('@moonfin/platform-webos/deviceProfile'),
-		vega: () => import('@moonfin/platform-vega/deviceProfile'),
-		xbox: () => import('@moonfin/platform-xbox/deviceProfile')
+		web: process.env.REACT_APP_PLATFORM === 'web' ? () => import('@moonfin/platform-web/deviceProfile') : null
 	},
 	deviceInfo: {
-		tizen: () => import('@moonfin/platform-tizen/deviceInfo'),
 		webos: () => import('@moonfin/platform-webos/deviceInfo'),
-		vega: () => import('@moonfin/platform-vega/deviceInfo'),
-		xbox: () => import('@moonfin/platform-xbox/deviceInfo')
+		web: process.env.REACT_APP_PLATFORM === 'web' ? () => import('@moonfin/platform-web/deviceInfo') : null
 	},
 	volume: {
-		tizen: () => import('@moonfin/platform-tizen/volume'),
-		webos: () => import('@moonfin/platform-webos/volume'),
-		vega: () => import('@moonfin/platform-vega/volume'),
-		xbox: () => import('@moonfin/platform-xbox/volume')
+		webos: () => import('@moonfin/platform-webos/volume')
 	},
 	countryCode: {
-		tizen: () => import('@moonfin/platform-tizen/countryCode'),
-		webos: () => import('@moonfin/platform-webos/countryCode'),
-		vega: () => import('@moonfin/platform-vega/countryCode'),
-		xbox: () => import('@moonfin/platform-xbox/countryCode')
+		webos: () => import('@moonfin/platform-webos/countryCode')
 	}
 };
 

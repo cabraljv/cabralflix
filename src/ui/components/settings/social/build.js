@@ -14,7 +14,7 @@ const content = () => COLUMN_W - 48
 
 // The badge color at an alpha, as '#rrggbbaa'.
 export const tint = (hex, alpha = 0.18) => {
-  const v = /^#?[0-9a-f]{6}$/i.test(String(hex || '').trim()) ? String(hex).trim().replace('#', '') : '00a4dc'
+  const v = /^#?[0-9a-f]{6}$/i.test(String(hex || '').trim()) ? String(hex).trim().replace('#', '') : 'e50914'
   const a = Math.round(alpha * 255).toString(16)
   return '#' + v.toLowerCase() + (a.length < 2 ? '0' + a : a)
 }

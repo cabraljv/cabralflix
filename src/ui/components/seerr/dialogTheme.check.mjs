@@ -23,7 +23,7 @@ const t = {
   status: { available: '#39ff14ff' }, fontFamily: 'roboto',
 }
 const WHITE = /^#ffffff/i
-const BLUE = /^#(00a4dc|8ec8f0)/i
+const BLUE = /^#(e50914|8ec8f0)/i
 const colorsOf = (d) => [
   ...d.texts.concat(d.spaced).map((x) => ['text ' + x.t, x.color]),
   ...d.icons.map((x) => ['icon ' + x.src, x.color]),

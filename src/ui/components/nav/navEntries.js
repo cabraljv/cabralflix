@@ -13,6 +13,8 @@ import { isLiveTvLibrary, librariesForNav } from '../../../utils/liveTvLibrary.j
 import { isGameLibrary } from '../../../utils/gameLibrary.js'
 import { isInGroup, state as partyState } from '../../../state/watchParty.js'
 import { friendsState } from './friends.js'
+import { TEXT_NAVBAR } from '../../../fork/cabralflix.js'
+import { textNavEntries } from '../../../fork/navEntries.js'
 
 const ICON_BY_COLLECTION_TYPE = {
   movies: 'movie_rounded',
@@ -67,6 +69,8 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     unreadCount: shell.unread,
     alwaysExpanded: s.navbarAlwaysExpanded === true,
     showClock: s.showClock !== false,
+    // Cabralflix: the text nav's Seerr pages.
+    seerrReady: !kids && !!(seerr.available || store.seerrAvailable),
   }
 }
 
@@ -77,6 +81,7 @@ const libraryEntry = (lib) => ({ key: `library:${lib._serverId || ''}:${lib._ser
 // `nowPlaying` adds Now Playing last for Reel and Mosaic while music plays. An entry that opens a
 // page has a view (the nav section id) and a route, and one that opens something else an action.
 export const navEntries = (vis, { side = false, splitLibraries = false, nowPlaying = false } = {}) => {
+  if (TEXT_NAVBAR) return textNavEntries(vis)
   const entries = []
   const add = (shown, entry) => {
     if (shown) entries.push(entry)
@@ -158,7 +163,7 @@ export const openEntry = (nav, entry) => {
   // being built on top of it.
   if (entry.route === '/home') return goHome(nav)
   if (entry.view) nav.$store.navSection = entry.view
-  if (entry.route) nav.$router.to(entry.route)
+  if (entry.route) nav.$router.to(entry.route, entry.data)
 }
 
 // The title Mosaic's Home tile shows: the media bar's first title with a backdrop. Home hands the

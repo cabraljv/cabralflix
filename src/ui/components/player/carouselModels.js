@@ -21,7 +21,7 @@ const RADIUS = Math.ceil(VISIBLE / 2) + 2
 export const SLOTS = 2 * RADIUS + 1
 const OVERLAY_H = PAD + 141 + 17 + CARD_H + PAD
 export const OVERLAY_Y = 1080 - OVERLAY_H
-const ACCENT = '#00a4dc'
+const ACCENT = '#e50914'
 
 const META_W = CARD_W - (16 + 11) * TV_CANVAS_SCALE
 const META_SEP = ' · '

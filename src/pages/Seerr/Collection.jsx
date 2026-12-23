@@ -13,11 +13,12 @@ import { lineCount } from '../../ui/components/player/look.js'
 import { advancedLayout, moveFocus, pickerDialog } from '../../ui/components/seerr/SeerrDialogLayout.js'
 import { advancedRows, resolveAdvanced } from '../../ui/components/seerr/SeerrDialogModels.js'
 import { focusNav } from '../../app/focus.js'
-import { router } from '../../app/router.js'
+import { router, current } from '../../app/router.js'
 import { getStore } from '../../state/store.js'
 import * as seerrApi from '../../services/seerrApi.js'
 import { MEDIA_STATUS } from '../../utils/seerrStatus.js'
 import { openSeerrItem } from './seerrModels.js'
+import { TEXT_NAVBAR } from '../../fork/cabralflix.js'
 import { focusScrollFor } from './browseGrid.js'
 import { firstSelectable, isPartRequestable, partStatus, partYear, sheetLayout } from './collectionParts.js'
 
@@ -27,7 +28,7 @@ import { firstSelectable, isPartRequestable, partStatus, partYear, sheetLayout }
 // picker draw over the nav.
 const NO_PICKS = { serverId: null, profileId: null, rootFolderId: null }
 const NONE = []
-const DOT = { available: '#22c55eff', requested: '#6366f1ff', pending: '#eab308ff' }
+const DOT = { available: '#22c55eff', requested: '#e50914ff', pending: '#eab308ff' }
 const CARD_PITCH = 244
 const ROW_W = 1776
 // The dialog's body sits under its title and line, and keeps 33px of padding under it.
@@ -35,8 +36,8 @@ const BODY_TOP = 108
 const BODY_MAX = 1000 - BODY_TOP - 34.4
 const COVER = { resizeMode: { type: 'cover' } }
 const WHITE_RING = { width: 3, color: hex('#ffffffff') }
-const ROW_RING = { width: 1.67, color: hex('#00a4dcff') }
-const BUTTON_RING = { width: 3.34, color: hex('#00a4dcff') }
+const ROW_RING = { width: 1.67, color: hex('#e50914ff') }
+const BUTTON_RING = { width: 3.34, color: hex('#e50914ff') }
 const DOT_EDGE = { width: 1, color: hex('#0000008c') }
 const SHEET_EDGE = { width: 1, color: hex('#ffffff33') }
 
@@ -168,10 +169,10 @@ export default function Collection(props) {
         ink: focused ? '#000000de' : r.enabled ? '#ffffffff' : '#ffffff61',
         font: fontFor(r.label),
         icon: r.kind === 'toggle' ? (r.on ? 'toggleOn' : 'toggleOff') : r.on ? 'checkBox' : 'checkBoxBlank',
-        iconColor: focused ? '#000000de' : r.on ? '#00a4dcff' : '#ffffff61',
+        iconColor: focused ? '#000000de' : r.on ? '#e50914ff' : '#ffffff61',
         labelX: r.kind === 'all' ? 71 : r.kind === 'toggle' || r.kind === 'quota' ? 14 : 70,
         labelW: r.kind === 'toggle' ? 547 : r.trailing ? 468 : 567,
-        trailingColor: focused ? '#000000de' : r.available ? '#81c784ff' : '#90caf9ff',
+        trailingColor: focused ? '#000000de' : r.available ? '#81c784ff' : '#ffffffb3',
       }
     })
   })
@@ -187,7 +188,7 @@ export default function Collection(props) {
       { key: 'cancel', x: 0, label: $L('Cancel'), fill: '#ffffff1a', ink: '#ffffffff', focused: s.focusId === 'cancel' },
       {
         key: 'request', x: 336, label: $L('Request {count} movies').replace('{count}', count),
-        fill: off ? '#ffffff1f' : '#6366f1ff', ink: off ? '#ffffff61' : '#ffffffff', focused: s.focusId === 'request',
+        fill: off ? '#ffffff1f' : '#e50914ff', ink: off ? '#ffffff61' : '#ffffffff', focused: s.focusId === 'request',
       },
     ]
   }
@@ -364,7 +365,24 @@ export default function Collection(props) {
       spinner.animate({ rotation: Math.PI * 2 }, { duration: 1000, easing: 'linear', loop: true }).start()
     }),
   )
-  createEffect(on(props.page.active, (a) => a && (store.navSection = 'seerr')))
+  // Cabralflix: the page draws from the top, so the top nav hides while it's on top, as on Details. It hides
+  // after the page it covers has had its say (Details shows the nav as it's covered), and the page that comes
+  // back on top sets its own.
+  createEffect(
+    on(props.page.active, (a) => {
+      if (!a) {
+        // A page under it with no nav rule of its own (the catalog rows) gets the nav back.
+        const own = /^\/(details|seerr\/item|seerr\/collection|player|trailer)\//
+        if (TEXT_NAVBAR) setTimeout(() => !own.test((current() || {}).path || '') && (store.navVisible = true), 0)
+        return
+      }
+      store.navSection = 'seerr'
+      if (TEXT_NAVBAR) setTimeout(() => props.page.active() && (store.navVisible = false), 0)
+    }),
+  )
+  onCleanup(() => {
+    if (TEXT_NAVBAR) store.navVisible = true
+  })
   onMount(() => {
     store.navSection = 'seerr'
     if (root) root.setFocus()
@@ -381,7 +399,7 @@ export default function Collection(props) {
       color="#000000ff"
       onUp={() => {
         if (zone() === 'parts' && showRequest()) setZone('button')
-        else if (!navOnLeft()) return focusNav()
+        else if (!navOnLeft() && !TEXT_NAVBAR) return focusNav()
         return true
       }}
       onDown={() => {
@@ -436,7 +454,7 @@ export default function Collection(props) {
               {h().overview}
             </text>
             <view x={72} y={h().buttonY} width={h().buttonW} height={67} pivot={0.5} scale={buttonFocused() ? 1.03 : 1} alpha={showRequest() ? 1 : 0}>
-              <view width={h().buttonW} height={67} borderRadius={10} color="#00a4dcff" />
+              <view width={h().buttonW} height={67} borderRadius={10} color="#e50914ff" />
               <view width={h().buttonW} height={67} borderRadius={10} color="#00000000" border={WHITE_RING} alpha={buttonFocused() ? 1 : 0} />
               <text x={37} y={19} fontFamily={buttonFont} fontSize={24} lineHeight={33} color="#ffffffff">
                 {h().buttonLabel}
@@ -584,7 +602,7 @@ export default function Collection(props) {
                     <Texts list={advanced() ? oneLine(advanced().spaced) : NONE} />
                     <view>
                       <Show when={advSpin()} keyed>
-                        {(sp) => <view ref={spinner} x={sp.x} y={sp.y} width={sp.w} height={sp.h} pivot={0.5} src="spinner/arc.webp" color="#00a4dcff" />}
+                        {(sp) => <view ref={spinner} x={sp.x} y={sp.y} width={sp.w} height={sp.h} pivot={0.5} src="spinner/arc.webp" color="#e50914ff" />}
                       </Show>
                     </view>
                   </view>

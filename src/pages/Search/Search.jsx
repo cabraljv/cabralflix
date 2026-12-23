@@ -14,13 +14,12 @@ import * as seerrApi from '../../services/seerrApi.js'
 import { getFromStorage, saveToStorage } from '../../services/storage.js'
 import { withoutBlockedItems } from '../../services/parentalControls.js'
 import {
-  groupSearchResults, aspectClassForType, isCircleType, filterByName, fetchAllGames, filterGames, searchLibrary,
+  groupSearchResults, aspectClassForType, isCircleType, filterByName, searchLibrary,
 } from '../../utils/searchGroups.js'
 import { focusScroll, searchArtworkOptions, searchArtworkSource } from './searchWindow.js'
 import { getImageUrl } from '../../utils/helpers.js'
 import { showsWatchedCheck } from '../../utils/playedState.js'
 import { episodeLine } from '../../utils/liveTvGuide.js'
-import { isGameLibrary, resolveGameLibraryId } from '../../utils/gameLibrary.js'
 import { isKidsMode } from '../../utils/kidsMode.js'
 import { closeNativeInput, openNativeInput, usesNativeKeyboard } from '../../ui/components/account/nativeInput.js'
 import * as settings from '../../state/settings.js'
@@ -29,7 +28,6 @@ import { getStore } from '../../state/store.js'
 import { router } from '../../app/router.js'
 import { focusNav } from '../../app/focus.js'
 import { routeForItem } from '../../state/libraryRoutes.js'
-import { relatedCard, gamePath } from '../Games/gameModels.js'
 import { openSeerrItem } from '../Seerr/seerrModels.js'
 import * as connectionPool from '../../services/connectionPool.js'
 import { unifiedMode } from '../../ui/components/library/multiServer.js'
@@ -41,8 +39,8 @@ import { listenRemoteSearch, pendingRemoteSearch } from './remoteSearch.js'
 import { menuHold } from '../../ui/components/modals/menuHold.js'
 import { initialCardCount } from '../../utils/rowWindow.js'
 
-// The route isn't kept alive, so coming back from a result opens a fresh Search. Recent searches
-// stay on this device.
+// Cabralflix: the route is kept alive, so Back from a result lands on the same query and results. Recent searches
+// stay on this device, saved when a result is opened.
 const SEARCH_DEBOUNCE_MS = 400
 const MIN_SEARCH_LENGTH = 2
 const GLOBAL_FETCH_LIMIT = 240
@@ -167,16 +165,9 @@ const seerrCard = (item, idx) => {
   }, idx)
 }
 
-const gameCard = (game, idx) => {
-  const card = relatedCard(resolveGameLibraryId(game._library), game, null)
-  card.key = `g-${game.id}-${idx}`
-  card.kind = 'game'
-  card.idx = idx
-  return card
-}
 
 const cardsFor = (kind, items, serverUrl, watchedColor, ctx) =>
-  items.map((it, i) => (kind === 'seerr' ? seerrCard(it, i) : kind === 'game' ? gameCard(it, i) : jellyfinCard(it, i, serverUrl, watchedColor, ctx)))
+  items.map((it, i) => (kind === 'seerr' ? seerrCard(it, i) : jellyfinCard(it, i, serverUrl, watchedColor, ctx)))
 
 // A game card carries a 12px margin all round, inside the row's 20px gap.
 const stepOf = (card) => (card.kind === 'game' ? card.w + 24 + CARD_GAP : card.w + CARD_GAP)
@@ -203,7 +194,7 @@ export default function Search(props) {
   const [nativeOpen, setNativeOpen] = createSignal(false)
   const [unified, setUnified] = createSignal(false)
   const [caretOn, setCaretOn] = createSignal(true)
-  const placeholder = $L('Search movies, shows, music, and more...')
+  const placeholder = $L('Search movies and shows...')
   const clearLabel = $L('Clear')
   const clearW = Math.round(textWidth(clearLabel, 16) + 42)
   const font = uiFont()
@@ -233,10 +224,10 @@ export default function Search(props) {
     groups().reduce((sum, g) => sum + g.items.length, 0) + seerrResults().length + gameResults().length + smartItems().length + smartSeerr().length
   const hasResults = () => totalCount() > 0
   const tabs = createMemo(() => {
-    const list = []
+    // Cabralflix: All first, then the catalog.
+    const list = [{ id: 'all', label: `${$L('All')}: ${totalCount()}` }]
     if (seerrResults().length) list.push({ id: 'seerr', label: `${seerrLabel()}: ${seerrResults().length}` })
     if (gameResults().length) list.push({ id: 'games', label: `${$L('Games')}: ${gameResults().length}` })
-    list.push({ id: 'all', label: `${$L('All')}: ${totalCount()}` })
     groups().forEach((g) => list.push({ id: g.key, label: `${g.title}: ${g.items.length}` }))
     return list
   })
@@ -350,7 +341,7 @@ export default function Search(props) {
     if (hasResults() || showRecent()) return null
     if (loading()) return null
     if (query().trim().length < MIN_SEARCH_LENGTH) {
-      return { k: 'empty', title: $L('Search for content'), sub: $L('Find movies, TV shows, music, and more'), y: 454 }
+      return { k: 'empty', title: $L('Search for content'), sub: $L('Find movies and TV shows'), y: 454 }
     }
     return { k: 'none', title: $L('No results found'), sub: $L('Try a different search term'), y: 348 }
   })
@@ -548,19 +539,13 @@ export default function Search(props) {
           if (found.length && id === my.req) showResults(found)
         })
       }
-      remember(q)
+      // Cabralflix: a query is remembered once a result is opened from it (openCard), not on every pause in typing.
       // Focus goes to the All tab unless a keyboard has the field.
       if (!kbOpen() && !nativeOpen()) later(() => hasResults() && !remoteActive() && focusAllTab(), 50)
-      // Seerr and games load after the library results so the rows appear first.
+      // Seerr loads after the library results so the rows appear first.
       if (!isStudioQuery && !isKidsMode(s)) addSeerr(q, id)
       else setSeerrResults([])
-      if (my.gameLibs.length && !isStudioQuery) {
-        if (!my.allGames) my.allGames = await fetchAllGames(my.gameLibs)
-        if (id !== my.req) return
-        setGameResults(filterGames(my.allGames, q))
-      } else {
-        setGameResults([])
-      }
+      setGameResults([])
     } catch (e) {
       if (id !== my.req) return
       console.error('[search] failed', e)
@@ -577,7 +562,8 @@ export default function Search(props) {
     try {
       const res = await seerrApi.search(q)
       if (id !== my.req) return
-      const found = ((res && res.results) || []).filter((r) => r.mediaType !== 'person').slice(0, SEERR_CAP)
+      // Cabralflix: adult titles stay out of the household's search.
+      const found = ((res && res.results) || []).filter((r) => r.mediaType !== 'person' && !r.adult).slice(0, SEERR_CAP)
       setSeerrResults(found)
       if (props.preferRequests && found.length) {
         // Requests arrive after the rest, so the search moves over to them unless another tab was picked.
@@ -727,11 +713,9 @@ export default function Search(props) {
     setScroll(focusScroll(scroll(), top + musicTop(), top + card.h + musicTop(), old ? old.contentH : contentH()))
   }
   const openCard = (card) => {
+    const q = query().trim()
+    if (q.length >= MIN_SEARCH_LENGTH) remember(q)
     if (card.kind === 'seerr') return openSeerrItem(router, card.raw)
-    if (card.kind === 'game') {
-      const game = card.raw
-      return router.to(gamePath(resolveGameLibraryId(game._library), game.id), { game })
-    }
     const [path, data] = routeForItem(card.raw)
     router.to(path, data)
   }
@@ -750,13 +734,10 @@ export default function Search(props) {
     focusZone()
     const stored = await getFromStorage(RECENT_SEARCHES_KEY).catch(() => null)
     if (Array.isArray(stored)) setRecent(stored)
-    // Game and Live TV libraries widen what a search looks through.
+    // A Live TV library widens what a search looks through.
     try {
       const views = await api.getLibraries()
       const libs = (views && views.Items) || []
-      my.gameLibs = libs
-        .filter((lib) => isGameLibrary(lib.Id, lib.CollectionType, lib.Name))
-        .map((lib) => ({ ...lib, Id: resolveGameLibraryId(lib) }))
       my.hasLiveTv = libs.some((lib) => lib.CollectionType === 'livetv')
     } catch (e) {
       // A search still runs without them.
@@ -958,7 +939,7 @@ export default function Search(props) {
             <text fontFamily={boldFont} fontSize={24} lineHeight={33} x={left() + 100} y={310 + shift24} color="#ffffffe6">
               {$L('Recent Searches')}
             </text>
-            <view x={1820 - clearW} y={308} width={clearW} height={37} borderRadius={6} color={clearFocused() ? '#00a4dc' : '#00a4dc00'}>
+            <view x={1820 - clearW} y={308} width={clearW} height={37} borderRadius={6} color={clearFocused() ? '#e50914' : '#e5091400'}>
               <text fontFamily={font} fontSize={16} x={21} y={9} color={clearFocused() ? '#ffffffe6' : '#ffffff99'}>
                 {clearLabel}
               </text>
@@ -974,8 +955,8 @@ export default function Search(props) {
                 width={chip.w}
                 height={47}
                 borderRadius={24}
-                color={chipFocused(chip.i) ? '#00a4dc' : '#ffffff1a'}
-                border={{ width: 1, color: hex(chipFocused(chip.i) ? '#00a4dc' : '#ffffff26') }}
+                color={chipFocused(chip.i) ? '#e50914' : '#ffffff1a'}
+                border={{ width: 1, color: hex(chipFocused(chip.i) ? '#e50914' : '#ffffff26') }}
               >
                 <text fontFamily={chip.font} fontSize={18} x={25} y={13} maxWidth={chip.max} maxLines={1} color="#ffffffe6">
                   {chip.term}

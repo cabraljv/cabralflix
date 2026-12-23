@@ -5,6 +5,7 @@ import { artLoaded, noteArt, warmArt } from '../home/cards.js'
 import { lineCount } from '../games/wrap.js'
 import { uiFont, cssShift, textWidth } from '../../text.js'
 import { tx } from '../../fx.js'
+import { rtCritics } from '../../../fork/rtRatings.js'
 
 // A Modern title row on Seerr Discover: the title at the screen's inset, posters 28px apart, and
 // the focused one parked at the leading edge and grown to its wide art with the ratings and
@@ -46,6 +47,8 @@ export default function SeerrMediaRow(props) {
   const isFocused = createSelector(focusAt)
   const isOpen = createSelector(openAt)
   const extra = () => (openAt() >= 0 ? L().openW - L().posterW : 0)
+  // A Top 10 numeral: tall as most of the poster; the two-digit 10 smaller, so it fits the room beside its poster.
+  const rankSize = (rank) => Math.round(L().posterH * (rank === 10 ? 0.6 : 0.78))
   const shown = createMemo(() => cards().slice(Math.max(0, cur() - BEHIND), cur() + AHEAD))
   const pad = () => L().inset + 6
   const laneW = () => {
@@ -55,7 +58,8 @@ export default function SeerrMediaRow(props) {
   const scroll = () => {
     const c = card()
     if (!c) return 0
-    return Math.max(0, Math.min(c.x, pad() + laneW() + PAD_RIGHT - 1920))
+    // A Top 10 card keeps its numeral in view.
+    return Math.max(0, Math.min(c.x - (c.rankW || 0), pad() + laneW() + PAD_RIGHT - 1920))
   }
   // The grown card's text reaches to the scroller's right padding.
   const detailsW = () => {
@@ -64,7 +68,21 @@ export default function SeerrMediaRow(props) {
     return Math.max(L().openW, 1920 - PAD_RIGHT - (pad() + c.x - scroll()))
   }
   const overview = () => (openAt() >= 0 && card() ? card().overview || '' : '')
-  const ratingsItem = createMemo(() => (openAt() >= 0 && card() ? card().raw : null))
+  // The open card's title, with its Rotten Tomatoes critics score once Seerr has it (catalog titles have none of
+  // their own), so the ratings line shows the tomato next to the stars.
+  const [rt, setRt] = createSignal(null)
+  const openItem = createMemo(() => (openAt() >= 0 && card() ? card().raw : null))
+  createEffect(
+    on(openItem, (it) => {
+      if (!it) return
+      rtCritics(it).then((score) => score != null && setRt({ id: it.Id, score }))
+    }),
+  )
+  const ratingsItem = createMemo(() => {
+    const it = openItem()
+    const r = rt()
+    return it && r && r.id === it.Id && it.CriticRating == null ? { ...it, CriticRating: r.score } : it
+  })
   const textTop = () => L().posterH + 10 + 29 + 27 + 7
   // Where the overview's line box starts under the text's top: 7px down, or 3px under the ratings,
   // whose box draws 4px shorter than the row reports.
@@ -158,6 +176,20 @@ export default function SeerrMediaRow(props) {
           <view width={spanW()} height={spanH()}>
             <For each={shown()}>
               {(c) => (
+                <>
+                {c.rank ? (
+                  <text
+                    x={c.x + (openAt() >= 0 && c.idx > openAt() ? extra() : 0) - (c.rank === 10 ? c.rankW + GAP - 4 : c.rankW + 6)}
+                    y={L().posterH - rankSize(c.rank)}
+                    fontFamily={titleFont}
+                    fontSize={rankSize(c.rank)}
+                    lineHeight={Math.round(rankSize(c.rank) * 1.03)}
+                    letterSpacing={c.rank === 10 ? -Math.round(rankSize(10) * 0.14) : 0}
+                    color={isFocused(c.idx) ? '#ffffffcc' : '#ffffff4d'}
+                  >
+                    {String(c.rank)}
+                  </text>
+                ) : null}
                 <SeerrPosterCard
                   x={c.x + (openAt() >= 0 && c.idx > openAt() ? extra() : 0)}
                   card={c}
@@ -169,6 +201,7 @@ export default function SeerrMediaRow(props) {
                   ringW={4}
                   openMs={L().openMs}
                 />
+                </>
               )}
             </For>
           </view>

@@ -15,7 +15,7 @@ import { tx } from '../../fx.js'
 const LINE = { header: 27 * 1.17, note: 20 * 1.17, label: 25.7 }
 const SHIFT = { header: 0, note: 1.5, label: 1.5 }
 const COLOR = { header: '#ffffffff', note: '#ffffff8a', label: '#ffffff8a' }
-const BORDER = { width: 1, color: hex('#8ec8f054') }
+const BORDER = { width: 1, color: hex('#ffffff33') }
 const EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
 export default function PlaybackInfo(props) {

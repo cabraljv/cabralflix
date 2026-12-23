@@ -20,6 +20,9 @@ import { splitAdditionalParts } from '../extraCategories.js'
 import { sortLabel } from '../nouveau/nouveauCollectionSort.js'
 import { collectionPlaylistItems } from '../collectionPlaylist.js'
 import { captionHeight } from './caption.js'
+import { seasonsTabCells } from '../../../fork/details/seasonsTab.js'
+import { DETAIL_TABS_FIRST } from '../../../fork/cabralflix.js'
+import { getImageUrl as tmdbImageUrl } from '../../../services/seerrApi.js'
 
 const GRID_GAP = 30
 export const MEDIA = { portrait: { w: 240, h: 360, labels: 90 }, square: { w: 240, h: 240, labels: 90 }, landscape: { w: 384, h: 216, labels: 90 } }
@@ -34,6 +37,8 @@ export const tabsFor = (d) => {
   const showsDetails = d.showsSection('mediaInfo') && (t === 'Book' || (d.supportsMediaSourceSelection && d.mediaSource && d.mediaSource.MediaStreams && d.mediaSource.MediaStreams.length))
   const collectionLabel = d.collectionSections.length > 1 ? $L('Collections') : d.collectionSections[0] && d.collectionSections[0].name
   if (t === 'Series' && d.seasons.length) list.push({ id: 'seasons', label: $L('Seasons') })
+  // Cabralflix: a series only in Seerr lists its seasons and their TMDB episodes.
+  if (d.cfSeasons) list.push({ id: 'cfSeasons', label: $L('Seasons') })
   if (listsEpisodes && d.episodes.length) list.push({ id: 'episodes', label: $L('Episodes') })
   if (t === 'Person') {
     if (d.personMovies.length) list.push({ id: 'movies', label: $L('Movies') })
@@ -55,7 +60,9 @@ export const tabsFor = (d) => {
   if (d.similar.length) list.push({ id: 'similar', label: $L('More Like This') })
   if (d.reviews.length) list.push({ id: 'reviews', label: $L('Reviews') })
   if (d.seerr.hasTabContent) list.push({ id: 'seerr', label: d.seerr.displayName })
-  return list
+  // Cabralflix: recommendations (and a season's episodes) before the cast, as core's page has them.
+  const head = DETAIL_TABS_FIRST.filter((id) => list.some((x) => x.id === id)).map((id) => list.find((x) => x.id === id))
+  return head.concat(list.filter((x) => DETAIL_TABS_FIRST.indexOf(x.id) < 0))
 }
 
 // Equal cells wrapped into rows across the content width.
@@ -217,6 +224,12 @@ export const layoutTab = (id, d) => {
       const cells = episodeCells(d.episodes, d.item.Type === 'Episode' ? d.item : null, d.settings, width, d.animeSeries)
       out.kind = 'list'
       put(cells, cells.length ? cells[cells.length - 1].y + cells[cells.length - 1].h : 0)
+      break
+    }
+    case 'cfSeasons': {
+      const r = seasonsTabCells(d.cfSeasons, width, (items) => episodeCells(items, null, d.settings, width, null), { textWidth, fontFor }, (p) => tmdbImageUrl(p, 'w300'))
+      out.kind = 'list'
+      put(r.cells, r.height)
       break
     }
     case 'movies': return (put(...Object.values(grid(d.personMovies, 'portrait'))), out)

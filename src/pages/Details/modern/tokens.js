@@ -20,7 +20,7 @@ export const detailTokens = () => {
     surfaceA: (a) => withAlpha(t.surface, a),
     accentA: (a) => withAlpha(t.accent, a),
     // The current episode's ring keeps this blue in every theme.
-    accentRing: '#00a4dcb3',
+    accentRing: '#e50914b3',
     isPixel: t.isPixel,
     isGlass: t.isGlass,
   }

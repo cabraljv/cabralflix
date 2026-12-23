@@ -34,7 +34,7 @@ const LOOK = {
 const MAX_H = 926
 const FADE = { duration: 200, easing: 'ease' }
 const SLIDE = { duration: 300, easing: 'ease' }
-const DEFAULT_TOKENS = { accent: '#0a84ffff', accentA: () => '#0a84ff4d', os: () => '#ffffff14', onBackground: '#ffffffff' }
+const DEFAULT_TOKENS = { accent: '#e50914ff', accentA: () => '#e509144d', os: () => '#ffffff14', onBackground: '#ffffffff' }
 
 const layoutSheet = (sh) => {
   const L = LOOK[sh.variant || 'track'] || LOOK.track

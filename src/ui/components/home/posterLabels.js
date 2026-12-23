@@ -5,7 +5,7 @@ import { POSTER_LABEL_FLAGS } from './posterLabelFlags.js'
 
 // Label sizes are points on an 1150 wide layout, and this app lays out at 1920.
 const POINT_SCALE = 1920 / 1150
-const FALLBACK_COLOR = '#2563EB'
+const FALLBACK_COLOR = '#E50914'
 const LINE_HEIGHT = 1.2
 const SIZES = { small: 0.8, medium: 1, large: 1.25, xlarge: 1.5 }
 const STACK_GAP = 6

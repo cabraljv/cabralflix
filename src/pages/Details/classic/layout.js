@@ -92,7 +92,7 @@ const metaItems = (d) => {
 }
 
 // The upcoming badge keeps its blue on every theme.
-const BADGE_FILL = { rating: null, continuing: '#2e7d32ff', ended: '#b71c1cff', upcoming: '#00a4dcff' }
+const BADGE_FILL = { rating: null, continuing: '#2e7d32ff', ended: '#b71c1cff', upcoming: '#e50914ff' }
 
 // Each item after the first is led by a bullet, wrapped with 6px between lines.
 // Returns the items placed relative to the block's top left, and its size.

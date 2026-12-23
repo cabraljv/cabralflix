@@ -1,14 +1,14 @@
 import { For, createEffect, createMemo, createSignal, on } from 'solid-js'
-import { fontFor, uiFont, textWidth } from '../../text.js'
+import { cssShift, fontFor, uiFont, textWidth } from '../../text.js'
 import { theme, shadowColor } from '../../theme.js'
 import { hex } from '../../color.js'
 import { autocropLogoUrl } from '../../../utils/logoAutocrop.js'
 import { keyed } from '../library/pageKit.js'
 import TrickplayPreview from './TrickplayPreview.jsx'
 import SubtitleFetchIndicator from './SubtitleFetchIndicator.jsx'
-import { BAR, BTN, LIVE_BTN, bottomLayout, buttonXs, logoCrop, logoHeight, topLayout } from './osdLayout.js'
+import { BAR, BTN, LIVE_BTN, NETFLIX, bottomLayout, buttonXs, logoCrop, logoHeight, netflixLayout, netflixXs, topLayout } from './osdLayout.js'
 
-const ACTIVE = '#00a4dc'
+const ACTIVE = '#e50914'
 const CLEAR = '#00000000'
 const FADE = { duration: 300, easing: 'ease' }
 const RING_FADE = { duration: 200, easing: 'ease' }
@@ -28,12 +28,16 @@ const CHIP_BORDER = { width: 1, color: hex('#ffffff1a') }
 // shown, dim, progress, buffered, tp, pos, dur, step, seeking, fetching, and barColors ({ track, fill, thumb })
 // in place of the theme's for the settings preview, which also sets held to draw the focused button without
 // focus. The node has setRow(row), focusRow(row) and warmAt(ms).
+// Cabralflix: `netflix` ({ title, remaining }) draws video's controls as core's Netflix-style bar: no top bar, the
+// seek bar with the time left beside it, and the buttons (top on the left, bottom on the right) around the title.
 export default function PlayerOsd(props) {
   const [row, setRow] = createSignal('bottom')
   const [cur, setCur] = createSignal(0)
   const [active, setActive] = createSignal(false)
   const [ringA, setRingA] = createSignal(0)
   const [ringB, setRingB] = createSignal(0)
+  const [ringWA, setRingWA] = createSignal(0)
+  const [ringWB, setRingWB] = createSignal(0)
   const [flip, setFlip] = createSignal(false)
   const [logoSrc, setLogoSrc] = createSignal('')
   const [logoAspect, setLogoAspect] = createSignal(0)
@@ -44,6 +48,8 @@ export default function PlayerOsd(props) {
 
   const t = () => theme()
   const isLive = createMemo(() => !!(props.head && props.head.live))
+  const nf = createMemo(() => !isLive() && !!props.netflix)
+  const barW = () => (nf() ? NETFLIX.BAR_W : BAR.W)
   const list = createMemo(() => {
     const b = props.buttons || { top: [], bottom: [] }
     return b.top.concat(b.bottom)
@@ -86,6 +92,7 @@ export default function PlayerOsd(props) {
   const lay = createMemo(() => {
     const s = props.slots || { above: [], below: [] }
     const live = props.live
+    if (nf()) return netflixLayout({ fetching: !!props.fetching })
     return bottomLayout({
       live: isLive(),
       above: s.above.some((x) => x !== ''),
@@ -97,20 +104,28 @@ export default function PlayerOsd(props) {
     })
   })
   const slot = (where, i) => {
+    if (nf()) return ''
     const s = props.slots
     return (s && s[where] && s[where][i]) || ''
   }
+  // Cabralflix: in the Netflix-style bar the right group are labeled pills (Audio & Subtitles, More...).
+  const labeledW = (btn) => Math.round(20 + 34 + 12 + textWidth(btn.label || '', 24, 'bold') + 26)
   const btns = createMemo(() => {
     const b = props.buttons || { top: [], bottom: [] }
     const sz = size()
-    const xs = buttonXs(b.top.length, b.bottom.length, sz)
+    const widths = list().map((btn, n) => (nf() && n >= b.top.length ? labeledW(btn) : sz))
+    const xs = nf() ? netflixXs(b.top.length, widths.slice(b.top.length), sz).xs : buttonXs(b.top.length, b.bottom.length, sz)
     const icon = isLive() ? 36 : 42
     return list().map((btn, n) => ({
       key: btn.id,
       x: xs[n],
+      w: widths[n],
+      labeled: widths[n] !== sz,
+      label: btn.label || '',
       src: `icons/${btn.icon}.webp`,
-      ix: (sz - icon) / 2,
-      is: icon,
+      ix: widths[n] !== sz ? 20 : (sz - icon) / 2,
+      iy: widths[n] !== sz ? (sz - 34) / 2 : (sz - icon) / 2,
+      is: widths[n] !== sz ? 34 : icon,
       color: btn.color || (btn.active ? ACTIVE : '#ffffff'),
       alpha: btn.disabled ? 0.3 : 1,
       chip: isLive(),
@@ -120,34 +135,49 @@ export default function PlayerOsd(props) {
   const focusBtn = () => ((active() || props.held) && row() === 'bottom' ? list()[cur()] || null : null)
   const tip = createMemo(() => {
     const b = focusBtn()
-    const x = b ? (btns()[cur()] || {}).x + size() / 2 : 0
+    const bb = btns()[cur()] || {}
+    // A labeled pill says what it is; only the round icons get a tooltip.
+    if (bb.labeled) return { on: false, label: ' ', x: 0, w: 0 }
+    const x = b ? bb.x + size() / 2 : 0
     const w = b ? textWidth(b.label, 18, 'bold') + 32 : 0
-    return { on: !!b, label: (b && b.label) || ' ', x: x - w / 2, w }
+    return { on: !!b, label: (b && b.label) || ' ', x: Math.max(12, Math.min(1908 - w, x - w / 2)), w }
   })
+  // Cabralflix: the Netflix-style bar's focus is a plain, quiet gray disc, with no ring around it.
   const ring = createMemo(() =>
-    isLive() ? { fill: '#00a4dc4d', border: { width: 1, color: hex(t().focus) } } : { fill: '#ffffff38', border: { width: 3, color: hex('#ffffff') } }
+    isLive()
+      ? { fill: '#e509144d', border: { width: 1, color: hex(t().focus) } }
+      : nf()
+        ? { fill: '#ffffff29', border: { width: 0, color: hex('#ffffff00') } }
+        : { fill: '#ffffff38', border: { width: 3, color: hex('#ffffff') } }
   )
   const ringAlpha = () => {
     const b = focusBtn()
     return b && b.disabled ? 0.3 : 1
   }
   const barFocused = () => active() && row() === 'progress'
-  const thumbX = () => BAR.X + BAR.W * (props.progress || 0)
+  const thumbX = () => BAR.X + barW() * (props.progress || 0)
+  const nfTitle = createMemo(() => {
+    const b = props.buttons || { top: [], bottom: [] }
+    const at = netflixXs(b.top.length, b.bottom.length, size())
+    const title = (props.netflix && props.netflix.title) || ''
+    return { x: at.titleX, w: at.titleW, text: title, font: fontFor(title, 'bold') }
+  })
   const liveProgress = () => (props.live && props.live.progress) || 0
   const liveWindow = () => !!(props.live && props.live.window)
 
   const moveTo = (i) => {
     const x = (btns()[i] || {}).x || 0
+    const w = (btns()[i] || {}).w || size()
     // Already there: the showing ring only needs to sit on the button, which a new model can move.
     if (i === cur()) {
-      if (flip()) setRingB(x)
-      else setRingA(x)
+      if (flip()) setRingB(x), setRingWB(w)
+      else setRingA(x), setRingWA(w)
       return
     }
     const f = !flip()
     setFlip(f)
-    if (f) setRingB(x)
-    else setRingA(x)
+    if (f) setRingB(x), setRingWB(w)
+    else setRingA(x), setRingWA(w)
     setCur(i)
   }
   // Focusing the button row lands on play and pause.
@@ -167,8 +197,9 @@ export default function PlayerOsd(props) {
         const c = Math.max(0, i)
         setCur(c)
         const x = (btns()[c] || {}).x || 0
-        if (flip()) setRingB(x)
-        else setRingA(x)
+        const w = (btns()[c] || {}).w || size()
+        if (flip()) setRingB(x), setRingWB(w)
+        else setRingA(x), setRingWA(w)
       },
       { defer: true }
     )
@@ -246,7 +277,7 @@ export default function PlayerOsd(props) {
         return true
       }}
     >
-      <view width={1920} height={1080} color="#0000004d" />
+      <view alpha={nf() ? 0 : 1} width={1920} height={1080} color="#0000004d" />
       <TrickplayPreview
         cover
         tp={props.tp}
@@ -256,10 +287,11 @@ export default function PlayerOsd(props) {
         visible={props.seeking}
         warm={props.shown}
         barY={lay().barY}
+        barW={barW()}
       />
 
-      <view width={1920} height={top().height} colorTop="#000000de" colorBottom="#00000000" />
-      <view alpha={top().logo ? 1 : 0} x={24} y={12} width={top().logoW} height={top().logoH} clipping>
+      <view alpha={nf() ? 0 : 1} width={1920} height={top().height} colorTop="#000000de" colorBottom="#00000000" />
+      <view alpha={top().logo && !nf() ? 1 : 0} x={24} y={12} width={top().logoW} height={top().logoH} clipping>
         <view src={logoSrc()} x={logoImg().x} y={logoImg().y} width={logoImg().w} height={logoImg().h} />
       </view>
       <view
@@ -276,7 +308,7 @@ export default function PlayerOsd(props) {
         }}
       />
       <text
-        alpha={!isLive() && top().secondary ? 1 : 0}
+        alpha={!isLive() && !nf() && top().secondary ? 1 : 0}
         fontFamily={top().secondaryFont}
         fontSize={21}
         lineHeight={33}
@@ -289,7 +321,7 @@ export default function PlayerOsd(props) {
         {top().secondary || ' '}
       </text>
       <text
-        alpha={!isLive() && top().title ? 1 : 0}
+        alpha={!isLive() && !nf() && top().title ? 1 : 0}
         fontFamily={top().titleFont}
         fontSize={27}
         lineHeight={32.4}
@@ -301,7 +333,7 @@ export default function PlayerOsd(props) {
       >
         {top().title || ' '}
       </text>
-      <view alpha={isLive() && top().badge ? 1 : 0} x={24} y={top().badgeY || 0} width={top().badgeW || 1} height={45} borderRadius={6} color="#00a4dcff">
+      <view alpha={isLive() && top().badge ? 1 : 0} x={24} y={top().badgeY || 0} width={top().badgeW || 1} height={45} borderRadius={6} color="#e50914ff">
         <text fontFamily={boldFont} fontSize={24} lineHeight={33} x={15} y={8} color="#ffffffff">
           {top().badge || ' '}
         </text>
@@ -370,16 +402,40 @@ export default function PlayerOsd(props) {
         >
           {slot('above', 2) || ' '}
         </text>
-        <view x={24} y={lay().barY} width={1872} height={6} borderRadius={3} color={props.barColors ? props.barColors.track : t().rangeTrack}>
-          <view height={6} borderRadius={3} width={1872 * (props.buffered || 0)} color={t().rangeTrack.slice(0, 7) + 'cc'} />
-          <view height={6} borderRadius={3} width={1872 * (props.progress || 0)} color={props.barColors ? props.barColors.fill : t().rangeProgress} />
+        <view x={24} y={lay().barY} width={barW()} height={6} borderRadius={3} color={props.barColors ? props.barColors.track : t().rangeTrack}>
+          <view height={6} borderRadius={3} width={barW() * (props.buffered || 0)} color={t().rangeTrack.slice(0, 7) + 'cc'} />
+          <view height={6} borderRadius={3} width={barW() * (props.progress || 0)} color={props.barColors ? props.barColors.fill : t().rangeProgress} />
         </view>
+        <text
+          alpha={nf() ? 1 : 0}
+          fontFamily={font}
+          fontSize={24}
+          lineHeight={33}
+          x={1896}
+          mountX={1}
+          y={lay().barY + 3 - 16.5}
+          color="#ffffffff"
+        >
+          {(props.netflix && props.netflix.remaining) || ' '}
+        </text>
+        <text
+          alpha={nf() && props.seeking ? 1 : 0}
+          fontFamily={boldFont}
+          fontSize={26}
+          lineHeight={33}
+          x={Math.max(60, Math.min(BAR.X + barW() - 60, thumbX()))}
+          mountX={0.5}
+          y={lay().barY - 50}
+          color="#ffffffff"
+        >
+          {(props.netflix && props.netflix.at) || ' '}
+        </text>
         <view x={thumbX()} y={lay().barY + 3} width={21} height={21} mountX={0.5} mountY={0.5} scale={barFocused() ? 1.3 : 1}>
           <view width={21} height={21} borderRadius={10.5} color={CLEAR} shadow={THUMB_SHADOW} />
           <view width={21} height={21} borderRadius={10.5} color={barFocused() ? '#ffffffff' : props.barColors ? props.barColors.thumb : t().rangeThumb} />
         </view>
         <view y={lay().barY - 4.25} width={1920} height={15}>
-          <For each={props.marks || []}>{(m) => <view x={22.5 + m.x} width={3} height={14.5} color="#ffffffe6" />}</For>
+          <For each={props.marks || []}>{(m) => <view x={22.5 + (m.x * barW()) / BAR.W} width={3} height={14.5} color="#ffffffe6" />}</For>
         </view>
         <text alpha={slot('below', 0) ? 1 : 0} fontFamily={font} fontSize={18} lineHeight={33} x={48} y={(lay().belowY || 0) + 1.5} maxWidth={608} maxLines={1} color="#ffffffb3">
           {slot('below', 0) || ' '}
@@ -459,7 +515,7 @@ export default function PlayerOsd(props) {
       <view y={lay().btnY} width={1920} height={size()}>
         <view
           x={ringA()}
-          width={size()}
+          width={ringWA() || size()}
           height={size()}
           borderRadius={size() / 2}
           color={ring().fill}
@@ -469,7 +525,7 @@ export default function PlayerOsd(props) {
         />
         <view
           x={ringB()}
-          width={size()}
+          width={ringWB() || size()}
           height={size()}
           borderRadius={size() / 2}
           color={ring().fill}
@@ -482,15 +538,41 @@ export default function PlayerOsd(props) {
             {(k) => {
               const b = kept.item(k)
               return (
-                <view x={b().x} width={size()} height={size()} alpha={b().alpha}>
+                <view x={b().x} width={b().w || size()} height={size()} alpha={b().alpha}>
                   <view alpha={b().chip ? 1 : 0} width={size()} height={size()} borderRadius={size() / 2} color="#ffffff24" border={CHIP_BORDER} />
-                  <view x={b().ix} y={b().ix} width={b().is} height={b().is} src={b().src} color={b().color} />
+                  <view x={b().ix} y={b().iy} width={b().is} height={b().is} src={b().src} color={b().color} />
+                  <text
+                    alpha={b().labeled ? 1 : 0}
+                    x={b().ix + b().is + 12}
+                    y={cssShift(24)}
+                    fontFamily={boldFont}
+                    fontSize={24}
+                    lineHeight={size()}
+                    color="#ffffffff"
+                  >
+                    {b().labeled ? b().label : ' '}
+                  </text>
                 </view>
               )
             }}
           </For>
         </view>
-        <view alpha={tip().on ? 1 : 0} x={tip().x} y={-63} width={tip().w || 1} height={51} borderRadius={12} color="#000000c7" border={TIP_BORDER}>
+        <text
+          alpha={nf() && nfTitle().text ? 1 : 0}
+          fontFamily={nfTitle().font}
+          fontSize={28}
+          lineHeight={size()}
+          x={nfTitle().x}
+          y={cssShift(28)}
+          maxWidth={nfTitle().w || 1}
+          contain="width"
+          textAlign="center"
+          maxLines={1}
+          color="#ffffffff"
+        >
+          {nfTitle().text || ' '}
+        </text>
+        <view alpha={tip().on ? 1 : 0} x={tip().x} y={nf() ? lay().barY - lay().btnY - 20 - 51 : -63} width={tip().w || 1} height={51} borderRadius={12} color="#000000c7" border={TIP_BORDER}>
           <text fontFamily={boldFont} fontSize={18} lineHeight={33} x={16} y={10.5} color="#ffffffff">
             {tip().label}
           </text>
@@ -506,6 +588,7 @@ export default function PlayerOsd(props) {
         visible={props.seeking}
         warm={props.shown}
         barY={lay().barY}
+        barW={barW()}
       />
     </view>
   )

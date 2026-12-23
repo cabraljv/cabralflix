@@ -21,7 +21,6 @@ import ChapterModal from '../../ui/components/player/ChapterModal.jsx'
 import CastModal from '../../ui/components/player/CastModal.jsx'
 import ChannelCarousel from '../../ui/components/player/ChannelCarousel.jsx'
 import LiveFailedCard from '../../ui/components/player/LiveFailedCard.jsx'
-import LiveRecordingDialog from '../../ui/components/player/LiveRecordingDialog.jsx'
 import PlayerOsd from '../../ui/components/player/PlayerOsd.jsx'
 import SubtitleSearch from '../../ui/components/modals/SubtitleSearch.jsx'
 import {
@@ -50,7 +49,6 @@ import { getH264FallbackProfile } from '../../services/deviceProfile.js'
 import { setLiveTvLastChannelId } from '../../services/liveTvLastChannel.js'
 import * as engine from '../../state/videoEngine.js'
 import * as party from '../../state/watchParty.js'
-import { openPartyChat, openPartyPanel } from '../../ui/components/party/PartyLayer.jsx'
 import { stop as stopAudio } from '../../state/audioPlayer.js'
 import * as settings from '../../state/settings.js'
 import { getStore, toast } from '../../state/store.js'
@@ -71,7 +69,11 @@ import { audioTrackDetail, numberedTrackName, sortSubtitleStreams, subtitleTrack
 import { getItemSecondarySubtitlePref, saveSecondarySubtitlePref, saveSubtitlePref, saveAudioPref } from '../../services/subtitlePrefs.js'
 import { resolveInitialSubtitle } from './initialSubtitle.js'
 import { asServerAudioStream, directPlayAudio, resolveSeriesAudio } from './initialAudio.js'
-import { osdButtons } from './osdButtons.js'
+import { netflixOsdButtons, netflixTitle } from './osdButtons.js'
+import { NORMALIZE_SUBTITLES } from '../../fork/cabralflix.js'
+import { isImageSubtitle, textFirst } from '../../fork/subtitleNormalize.js'
+import { friendlyTrackLabel } from '../../fork/trackNames.js'
+import { hex } from '../../ui/color.js'
 import { trackShortcutAction } from './trackShortcut.js'
 import { remoteShortcut } from '../../utils/keys.js'
 import { getVideoDisplayAspectRatio } from './aspectRatioUtils.js'
@@ -83,7 +85,6 @@ import { findNextAirDate } from './nextAirDate.js'
 import { createLiveRecovery } from './liveRecovery.js'
 import { createStreamReconnect } from './streamReconnect.js'
 import { createChannelSwitch, liveTvApiFor } from './channelSwitch.js'
-import { createLiveRecording } from './liveRecording.js'
 import * as bitmapSubs from './bitmapSubs.js'
 import {
   clampSecondaryDelay,
@@ -151,10 +152,15 @@ const MODALS = {
   cast: 'castModal',
   channels: 'carousel',
   quality: 'track',
+  // Cabralflix: the Netflix-style bar's Audio & Subtitles and More lists.
+  tracksMenu: 'track',
+  moreMenu: 'track',
   download: 'subsearch',
   record: 'record',
 }
 const TEXT_GLOW = { color: '#000000ff', x: 0, y: 0, blur: 12 }
+// Cabralflix: the lowest the subtitle lines sit while the Netflix-style bar shows (above its tooltip).
+const SUB_ABOVE_BAR = 845
 
 const clock = (sec0) => {
   let sec1 = sec0
@@ -328,7 +334,7 @@ export default function Player(props) {
     return dim > 0 ? 1 - dim / 100 : 1
   }
   const osdBtns = createMemo(() =>
-    osdButtons(
+    netflixOsdButtons(
       {
         isPaused: s.paused,
         isLive: s.isLive,
@@ -354,6 +360,18 @@ export default function Player(props) {
       settings.all() || {}
     )
   )
+  // Cabralflix: while the Netflix-style bar shows, the subtitle lines move up above it (and its tooltip) rather
+  // than sit on the seek bar.
+  const subLineY = () => (osdShown() && osdNetflix() ? Math.min(s.subY, SUB_ABOVE_BAR - s.subH) : s.subY)
+  // Cabralflix: the Netflix-style bar's title and time left (video only).
+  const osdNetflix = createMemo(() => {
+    if (s.isLive || !s.osdHead) return null
+    return {
+      title: s.osdHead.nfTitle || s.osdHead.name || '',
+      remaining: clock(Math.max(0, (s.dur || 0) - shownPosition())),
+      at: clock(shownPosition()),
+    }
+  })
   // The six time slots, each set by its own setting (playbackTimeAboveLeft and the rest).
   const osdSlots = createMemo(() => {
     const st = settings.all() || {}
@@ -608,7 +626,7 @@ export default function Player(props) {
       my.nativeSub = !!(tizen && choice && choice.isEmbeddedNative && info.playMethod !== PM.Transcode)
       // Wait for ASS/SSA: the track's renderer gets up to 15 s before the stream starts, so the first lines aren't
       // missed.
-      if (choice && my.burnIn == null && !my.nativeSub && choice.isAss && bitmapSubs.canDrawAss() && st.waitForAssSubtitles) {
+      if (choice && my.burnIn == null && !my.nativeSub && choice.isAss && !NORMALIZE_SUBTITLES && bitmapSubs.canDrawAss() && st.waitForAssSubtitles) {
         await selectSubtitle(choice.index, true)
         await bitmapSubs.ready(ASS_READY_WAIT, () => mine === my.startGen && !gone)
         if (mine !== my.startGen || gone) return
@@ -700,8 +718,9 @@ export default function Player(props) {
   function headFor(item) {
     if (s.isLive) return { live: true, name: item.Name || 'Live TV', badge: item.ChannelNumber || '', program: '' }
     const logo = getLogoUrl(item._serverUrl || getServerUrl(), item, { maxWidth: 800, quality: 90 })
-    if (item.SeriesName) return { logo, name: item.SeriesName, line: `S${item.ParentIndexNumber}:E${item.IndexNumber} - ${item.Name}` }
-    return { logo, name: item.Name, line: '' }
+    const nfTitle = netflixTitle(item)
+    if (item.SeriesName) return { logo, name: item.SeriesName, line: `S${item.ParentIndexNumber}:E${item.IndexNumber} - ${item.Name}`, nfTitle }
+    return { logo, name: item.Name, line: '', nfTitle }
   }
   // The program airing on the channel, for the top bar and the timeline, checked every minute.
   function loadLiveProgram(item) {
@@ -1245,7 +1264,10 @@ export default function Player(props) {
   // Every key on the controls restarts their hide timer. Up on live TV opens the channel carousel, and the skip
   // prompt takes Up from the seek bar.
   function onOsdKey(name, row) {
+    // Cabralflix: OK with the bar hidden only brings the bar up (Netflix), it doesn't pause too.
+    const wasHidden = !osdShown()
     bumpOsd()
+    if (wasHidden && name === 'enter' && !s.isLive && osdNetflix()) return true
     if (name === 'up' && s.isLive) {
       openCarousel()
       return true
@@ -1614,7 +1636,8 @@ export default function Player(props) {
     if (!tizen && stream.hostRendered && engine.showHostSubtitle(index)) return
     const pgsOn = settings.get('enablePgsRendering') !== false
     if (tizen && stream.isEmbeddedNative && stream.isImageBased && pgsOn) return startPgs(stream, quiet)
-    if (stream.isAss && bitmapSubs.canDrawAss()) {
+    // Cabralflix: ASS is read as plain lines and drawn in the Subtitle Settings' look, not its own styles.
+    if (stream.isAss && !NORMALIZE_SUBTITLES && bitmapSubs.canDrawAss()) {
       const onError = () => {
         bitmapSubs.stop()
         if (my.subIndex === index) loadCues(stream, true)
@@ -1650,6 +1673,11 @@ export default function Player(props) {
     if (MODALS[kind]) openModal(kind)
   }
   function closePanel() {
+    // Cabralflix: a list opened from another one (Audio & Subtitles, Subtitle Track, More) goes back to it, one level
+    // at a time.
+    const stack = my.menuStack || []
+    if (stack.length && s.panel !== 'none') return openPanel(stack.pop())
+    my.menuStack = []
     stopSleepTicker()
     s.panel = 'none'
     showOsd()
@@ -1666,14 +1694,14 @@ export default function Player(props) {
     stopSleepTicker()
     s.panel = kind
     const track = refs.track
-    const cancelRows = [{ divider: true }, { id: 'cancel', label: $L('Cancel'), dimmed: true }]
+    const cancelRows = [{ divider: true }, { id: 'cancel', label: $L('Cancel'), dimmed: true, plain: true }]
     if (kind === 'audio') {
       track.open({
         title: $L('Audio Track'),
         rows: (my.info.audioStreams || [])
           .map((st, i) => ({
             id: st.index,
-            label: numberedTrackName(i + 1, st.displayTitle, $L('Audio')),
+            label: friendlyTrackLabel(st) || numberedTrackName(i + 1, st.displayTitle, $L('Audio')),
             detail: audioTrackDetail({ language: st.language, displayTitle: st.displayTitle, codec: st.codec, channels: st.channels }),
             selected: st.index === my.audioIndex,
           }))
@@ -1682,17 +1710,19 @@ export default function Player(props) {
     } else if (kind === 'subs') {
       // Right from a track jumps to Appearance and Left to Offset.
       const jump = { left: 'offset', right: 'appearance' }
-      const streams = sortSubtitleStreams(my.info.subtitleStreams || [], settings.get('preferExternalSubtitles') === true)
+      const sorted = sortSubtitleStreams(my.info.subtitleStreams || [], settings.get('preferExternalSubtitles') === true)
+      // Cabralflix: text tracks first; image ones (their look is fixed) after them.
+      const streams = NORMALIZE_SUBTITLES ? textFirst(sorted) : sorted
       track.open({
         title: $L('Subtitle Track'),
         rows: [{ id: -1, label: $L('None'), selected: my.subIndex === -1, ...jump }].concat(
           streams.map((st, i) => ({ ...subtitleRow(st, i), selected: st.index === my.subIndex, ...jump })),
           [
             { divider: true },
-            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.subDelay) },
-            { id: 'appearance', label: $L('Appearance') },
+            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.subDelay), plain: true },
+            { id: 'appearance', label: $L('Appearance'), plain: true },
           ],
-          s.itemId ? [{ id: 'download', label: $L('Download subtitles...'), detail: $L('Search using OpenSubtitles') }] : [],
+          s.itemId ? [{ id: 'download', label: $L('Download subtitles...'), detail: $L('Search using OpenSubtitles'), plain: true }] : [],
           cancelRows
         ),
       })
@@ -1713,8 +1743,8 @@ export default function Player(props) {
           streams,
           [
             { divider: true },
-            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.secDelay) },
-            { id: 'appearance', label: $L('Appearance') },
+            { id: 'offset', label: $L('Offset'), detail: offsetLabel(my.secDelay), plain: true },
+            { id: 'appearance', label: $L('Appearance'), plain: true },
           ],
           cancelRows
         ),
@@ -1744,8 +1774,24 @@ export default function Player(props) {
     else if (kind === 'cast') refs.castModal.open(my.item)
     else if (kind === 'channels') fillCarousel()
     else if (kind === 'download') openSubtitleSearch()
-    else if (kind === 'record') refs.record.open(recording(), my.item)
-    else if (kind === 'quality') {
+    else if (kind === 'tracksMenu') {
+      const audio = (my.info.audioStreams || []).find((st) => st.index === my.audioIndex)
+      const sub = (my.info.subtitleStreams || []).find((st) => st.index === my.subIndex)
+      track.open({
+        title: $L('Audio & Subtitles'),
+        rows: [
+          { id: 'audio', label: $L('Audio'), detail: audio ? friendlyTrackLabel(audio) || audio.displayTitle || '' : '', plain: true },
+          { id: 'subtitles', label: $L('Subtitles'), detail: sub ? friendlyTrackLabel(sub) || sub.displayTitle || '' : $L('Off'), plain: true },
+          { divider: true },
+          { id: 'cancel', label: $L('Close'), dimmed: true, plain: true },
+        ],
+      })
+    } else if (kind === 'moreMenu') {
+      track.open({
+        title: $L('More'),
+        rows: (osdBtns().more || []).map((b) => ({ id: b.action, label: b.label, plain: true })).concat([{ divider: true }, { id: 'cancel', label: $L('Close'), dimmed: true, plain: true }]),
+      })
+    } else if (kind === 'quality') {
       const chosen = my.quality == null ? null : my.quality
       track.open({
         title: $L('Max Bitrate'),
@@ -1762,7 +1808,7 @@ export default function Player(props) {
   function subtitleRow(st, i) {
     return {
       id: st.index,
-      label: numberedTrackName(i + 1, st.displayTitle, $L('Subtitle')),
+      label: friendlyTrackLabel(st) || numberedTrackName(i + 1, st.displayTitle, $L('Subtitle')),
       detail: subtitleTrackDetail({
         name: st.displayTitle,
         codec: st.codec,
@@ -1771,19 +1817,38 @@ export default function Player(props) {
         deliveryMethod: st.deliveryMethod,
         isForced: st.isForced,
         isHearingImpaired: st.isHearingImpaired,
-      }),
+      }) + (NORMALIZE_SUBTITLES && isImageSubtitle(st) ? ` · ${$L('Image, fixed look')}` : ''),
     }
   }
   function onTrackRow(id) {
     const kind = s.panel
-    if (id === 'cancel') return closePanel()
+    // Back from a list opened here comes back here (closePanel pops my.menuStack).
+    const into = (panel) => {
+      my.menuStack = (my.menuStack || []).concat([kind])
+      return openPanel(panel)
+    }
+    if (id === 'cancel' && kind !== 'tracksMenu' && kind !== 'moreMenu') return closePanel()
     if (kind === 'subs' && (id === 'offset' || id === 'appearance' || id === 'download')) my.lostFocus = true
-    if (kind === 'subs' && id === 'offset') return openPanel('subOffset')
-    if (kind === 'subs' && id === 'appearance') return openPanel('subSettings')
-    if (kind === 'subs' && id === 'download') return openPanel('download')
-    if (kind === 'subSlot') return openPanel(id === 'secondary' ? 'secSubs' : 'subs')
-    if (kind === 'secSubs' && id === 'offset') return openPanel('secOffset')
-    if (kind === 'secSubs' && id === 'appearance') return openPanel('secAppearance')
+    if (kind === 'subs' && id === 'offset') return into('subOffset')
+    if (kind === 'subs' && id === 'appearance') return into('subSettings')
+    if (kind === 'subs' && id === 'download') return into('download')
+    if (kind === 'subSlot') return into(id === 'secondary' ? 'secSubs' : 'subs')
+    if ((kind === 'tracksMenu' || kind === 'moreMenu') && id === 'cancel') {
+      my.menuStack = []
+      return closePanel()
+    }
+    if (kind === 'tracksMenu') return into(id === 'audio' ? 'audio' : secondaryOffered() ? 'subSlot' : 'subs')
+    if (kind === 'moreMenu') {
+      my.menuStack = []
+      closePanel()
+      onOsdAction(id)
+      if (s.panel !== 'none') my.menuStack = ['moreMenu']
+      return
+    }
+    if (kind === 'secSubs' && id === 'offset') return into('secOffset')
+    if (kind === 'secSubs' && id === 'appearance') return into('secAppearance')
+    // A pick closes every list, not only this one.
+    my.menuStack = []
     closePanel()
     if (kind === 'audio') selectAudio(id)
     else if (kind === 'subs') selectSubtitle(id)
@@ -1993,7 +2058,12 @@ export default function Player(props) {
     } else if (action === 'forward') {
       dropScrub()
       seekBy(skipForwardSeconds(settings.all()))
-    } else if (action === 'next') playNextNow()
+    } else if (action === 'back10' || action === 'fwd10') {
+      dropScrub()
+      seekBy(action === 'back10' ? -10 : 10)
+    } else if (action === 'tracks') openPanel('tracksMenu')
+    else if (action === 'more') openPanel('moreMenu')
+    else if (action === 'next') playNextNow()
     // Nothing is queued behind a video, so Previous restarts it.
     else if (action === 'prevTrack') {
       dropScrub()
@@ -2003,14 +2073,9 @@ export default function Player(props) {
     else if (action === 'chapter') openPanel('chapters')
     else if (action === 'channels') openCarousel()
     else if (action === 'guide') openGuide()
-    else if (action === 'record') openRecord()
     else if (action === 'zoom') toggleZoom()
     else if (action === 'jumpToLive') jumpToLive()
     else if (action === 'favorite') toggleFavorite()
-    // The party's chat bar and people panel are the layer's, and the controls hide under them as under any modal.
-    else if (action === 'partyChat' || action === 'party') {
-      if (action === 'party' ? openPartyPanel(closePanel) : openPartyChat(closePanel)) s.panel = action
-    }
     else if (MODALS[action]) openPanel(action)
   }
   // A Moonbase party that's playing adds Chat and the party's people to the controls.
@@ -2026,31 +2091,6 @@ export default function Player(props) {
     my.recovery.abandon('the viewer left the player')
     await stopSession()
     props.slideshow.onStep(dir)
-  }
-  // The Record button's dialog, opened on what the server has now.
-  function openRecord() {
-    recording()
-      .prepare()
-      .then((ready) => ready && !gone && openModal('record'))
-  }
-  // The airing program's recording, which sets the Record button and fills its dialog.
-  function recording() {
-    if (!my.rec) {
-      my.rec = createLiveRecording({
-        api: () => (s.isLive && my.item ? liveTvApiFor(my.item._serverUrl) : null),
-        program: () => s.liveProgram,
-        onChange: (st) => {
-          if (s.recordable !== st.available) s.recordable = st.available
-          if (s.recordMark !== st.mark) s.recordMark = st.mark
-          if (!st.available && s.panel === 'record') closePanel()
-        },
-        toast: (message) => {
-          if (refs.record) refs.record.toast(message)
-        },
-        onChanged: () => my.live && my.live.refreshRecordings(),
-      })
-    }
-    return my.rec
   }
   function jumpToLive() {
     const w = s.liveWindow
@@ -2497,12 +2537,10 @@ export default function Player(props) {
     on(
       () => s.osd,
       (v) => {
-        if (s.isLive) recording().sync(v)
       },
       { defer: true }
     )
   )
-  createEffect(on(() => s.liveProgram, () => recording().sync(s.osd), { defer: true }))
 
   my.popups = createPopups()
   my.sleep = createSleepTimer(() => exit())
@@ -2774,7 +2812,6 @@ export default function Player(props) {
     my.recovery.abandon('the viewer left the player')
     if (!my.stopped) stopSession()
     if (my.live) my.live.dispose()
-    if (my.rec) my.rec.dispose()
     disposeTextSource()
     if (s.subTex) s.subTex.destroy()
     if (my.offMedia) my.offMedia()
@@ -2809,7 +2846,8 @@ export default function Player(props) {
           return true
         }
         if (my.zone !== 'page') return true
-        if (props.slideshow) showOsd()
+        // Cabralflix: with the Netflix-style bar, OK on the bare picture brings the bar up and leaves playback going.
+        if (props.slideshow || (osdNetflix() && !osdShown())) showOsd()
         else togglePlay()
         return true
       }}
@@ -2927,11 +2965,11 @@ export default function Player(props) {
       <view width={1920} height={1080} color="#000000ff" alpha={s.loading ? 1 : 0} />
 
       <view
-        alpha={!s.loading && !s.error && s.subTex ? s.subAlpha : 0}
+        alpha={!s.loading && !s.error && s.subTex && s.panel === 'none' ? s.subAlpha : 0}
         texture={s.subTex}
         color="#ffffffff"
         x={s.subX}
-        y={s.subY}
+        y={subLineY()}
         width={s.subW}
         height={s.subH}
       />
@@ -2942,6 +2980,7 @@ export default function Player(props) {
         shown={osdShown()}
         dim={osdDim()}
         head={s.osdHead}
+        netflix={osdNetflix()}
         slots={osdSlots()}
         progress={progress()}
         buffered={s.buffered}
@@ -2960,6 +2999,19 @@ export default function Player(props) {
         onOsdEdge={onOsdEdge}
       />
 
+      {/* Cabralflix: paused with the controls away still says so, with a play glyph in the middle. */}
+      <view
+        x={900}
+        y={480}
+        width={120}
+        height={120}
+        borderRadius={60}
+        color="#000000b3"
+        border={{ width: 2, color: hex('#ffffff59') }}
+        alpha={s.paused && !osdShown() && s.panel === 'none' && !s.loading && !s.error && !s.pauseInfo && !s.dialog ? 1 : 0}
+      >
+        <view x={34} y={30} width={60} height={60} src="icons/d/play.webp" color="#ffffffff" />
+      </view>
       <view width={1920} height={1080} transition={tx({ alpha: { duration: pauseShown() ? 300 : 0, easing: 'ease' } })} alpha={pauseShown() ? 1 : 0}>
         <view width={1920} height={1080} colorLeft="#000000d9" colorRight="#0000004d" />
         <text
@@ -3136,7 +3188,6 @@ export default function Player(props) {
         openCarousel={openCarousel}
       />
       <StillWatchingDialog ref={(n) => (refs.still = n)} show={s.dialog === 'still'} onDialog={onDialog} />
-      <LiveRecordingDialog ref={(n) => (refs.record = n)} up={s.panel === 'record'} closePanel={closePanel} />
     </view>
   )
 }

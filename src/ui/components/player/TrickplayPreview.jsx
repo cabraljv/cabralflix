@@ -89,7 +89,7 @@ export default function TrickplayPreview(props) {
     }
     const barY = props.barY
     const plan = planTrickplayPreview({
-      trackWidth: BAR.W,
+      trackWidth: props.barW || BAR.W,
       scalePercent: o.scale,
       aspect: main.height / main.width,
       maxHeightBudget: Math.max(barY - REST_GAP - VERTICAL_TRAVEL_TOP_MARGIN, 32),

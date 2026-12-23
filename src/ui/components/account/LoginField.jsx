@@ -34,7 +34,7 @@ export default function LoginField(props) {
   const lit = () => l().focusable && !!props.focused
   const border = () => (lit() ? 4 : 1)
   const h = () => 2 * border() + 2 * l().padY + l().lh
-  const a = () => props.accent || '#00a4dc'
+  const a = () => props.accent || '#e50914'
   const shown = () => {
     const v = String(props.value || '')
     return props.secret ? v.replace(/[\s\S]/g, '•') : v

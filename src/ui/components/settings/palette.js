@@ -21,9 +21,18 @@ export const palette = () => {
   const page = over(t.background, column)
   const view = over(t.background, page)
   const bar = over(t.background, view)
+  // Cabralflix: small text in the accent lifts toward white until it reads at 4.5:1 on the column, as the
+  // logo red alone (about 3.9:1) is too dim for section titles and value chips.
+  const lum = (c) => relativeLuminance('#FF' + c.slice(1, 7))
+  let accentInk = t.accent
+  for (let i = 1; i <= 10 && (lum(accentInk) + 0.05) / (lum(column) + 0.05) < 4.5; i++) {
+    const mix = (k) => Math.round(parseInt(t.accent.slice(k, k + 2), 16) + (255 - parseInt(t.accent.slice(k, k + 2), 16)) * i * 0.05)
+    accentInk = '#' + [1, 3, 5].map((k) => mix(k).toString(16).padStart(2, '0')).join('') + t.accent.slice(7, 9)
+  }
   cached = {
     t,
     accent: t.accent,
+    accentInk,
     accentA: t.accentA,
     onSurface: t.onSurface,
     os: t.os,

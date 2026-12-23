@@ -432,7 +432,7 @@ export default function Favorites(props) {
         const active = my.letter === l
         controls.push({
           id: 'L-' + l, group: 'toolbar', kind: 'letter', letter: l, x: x + (i ? 2 : 0), y: 88, w, h: 38, r: 6, ms: focusMs(150), zoom: 1.1,
-          base: active ? '#00a4dc' : '', fill: '#ffffff26', ring: true, ringBorder: { w: 1, color: colorNum('#00a4dc') },
+          base: active ? '#e50914' : '', fill: '#ffffff26', ring: true, ringBorder: { w: 1, color: colorNum('#e50914') },
           label: l, lfont: uiFont('bold'), lsize: 17, lx: 12, ly: 9, lh: 21, lmax: w,
           labelOff: active ? '#ffffff' : '#ffffff8c', labelOn: '#ffffff', next: down,
         })

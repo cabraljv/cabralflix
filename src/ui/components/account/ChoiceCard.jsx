@@ -4,7 +4,7 @@ import { motion, spacingFor, themeDy } from './look.js'
 
 // One way to add a server in the Add Server panel. It's visual only, the page owns focus.
 const TILES = {
-  accent: { bg: '#00a4dc24', fg: '#00a4dc', icon: 'acc_language', size: 40.07 },
+  accent: { bg: '#e5091424', fg: '#e50914', icon: 'acc_language', size: 40.07 },
   plex: { bg: '#e5a00d24', fg: '#f2bc45', icon: 'acc_plex', size: 36.73 },
   emby: { bg: '#52b54b24', fg: '#7bd175', icon: 'acc_emby', size: 40.07 },
 }
@@ -31,17 +31,17 @@ export default function ChoiceCard(props) {
         height={135.52}
         borderRadius={35.06}
         color={NONE}
-        border={{ width: 5.009, color: hex('#00a4dc59') }}
+        border={{ width: 5.009, color: hex('#e5091459') }}
         alpha={on() ? 1 : 0}
         transition={{ alpha: { duration: dur } }}
       />
-      <view width={789.4} height={125.5} borderRadius={30.05} color={on() ? '#00a4dc1f' : '#ffffff09'} />
+      <view width={789.4} height={125.5} borderRadius={30.05} color={on() ? '#e509141f' : '#ffffff09'} />
       <view
         width={789.4}
         height={125.5}
         borderRadius={30.05}
         color={NONE}
-        border={{ width: 1, color: hex(on() ? '#00a4dc' : '#ffffff12') }}
+        border={{ width: 1, color: hex(on() ? '#e50914' : '#ffffff12') }}
       />
       <view x={22.7} y={22.7} width={80.14} height={80.14} borderRadius={23.37} color={t.bg}>
         <view x={(80.14 - t.size) / 2} y={(80.14 - t.size) / 2} width={t.size} height={t.size} src={`icons/${t.icon}.webp`} color={t.fg} />
@@ -68,7 +68,7 @@ export default function ChoiceCard(props) {
       >
         {props.detail || ' '}
       </text>
-      <view x={713.3} y={36.03} width={53.43} height={53.43} borderRadius={26.71} color={on() ? '#00a4dc' : '#ffffff0f'}>
+      <view x={713.3} y={36.03} width={53.43} height={53.43} borderRadius={26.71} color={on() ? '#e50914' : '#ffffff0f'}>
         <view x={13.36} y={13.36} width={26.71} height={26.71} src="icons/acc_arrowForward.webp" color={on() ? '#04151c' : '#ffffff99'} />
       </view>
     </view>

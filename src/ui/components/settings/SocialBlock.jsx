@@ -69,7 +69,7 @@ export default function SocialBlock(props) {
       <view>
         <Show when={is('social.retry')}>
           <view transition={fx('scale', 150)} x={m().bx} y={8} width={m().w} height={63} pivot={0.5} scale={lit(m().sid) ? 1.05 : 1}>
-            <view width={m().w} height={63} borderRadius={28} color="#00a4dcff" />
+            <view width={m().w} height={63} borderRadius={28} color="#e50914ff" />
             <text fontFamily={regular()} fontSize={24} lineHeight={33} x={m().w / 2} mountX={0.5} y={17.04} color="#000000ff">
               {m().label || ' '}
             </text>
@@ -98,7 +98,7 @@ export default function SocialBlock(props) {
 
       {each(chips, (c) => (
         <view x={c().x} y={c().y} width={c().w} height={49} borderRadius={22} color="#141414ff">
-          <view x={14} y={11.5} width={26} height={26} src={'icons/ach/' + c().icon + '.webp'} color="#00a4dcff" />
+          <view x={14} y={11.5} width={26} height={26} src={'icons/ach/' + c().icon + '.webp'} color="#e50914ff" />
           <text fontFamily={rowFont(c().label || '')} fontSize={22} lineHeight={33} x={50} y={9.87} color="#ffffffff">
             {c().label || ' '}
           </text>
@@ -137,7 +137,7 @@ export default function SocialBlock(props) {
         </Show>
       </view>
 
-      {each(clockBars, (b) => <view x={b().x} y={b().y} width={b().w} height={b().h} borderRadius={2} color="#00a4dcff" />)}
+      {each(clockBars, (b) => <view x={b().x} y={b().y} width={b().w} height={b().h} borderRadius={2} color="#e50914ff" />)}
       {each(clockLabels, (cl) => (
         <text fontFamily={regular()} fontSize={18} lineHeight={33} x={cl().x} y={67.53} color="#ffffffb3">
           {cl().text || ' '}
@@ -146,7 +146,7 @@ export default function SocialBlock(props) {
 
       <view>
         <Show when={is('social.profile')}>
-          <view x={323.3} y={8} width={88} height={88} borderRadius={44} color="#00a4dc40">
+          <view x={323.3} y={8} width={88} height={88} borderRadius={44} color="#e5091440">
             <text fontFamily={rowFont(m().letter || '', 'bold')} fontSize={36} lineHeight={33} x={44} mountX={0.5} y={30.56} color="#ffffffff">
               {m().letter || ' '}
             </text>
@@ -250,7 +250,7 @@ export default function SocialBlock(props) {
             width={m().w}
             height={m().bh}
             borderRadius={20}
-            color={m().own ? '#00a4dc4d' : '#ffffff1a'}
+            color={m().own ? '#e509144d' : '#ffffff1a'}
             border={{ width: 1, color: hex(lit(m().sid) ? '#ffffffff' : '#00000000') }}
           />
         </Show>
@@ -263,7 +263,7 @@ export default function SocialBlock(props) {
           x={m().bx + 21}
           y={m().by + 15 + t().y + t().size * 0.085}
           maxWidth={m().maxW}
-          color={t().kind === 'sender' ? '#00a4dcff' : t().kind === 'meta' || t().kind === 'photo' ? '#ffffff99' : '#ffffffff'}
+          color={t().kind === 'sender' ? '#e50914ff' : t().kind === 'meta' || t().kind === 'photo' ? '#ffffff99' : '#ffffffff'}
         >
           {t().text || ' '}
         </text>

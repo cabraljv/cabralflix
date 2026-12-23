@@ -17,7 +17,7 @@ export default function LoginButton(props) {
   onMount(() => textReady().then(() => setFontsIn(true)))
   const kind = () => props.kind || 'outline'
   const k = () => BUTTONS[kind()]
-  const a = () => props.accent || '#00a4dc'
+  const a = () => props.accent || '#e50914'
   const width = createMemo(() => {
     fontsIn()
     return props.w || buttonWidth(kind(), props.label)

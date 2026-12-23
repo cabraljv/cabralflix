@@ -1,0 +1,78 @@
+# The app at the root (a single-page app: unknown paths get index.html), Jellyfin under /jf, and the
+# homelab's Cabralflix APIs at the paths the app asks Jellyfin's address for. ${...} are filled from
+# the environment by the nginx image at start.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    client_max_body_size 0;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # The upstreams are looked up on each request (Docker's DNS), not once at start: a container recreated by a
+    # deploy (the watcher, every homelab release that touches it) comes back with another address, and nginx kept
+    # sending to the old one: 502 on /recs until this container restarted. proxy_pass with a variable does that;
+    # the rewrite drops /jf and the query goes along.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    # The request progress and version swap API (watcher) and the disk page's API (limpeza).
+    location ^~ /jf/Moonfin/Web/cabralflix-api/ {
+        set $status_upstream ${STATUS_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $status_upstream;
+        proxy_read_timeout 120s;
+        proxy_set_header Host $host;
+    }
+    location ^~ /jf/Moonfin/Web/cabralflix-storage/ {
+        set $storage_upstream ${STORAGE_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $storage_upstream;
+        proxy_read_timeout 120s;
+        proxy_set_header Host $host;
+    }
+
+    # Jellyfin, with its socket and streams unbuffered.
+    location /jf/ {
+        set $jellyfin_upstream ${JELLYFIN_UPSTREAM};
+        rewrite ^/jf(/.*)$ $1 break;
+        proxy_pass $jellyfin_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
+    # Built files carry their hash in the name, so they're kept forever; the page itself is checked every time.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+    # The app's manifest, for installing it on a phone's home screen (a PWA).
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+    }
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri /index.html;
+    }
+}

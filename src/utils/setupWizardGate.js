@@ -4,6 +4,7 @@
 // never touches the network. Anything slow happens inside the wizard itself.
 
 import {getFromStorage, saveToStorage} from '../services/storage';
+import {SETUP_WIZARD} from '../fork/cabralflix.js';
 
 // Bumped only when a release adds a step that earns its place. Everything
 // already answered stays answered.
@@ -75,6 +76,8 @@ export const remainingSteps = () => {
 
 export const shouldRun = async (serverId, serverUrl, userId) => {
 	if (rerunning) return true;
+	// Cabralflix: the fork's switches answer the wizard's questions, so it only runs from Settings.
+	if (!SETUP_WIZARD) return false;
 	if (deferredThisLaunch) return false;
 	const serverKey = serverKeyFor(serverId, serverUrl, userId);
 	if (!serverKey) return false;

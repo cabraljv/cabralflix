@@ -3,6 +3,8 @@ import {languageMatches, normalizeLanguageCode} from '../../utils/audioLanguage'
 import {fromServerStream, matchSeriesTrackIndex} from '../../utils/seriesTrackPrefs';
 import {isForcedTrack, streamTitleText} from '../../utils/streamTitle';
 import {isTextSubtitleCodec} from '../../utils/subtitleCodecs';
+import {DEFAULT_SUBTITLE_LANGUAGE, NORMALIZE_SUBTITLES} from '../../fork/cabralflix.js';
+import {textTwin} from '../../fork/subtitleNormalize.js';
 
 const SPECIAL = /\b(commentary|commentaries|jump\s*scare)\b/;
 const SDH = /\b(sdh|cc|hoh|hearing\s*impaired|closed\s*caption)\b/;
@@ -174,13 +176,20 @@ const audioIsNative = (audioStream, settings) => {
  * replay, and the per series pick carries to other episodes by language, since
  * the same track sits at a different index in each episode.
  */
+// Cabralflix: an image track the rules land on gives way to a text track in its language (NORMALIZE_SUBTITLES).
 export const resolveInitialSubtitle = async (result, item, initialSubtitleIndex, settings, audioStream) => {
+	const chosen = await resolveTrack(result, item, initialSubtitleIndex, settings, audioStream);
+	return NORMALIZE_SUBTITLES ? textTwin(chosen, result?.subtitleStreams || []) : chosen;
+};
+
+const resolveTrack = async (result, item, initialSubtitleIndex, settings, audioStream) => {
 	const streams = result?.subtitleStreams || [];
-	const pick = (subtitleMode) => bestSubtitle(streams, settings.subtitleLanguage, {
+	const language = settings.subtitleLanguage || (NORMALIZE_SUBTITLES ? DEFAULT_SUBTITLE_LANGUAGE : '');
+	const pick = (subtitleMode) => bestSubtitle(streams, language, {
 		fallbackLanguage: settings.fallbackSubtitleLanguage,
 		audioLanguage: getLanguage(audioStream),
 		preferSdh: settings.preferSdhSubtitles === true,
-		preferTextSubtitles: settings.preferTextSubtitles === true,
+		preferTextSubtitles: NORMALIZE_SUBTITLES || settings.preferTextSubtitles === true,
 		preferExternalSubtitles: settings.preferExternalSubtitles === true,
 		pgsDirectPlay: settings.enablePgsRendering !== false,
 		assDirectPlay: settings.assDirectPlay !== false,

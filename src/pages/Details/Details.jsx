@@ -2,6 +2,22 @@ import $L from '../../services/i18n.js'
 import { For, Show, batch, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js'
 import { Dynamic } from '@solidtv/solid'
 import ActionButtons from '../../ui/components/details/ActionButtons.jsx'
+import LabeledActions from '../../fork/LabeledActions.jsx'
+import { createBackdropTrailer } from '../../fork/details/backdropTrailer.js'
+import {
+  DETAIL_ACTIONS_FIRST,
+  DETAIL_ACTIONS_VISIBLE,
+  DETAIL_BACK_BUTTON,
+  DETAIL_LABELED_ACTIONS,
+  DETAIL_TRAILER,
+  LIBRARY_MOVIE_NO_REQUEST,
+} from '../../fork/cabralflix.js'
+// Cabralflix: labeled pills in place of Modern's round buttons.
+const RowActions = DETAIL_LABELED_ACTIONS ? LabeledActions : ActionButtons
+const CATALOG_ROW_WAIT_MS = 5000
+const ROW_OPTIONS = DETAIL_LABELED_ACTIONS
+  ? { maxVisibleButtons: DETAIL_ACTIONS_VISIBLE, overflowAsMenu: true, omitTrackButtons: true, first: DETAIL_ACTIONS_FIRST }
+  : undefined
 import TabBar from '../../ui/components/details/TabBar.jsx'
 import TabCells from '../../ui/components/details/TabCells.jsx'
 import UpNextCard from '../../ui/components/details/UpNextCard.jsx'
@@ -11,7 +27,7 @@ import SeerrTab from '../../ui/components/details/SeerrTab.jsx'
 import SeerrStatusDownloads, { downloadsLayout, pollSeerr, withDownloads } from '../../ui/components/seerr/SeerrStatusDownloads.jsx'
 import { byKey } from '../../ui/components/details/keyed.js'
 import { appHidden } from '../../ui/components/details/env.js'
-import { fontFor } from '../../ui/text.js'
+import { cssShift, fontFor, uiFont } from '../../ui/text.js'
 import { hex } from '../../ui/color.js'
 import { textWidth, whenReady, wrapLines } from '../../ui/components/details/measure.js'
 import { getServerType, getServerUrl, getApiKey } from '../../services/jellyfinApi.js'
@@ -50,6 +66,7 @@ import {
   apiFor,
   chooseCollectionSort,
   emptyLists,
+  fetchItem,
   initialTracks,
   loadEpisodeRatings,
   loadLists,
@@ -61,6 +78,7 @@ import {
 } from './load.js'
 import { idleSeerr, loadSeerrOverlay } from './seerr.js'
 import { isSeerrOnlyItem } from '../../utils/seerrTarget.js'
+import { rtCritics } from '../../fork/rtRatings.js'
 import { bookSeriesFor, openBookSeries } from './bookSeries.js'
 import { detailsData, playRoute, withServer } from '../../state/libraryRoutes.js'
 import { bookReader } from '../../utils/books.js'
@@ -79,6 +97,16 @@ import { drawsMinimalist } from './minimalist/minimalistRules.js'
 import { drawsStage } from './stage/stageRules.js'
 import { STYLES, MODALS } from './parts.js'
 import { alphaHex } from '../../ui/themeColor.js'
+import { NETFLIX_STYLE, forkDetailStyle, isReady, panelHeight, progressPanel, withProgressButton } from '../../fork/details/requestFlow.js'
+import RequestProgressPanel from '../../fork/RequestProgressPanel.jsx'
+import { openRequestHelp } from '../../fork/requestHelp.js'
+import { seasonsTabData } from '../../fork/details/seasonsTab.js'
+import { getTvSeason } from '../../services/seerrApi.js'
+import { createRequestTracker, requestSeason, sendOneClick } from '../../fork/details/requestActions.js'
+import { moreLikeThis } from '../../fork/details/moreLikeThis.js'
+import { EPISODES_RELOAD_MS, refreshSeriesEpisodes, shouldReloadEpisodes } from '../../fork/details/episodesReload.js'
+import { METADATA_RETRY_MS, METADATA_TRIES, awaitsMetadata } from '../../fork/details/freshImport.js'
+import { offersChangeVersion, openVersionSwap } from '../../fork/versionSwap.js'
 
 // Every item type opens here, people, albums and artists included. Modern draws on this page, and
 // the other styles draw in their own components (parts.js) from what it loads and works out.
@@ -128,6 +156,10 @@ export default function Details(props) {
   const [overviewExpanded, setOverviewExpanded] = createSignal(false)
   const [act, setAct] = createSignal({ buttons: [], x: 0, y: 0, w: 1595, held: true, glass: null })
   const [dl, setDl] = createSignal({ y: 0, bars: { rects: [], icons: [], texts: [], h: 0 } })
+  // Cabralflix: the request's progress panel under the buttons ({ x, y, panel, hint } or null) and a second count
+  // that counts its ETA down and moves its bar.
+  const [cfp, setCfp] = createSignal(null)
+  const [cfTick, setCfTick] = createSignal(0)
   const [un, setUn] = createSignal({ show: false, x: 0, y: 0, card: null })
   const [tb, setTb] = createSignal(NO_TB)
   const [tc, setTc] = createSignal(NO_TC)
@@ -149,6 +181,7 @@ export default function Details(props) {
   let modals = null
   let settleTimer = null
   let seerrPoll = null
+  let metaTimer = null
   // A title opened to play (a card menu's Play, Default Action Play, a Smart Hub tile) starts once
   // its record and the lists it plays from are in, as its own Play or Resume would, and stays under
   // the player, so Back lands here. It plays once per page.
@@ -161,14 +194,14 @@ export default function Details(props) {
   // Which style draws this item. Every style but Classic hands a playlist to Modern, and a style
   // with no component falls back to Modern too.
   const styleOf = (it) => {
-    const st = settings().detailScreenStyle
+    const st = forkDetailStyle(settings().detailScreenStyle)
     // Quick Look draws its drawer only for what Stage draws, and its full page is Modern.
     if (props.quickLook) return STYLES.v8 ? 'v8' : 'v2'
     if (st === 'v8') return 'v2'
     if (st === 'v2' || (it && it.Type === 'Playlist' && st !== 'v1')) return 'v2'
     // Minimalist hands what it doesn't draw to Spotlight, and Stage, Premiere and Frost to Modern.
     if (it && st === 'v5' && !drawsMinimalist(it.Type)) return STYLES.v3 ? 'v3' : 'v2'
-    if (it && (st === 'v6' || st === 'v7' || st === 'v9') && !drawsStage(it.Type)) return 'v2'
+    if (it && (st === 'v6' || st === 'v7' || st === 'v9' || st === NETFLIX_STYLE) && !drawsStage(it.Type)) return 'v2'
     return STYLES[st] ? st : 'v2'
   }
   const pickStyle = (it) => {
@@ -196,6 +229,7 @@ export default function Details(props) {
     m.chosen = { audio: false, subtitle: false }
     m.seerr = idleSeerr()
     m.seerrDone = false
+    m.cfSeasons = { n: null, eps: new Map(), loading: new Set() }
     m.ratings = []
     m.companies = null
     m.upcoming = ''
@@ -207,6 +241,9 @@ export default function Details(props) {
     m.pl = { sortBy: PLAYLIST_SORT_ORDER, sortDirection: SORT_DIR_ASC, playedFilter: PLAYED_ALL, favoriteOnly: false, mediaTypeFilter: null, seed: 42 }
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
+    clearTimeout(metaTimer)
+    cf.stop()
+    stopTrailer()
     batch(() => {
       setScroll(0)
       setZone('actions')
@@ -235,6 +272,39 @@ export default function Details(props) {
     }
     m.ctx = ctx
     loadAll(ctx).catch((e) => console.error('[details] load failed', e))
+  }
+
+  // Cabralflix: a title that just landed can open before Jellyfin has read its metadata (folder name, no picture).
+  // Read it again every few seconds while the page is in view, and lay the page out anew once the metadata is in.
+  const watchMetadata = (ctx, tries) => {
+    clearTimeout(metaTimer)
+    if (tries >= METADATA_TRIES) return
+    metaTimer = setTimeout(async () => {
+      if (!ctx.alive()) return
+      if (appHidden() || !isActive()) return watchMetadata(ctx, tries)
+      const data = await fetchItem(props.id, props.server).catch(() => null)
+      if (!ctx.alive()) return
+      if (data && !awaitsMetadata(data)) start()
+      else watchMetadata(ctx, tries + 1)
+    }, METADATA_RETRY_MS)
+  }
+
+  // Cabralflix: the Back button in the nav bar's place, and the trailer behind the page.
+  const backButton = () => DETAIL_BACK_BUTTON && !props.quickLook
+  const noRequestButtons = (it) => LIBRARY_MOVIE_NO_REQUEST && it && it.Type === 'Movie' && !isSeerrOnlyItem(it)
+  const [backFocused, setBackFocused] = createSignal(false)
+  const [trailerOn, setTrailerOn] = createSignal(false)
+  const trailer = DETAIL_TRAILER && !props.quickLook ? createBackdropTrailer({ onPlaying: setTrailerOn }) : null
+  const startTrailer = () => {
+    if (trailer && m.item && isActive() && !appHidden()) trailer.start(m.item)
+  }
+  const stopTrailer = () => {
+    if (trailer) trailer.stop()
+    setTrailerOn(false)
+  }
+  const goBack = () => {
+    if (props.quickLook && props.onQuickLookClose) return props.onQuickLookClose()
+    router.back()
   }
 
   const loadAll = async (ctx) => {
@@ -283,7 +353,14 @@ export default function Details(props) {
       setSkeleton([])
       paint()
     })
-    settleTimer = setTimeout(() => settle(ctx), ACTIONS_WAIT_MS)
+    // Cabralflix: a catalog title's row waits for its request status (Request lands first in the row, and a row
+    // that shows without it would move focus under the viewer's OK), up to CATALOG_ROW_WAIT_MS.
+    settleTimer = setTimeout(() => {
+      if (!isSeerrOnlyItem(item) || m.seerrDone) return settle(ctx)
+      settleTimer = setTimeout(() => settle(ctx), CATALOG_ROW_WAIT_MS - ACTIONS_WAIT_MS)
+    }, ACTIONS_WAIT_MS)
+    startTrailer()
+    if (!props.mediatype && awaitsMetadata(item)) watchMetadata(ctx, 0)
     setTimeout(() => {
       if (ctx.alive() && isActive()) focusZone('actions')
     }, 0)
@@ -299,11 +376,18 @@ export default function Details(props) {
           m.seerrDone = true
           paintSoon()
           armSeerrPoll()
+          cf.sync(m.seerr)
           maybeSettle(ctx)
         }),
       loadRatings(item).then((r) => {
         if (!ctx.alive()) return
         m.ratings = r
+        paintSoon()
+      }),
+      // Cabralflix: a catalog title (or one the server has no critic score for) gets Rotten Tomatoes from Seerr.
+      rtCritics(item).then((score) => {
+        if (!ctx.alive() || score == null || item.CriticRating != null) return
+        item.CriticRating = score
         paintSoon()
       }),
       loadReviews(item).then((r) => ctx.set({ reviews: r || [] })),
@@ -469,7 +553,10 @@ export default function Details(props) {
     const split = splitCastAndCrew(L.cast, 20, t === 'Episode')
     const cast = showsSection('cast') ? split.cast : []
     const crew = showsSection('crew') ? split.crew : []
-    const similar = isPerson || showsSection('moreLikeThis') ? L.similar : []
+    // Cabralflix: More Like This takes Seerr's recommendations, and Seerr's own rows of them leave.
+    const mlt = isPerson ? { similar: L.similar, seerr: m.seerr } : moreLikeThis(L.similar, m.seerr)
+    const seerr = mlt.seerr
+    const similar = isPerson || showsSection('moreLikeThis') ? mlt.similar : []
     const filmography = isPerson ? splitFilmography(L.similar, showsSection, s.personPageSortOption) : null
     const parentCollections = showsSection('collections') ? L.parentCollections : []
     const showsMissing = s.seerrShowMissingCollectionItems !== false
@@ -567,7 +654,7 @@ export default function Details(props) {
           episodeRatings: L.episodeRatings,
           playlistTracks,
           upcomingText: m.upcoming,
-          seerr: m.seerr,
+          seerr,
         })
     const ratings = isPerson ? [] : ratingEntries(ratingValues(it, s, m.ratings))
     const overviewText = cleanOverview(isPerson && !showsSection('biography') ? '' : it.Overview || '')
@@ -577,11 +664,12 @@ export default function Details(props) {
     const actionInput = {
       item: it,
       settings: s,
-      seerr: m.seerr,
+      seerr: noRequestButtons(it) ? { ...seerr, showsRequest: false, showsRequest4k: false } : seerr,
       seerrOnly: isSeerrOnlyItem(it),
       serverUrl: server,
       playlistTracks: t === 'Playlist' ? playlistTracks : undefined,
       hasMultipleVersions: supportsSelection && (it.MediaSources || []).length > 1,
+      offersChangeVersion: offersChangeVersion(it, isSeerrOnlyItem(it)),
       hasMultipleAudio: supportsSelection && audioStreams.length > 1,
       supportsMediaSourceSelection: supportsSelection,
       hasTrailer,
@@ -612,7 +700,7 @@ export default function Details(props) {
         supportsSelection, audioStreams, techChips, techSize, cast, crew, similar, filmography, parentCollections, collectionSections,
         collectionItems, nextUp, extras, studios, studioCards, playlistTracks, playlistBar, runtime, endsAt, ratingStyle, hasTrailer,
         admin, hideDescription, logoUrl, logoLive, logoSize: m.logo, posterUrl, born, birthPlace, meta, ratings, mdbRatings: m.ratings,
-        overviewText, tagline: tagline || '', seerr: m.seerr, upcoming: m.upcoming, actionInput, settled: m.settled,
+        overviewText, tagline: tagline || '', seerr, upcoming: m.upcoming, actionInput, settled: m.settled,
         bookSeriesItem: m.bookSeries, incomplete, anime,
       })
       return
@@ -651,9 +739,14 @@ export default function Details(props) {
     m.hero = laid
     setOv(laid.overview ? { show: true, x: laid.overview.x, y: laid.overview.y, text: overviewText, font: fontFor(overviewText), box: laid.overview.box } : NO_OV)
 
-    const row = actionRow(actionInput)
+    const row = actionRow(actionInput, ROW_OPTIONS)
     m.behind = row.behind
-    setAct({ buttons: row.buttons, x: left, y: laid.actionsY, w: laid.mainW, held: !m.settled, glass: glassFor(it, back, shade, scrimUrl) })
+    // Cabralflix: while the title is on its way its progress leads a Seerr-only row and takes the bars' place.
+    const prog = untrack(cf.progress)
+    const cfPanel = prog && !isReady(prog) ? progressPanel(prog) : null
+    m.cfOnly = !!actionInput.seerrOnly
+    const buttons = withProgressButton(row.buttons, prog, { seerrOnly: m.cfOnly })
+    setAct({ buttons, x: left, y: laid.actionsY, w: laid.mainW, held: !m.settled, glass: glassFor(it, back, shade, scrimUrl) })
 
     m.nextUp = nextUp[0] || null
     setUn(laid.upNext ? { show: true, x: laid.upNext.x, y: laid.upNext.y, card: upNextCard } : { show: false, x: 0, y: 0, card: null })
@@ -664,11 +757,12 @@ export default function Details(props) {
       collectionSections, seasons: L.seasons, episodes: L.episodes, personMovies: filmography ? filmography.movies : [],
       personSeries: filmography ? filmography.series : [], albumTracks: L.albumTracks, artistAlbums: L.artistAlbums,
       collectionItems, cast, crew, studios, studioCards, chapters: showsSection('chapters') ? it.Chapters : undefined,
-      similar, reviews: L.reviews, seerr: m.seerr, tracks: t === 'Playlist' ? playlistTracks : L.albumTracks,
+      similar, reviews: L.reviews, seerr, tracks: t === 'Playlist' ? playlistTracks : L.albumTracks,
       playlistItems: t === 'BoxSet' && !showsSection('playlistOrder') ? [] : L.playlistItems,
       collectionSort: L.collectionSort, collectionPlaylistLoading: L.collectionPlaylistLoading, contentW, playlistBar,
       seasonMarker: (season) => (s.showSeerrAvailabilityBadges !== false ? (m.seerr.seasonMarkers || NO_SEASONS).get(season.IndexNumber) : null),
       bookSeriesItem: m.bookSeries, books: m.bookSeries ? m.bookSeries.Members : [], animeSeries: anime && anime.series,
+      cfSeasons: isSeerrOnlyItem(it) ? seasonsTabData(m.seerr, m.cfSeasons, loadCfSeason) : null,
     }
     const tabs = tabsFor(tabData)
     const expanded = s.detailExpandedTabs !== false
@@ -676,9 +770,12 @@ export default function Details(props) {
     const valid = m.activeTab && tabs.some((x) => x.id === m.activeTab) ? m.activeTab : null
     const active = valid || (expanded || forceFirst ? (tabs[0] && tabs[0].id) || '' : '')
     // Seerr's download bars sit 16px under the hero and push the tabs down.
-    const bars = downloadsLayout(m.seerr && m.seerr.downloads)
+    const bars = cfPanel ? downloadsLayout(null) : downloadsLayout(m.seerr && m.seerr.downloads)
     setDl({ y: laid.heroBottom + 16, bars })
-    const tabsY = laid.heroBottom + (bars.h ? 16 + bars.h : 0) + 23
+    const helpBtn = buttons.find((b) => b.id === 'cfProgress')
+    setCfp(cfPanel ? { x: left, y: laid.heroBottom + 16, panel: cfPanel, hint: helpBtn ? helpBtn.label : '' } : null)
+    const barsH = cfPanel ? panelHeight(cfPanel, { hint: !!helpBtn }) : bars.h
+    const tabsY = laid.heroBottom + (barsH ? 16 + barsH : 0) + 23
     setTb({ tabs, x: left, y: tabsY, active, maxW: contentW })
     const contentTop = tabsY + 63 + 12
     const open = active ? tabContent(active, tabData) : { kind: 'none', cells: [], headings: [], height: 0 }
@@ -689,7 +786,7 @@ export default function Details(props) {
     if (id === 'details') {
       return { kind: 'details', info: { item: m.item, mediaSource: d.mediaSource, audio: m.tracks.audio, subtitle: m.tracks.subtitle, w: d.contentW }, height: 600 }
     }
-    if (id === 'seerr') return { kind: 'seerr', seerr: { seerr: m.seerr, w: d.contentW }, height: 600 }
+    if (id === 'seerr') return { kind: 'seerr', seerr: { seerr: d.seerr, w: d.contentW }, height: 600 }
     const laid = layoutTab(id, d)
     return { kind: 'cells', cells: laid.cells, headings: laid.headings, height: laid.height }
   }
@@ -741,12 +838,14 @@ export default function Details(props) {
       if (styled && styled.setFocus) styled.setFocus()
       return
     }
-    const ref = refs[{ overview: 'overview', actions: 'actions', upnext: 'upnext', tabs: 'tabs', cells: cellsRef() }[z]]
+    const ref = refs[{ overview: 'overview', actions: 'actions', upnext: 'upnext', tabs: 'tabs', back: 'back', cells: cellsRef() }[z]]
     if (ref) ref.setFocus()
     scrollToZone()
   }
   const scrollToZone = (cell) => {
     const z = untrack(zone)
+    // Cabralflix: the buttons sit in the first screen, so focusing them shows the whole top again (logo, Back).
+    if (backButton() && (z === 'actions' || z === 'overview' || z === 'back')) return setScroll(0)
     let item = null
     let container = null
     if (z === 'actions') item = container = { y: untrack(act).y, h: 75 }
@@ -779,7 +878,9 @@ export default function Details(props) {
       setScroll(0)
       return true
     }
-    if (!navOnLeft()) focusNav()
+    // Cabralflix: no nav bar on this page, only Back above everything.
+    if (backButton()) focusZone('back')
+    else if (!navOnLeft()) focusNav()
     return true
   }
 
@@ -840,6 +941,8 @@ export default function Details(props) {
   const onCellSelect = (cell) => {
     const it = cell.item
     const t = m.item.Type
+    // Cabralflix: a TMDB episode of a series not in the library has nothing to open.
+    if (it && it._cfTmdb) return
     // A Seerr-only title's cast are TMDB people, who open on Seerr's person page.
     if (cell.kind === 'person' && isSeerrOnlyItem(m.item)) return router.to(`/seerr/person/${it.Id}`, { name: it.Name })
     if (cell.kind === 'person') return router.to(`/person/${it.Id}`)
@@ -872,7 +975,11 @@ export default function Details(props) {
     } else if (id === 'goToSeries') router.to(`/details/${it.SeriesId}`, detailsData(props.server))
     else if (id === 'version' || id === 'audio' || id === 'subtitles')
       modal('openTracks', id, { item: it, tracks: m.tracks, preferExternal: settings().preferExternalSubtitles === true })
-    else if (id === 'trailer') modal('openTrailer', it)
+    else if (id === 'trailer') {
+      // Cabralflix: the background trailer lets go of the video before the full-screen one asks for it.
+      stopTrailer()
+      modal('openTrailer', it)
+    }
     else if (id === 'watched' || id === 'favorite') toggle(id)
     else if (id === 'personalRating') modal('openRating', it, normalizeRatingStyle(settings().personalRatingStyle))
     else if (id === 'playlist') modal('openAddTo', 'playlist', it)
@@ -887,7 +994,24 @@ export default function Details(props) {
         () => toast($L('Marked as complete')),
         () => toast($L('Unable to mark as complete')),
       )
-    } else if (id.indexOf('seerr') === 0) modal('openSeerr', id, m.seerr, it)
+    } else if (id === 'cfChangeVersion') {
+      const tmdbId = it.ProviderIds && it.ProviderIds.Tmdb
+      openVersionSwap(
+        { type: 'movie', tmdbId, title: it.Name },
+        {
+          onSwapped: (message) => {
+            if (message) toast(message)
+            cf.follow('movie', tmdbId)
+          },
+        },
+      )
+    } else if (id === 'cfProgress') {
+      const o = m.seerr || {}
+      openRequestHelp({ type: o.mediaType, tmdbId: o.mediaId, title: it.Name })
+    } else if (id.indexOf('seerr') === 0) {
+      // Cabralflix: a request with nothing to pick goes at once, without the sheet.
+      if (!sendOneClick(id, m.seerr, onSeerrRefresh)) modal('openSeerr', id, m.seerr, it)
+    }
   }
   // The modals hand back what the viewer picked.
   const onTracksPicked = (kind, i) => {
@@ -918,7 +1042,8 @@ export default function Details(props) {
   }
   // A playlist's page has no nav.
   const showNav = () => {
-    if (!props.quickLook) store.navVisible = !(m.item && m.item.Type === 'Playlist')
+    if (props.quickLook) return
+    store.navVisible = backButton() ? false : !(m.item && m.item.Type === 'Playlist')
   }
   // Identify, artwork and Seerr's sheets change what this page shows, so it loads that again.
   // Identify can move the item to a new id, which opens as its own page.
@@ -937,8 +1062,37 @@ export default function Details(props) {
     if (seerr) {
       m.seerr = isSeerrOnlyItem(it) ? seerrOnlyOverlay(seerr) : seerr
       paint()
+      cf.sync(m.seerr)
     }
     armSeerrPoll()
+  }
+  // Cabralflix: the request's progress on the homelab's status API, polled while the title is on its way. Once it's
+  // in the library a Seerr-only page turns into the library's (Play), and a library page reads its lists again.
+  const cf = createRequestTracker({
+    isPaused: () => appHidden() || !isActive() || (page && getActivePage() !== page),
+    onReady: (p) => {
+      const it = m.item
+      if (!it) return
+      if (isSeerrOnlyItem(it)) return router.to(`/details/${p.jellyfinId}`, detailsData(props.server), { replace: true })
+      // A version swap lands as a new library item: open it in this page's place.
+      if (p.jellyfinId !== it.Id) return router.to(`/details/${p.jellyfinId}`, detailsData(props.server), { replace: true })
+      reloadSeriesEpisodes()
+      onSeerrRefresh()
+    },
+  })
+  // Cabralflix: a series' episodes are read again every 20 s while it's arriving or has none yet.
+  const reloadSeriesEpisodes = () => {
+    const it = m.item
+    if (!it || isSeerrOnlyItem(it) || (it.Type !== 'Series' && it.Type !== 'Episode')) return
+    const ctx = m.ctx
+    refreshSeriesEpisodes(m.api, it, (r) => withoutBlockedItems(r.Items || [], it.OfficialRating))
+      .then((patch) => ctx.set(patch))
+      .catch(() => {})
+  }
+  const episodesTick = () => {
+    const it = m.item
+    if (!it || isSeerrOnlyItem(it) || appHidden() || !isActive()) return
+    if (shouldReloadEpisodes({ item: it, lists: m.lists, progress: cf.progress() })) reloadSeriesEpisodes()
   }
   // Get a different release hides while its removal runs, and focus goes back to the start of the
   // row. The reload after it brings the row up to date.
@@ -968,7 +1122,32 @@ export default function Details(props) {
       armSeerrPoll()
     }, ms)
   }
+  // Cabralflix: the Seasons tab of a Seerr-only series. A season's TMDB episodes are read once, and a pill picks a
+  // season, or asks for the picked one.
+  const loadCfSeason = (n) => {
+    const st = m.cfSeasons
+    const gen = m.gen
+    getTvSeason(m.seerr.mediaId, n)
+      .then((r) => (r && r.episodes) || [], () => [])
+      .then((list) => {
+        if (gen !== m.gen) return
+        st.loading.delete(n)
+        st.eps.set(n, list)
+        paint()
+      })
+  }
+  const onCfSeasonPill = (id) => {
+    const st = m.cfSeasons
+    if (id[0] === 's') {
+      st.n = Number(id.slice(1))
+      return paint()
+    }
+    if (id === 'request' && st.n != null) {
+      requestSeason(m.seerr, st.n).then((ok) => ok && onSeerrRefresh())
+    }
+  }
   const onPill = (id) => {
+    if (String(id).indexOf('cfs:') === 0) return onCfSeasonPill(id.slice(4))
     const pl = m.pl
     const apply = (patch) => {
       Object.assign(pl, patch)
@@ -1247,6 +1426,14 @@ export default function Details(props) {
     },
     onSeerrRefresh,
     onSeerrSwapping,
+    // Cabralflix: the request's progress (a signal), a poll right away, and a season's own request.
+    cfProgress: () => cf.progress(),
+    cfPollNow: () => cf.pollNow(),
+    cfRequestSeason: (n) =>
+      requestSeason(m.seerr, n).then((ok) => {
+        if (ok) onSeerrRefresh()
+        return ok
+      }),
     onItemRefreshed,
     onTracksPicked,
     onSettingsChanged: paint,
@@ -1279,26 +1466,63 @@ export default function Details(props) {
       unsubIncomplete()
     })
     createEffect(on(() => props.id, start))
+    const episodesTimer = setInterval(episodesTick, EPISODES_RELOAD_MS)
+    onCleanup(() => clearInterval(episodesTimer))
   })
   // A setting changed here or synced from the server, or a theme's face landed, which measures
   // differently: lay the page out again.
   createEffect(on(() => store.settingsVersion, () => m.item && paint(), { defer: true }))
+  // Cabralflix: each answer of the status API lays Modern out again, and while the panel shows a second's tick
+  // counts its ETA down, touching only the panel and the button's label unless the panel's height moves.
+  createEffect(on(cf.progress, () => m.item && untrack(style) === 'v2' && paint(), { defer: true }))
+  const cfSecond = () => {
+    setCfTick((n) => n + 1)
+    const prog = cf.progress()
+    const cur = untrack(cfp)
+    if (!prog || !cur || isReady(prog) || prog.etaSeconds == null) return
+    const panel = progressPanel(prog)
+    if (panelHeight(panel, { hint: !!cur.hint }) !== panelHeight(cur.panel, { hint: !!cur.hint })) return paint()
+    if (panel.title !== cur.panel.title) setCfp({ ...cur, panel })
+    const a = untrack(act)
+    const i = a.buttons.findIndex((x) => x.id === 'cfProgress' && x.primary)
+    const b = i >= 0 ? withProgressButton([], prog, { seerrOnly: m.cfOnly })[0] : null
+    if (b && a.buttons[i].label !== b.label) setAct({ ...a, buttons: a.buttons.map((x, j) => (j === i ? b : x)) })
+  }
+  createEffect(
+    on(
+      () => !!cfp(),
+      (shown) => {
+        if (!shown) return
+        const timer = setInterval(cfSecond, 1000)
+        onCleanup(() => clearInterval(timer))
+      },
+    ),
+  )
   // The nav comes back each time this page is on top again, hidden only over a playlist.
   if (page) {
     createEffect(
       on(page.active, (on) => {
-        if (!on) return
+        if (!on) {
+          // Cabralflix: the page under this one has its nav back, and the trailer stops.
+          if (backButton()) store.navVisible = true
+          stopTrailer()
+          return
+        }
         store.navSection = ''
         showNav()
+        if (m.item && m.settled) startTrailer()
       }),
     )
   }
   onCleanup(() => {
-    if (m.item && m.item.Type === 'Playlist') store.navVisible = true
+    if ((m.item && m.item.Type === 'Playlist') || backButton()) store.navVisible = true
+    if (trailer) trailer.dispose()
     m.gen++
     clearTimeout(settleTimer)
     clearTimeout(seerrPoll)
+    clearTimeout(metaTimer)
     clearTimeout(paintTimer)
+    cf.stop()
   })
 
   const v2 = () => style() === 'v2'
@@ -1374,9 +1598,10 @@ export default function Details(props) {
         return false
       }}
     >
-      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook ? 0 : 1} />
+      <view width={1920} height={1080} color="#0b0d10ff" alpha={props.quickLook || trailerOn() || (style() === NETFLIX_STYLE && !loading()) ? 0 : 1} />
       <view
-        alpha={backdrop() ? 1 : 0}
+        alpha={backdrop() && !trailerOn() ? 1 : 0}
+        transition={{ alpha: { duration: 600, easing: 'ease' } }}
         width={1920}
         height={1080}
         src={backdrop() || undefined}
@@ -1482,7 +1707,7 @@ export default function Details(props) {
           tokens={tokens()}
           onOverviewToggle={onOverviewToggle}
         />
-        <ActionButtons
+        <RowActions
           ref={(n) => (refs.actions = n)}
           x={act().x}
           y={act().y}
@@ -1499,6 +1724,14 @@ export default function Details(props) {
           onActionsEdge={onActionsEdge}
         />
         <SeerrStatusDownloads x={act().x} y={dl().y} bars={dl().bars} />
+        <RequestProgressPanel
+          x={cfp() ? cfp().x : 0}
+          y={cfp() ? cfp().y : 0}
+          panel={cfp() && cfp().panel}
+          hint={cfp() && cfp().hint}
+          tick={cfTick()}
+          accent={tokens().focus}
+        />
         <UpNextCard
           ref={(n) => (refs.upnext = n)}
           x={un().x}
@@ -1572,6 +1805,29 @@ export default function Details(props) {
             />
           )}
         </Show>
+      </view>
+
+      <view alpha={backButton() && !loading() && (scroll() < 4 || zone() === 'back') ? 1 : 0} transition={{ alpha: { duration: 150 } }}>
+        <view
+          ref={(n) => (refs.back = n)}
+          x={58}
+          y={36}
+          width={150}
+          height={58}
+          borderRadius={29}
+          color={backFocused() ? '#ffffffff' : '#ffffff26'}
+          onFocusChanged={setBackFocused}
+          onEnter={() => (goBack(), true)}
+          onDown={() => (focusZone(ov().show && ov().box && ov().box.canToggle ? 'overview' : 'actions'), true)}
+          onUp={() => true}
+          onLeft={() => true}
+          onRight={() => true}
+        >
+          <view x={22} y={15} width={28} height={28} src="icons/arrow_back.webp" color={backFocused() ? '#0a0a0cff' : '#ffffffff'} />
+          <text x={60} y={cssShift(22)} fontFamily={uiFont('bold')} fontSize={22} lineHeight={58} color={backFocused() ? '#0a0a0cff' : '#ffffffff'}>
+            {$L('Back')}
+          </text>
+        </view>
       </view>
 
       <view>

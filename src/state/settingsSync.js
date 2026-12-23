@@ -102,7 +102,7 @@ const normalizeHomeRowsStyle = (value) => {
   return value === 'v1' || value === 'v2' || value === 'carousel' ? value : 'v2'
 }
 
-const DETAIL_STYLE_NAMES = { v1: 'classic', v2: 'modern', v3: 'spotlight', v4: 'nouveau', v5: 'minimalist', v6: 'stage', v7: 'premiere', v8: 'quickLook', v9: 'frost' }
+const DETAIL_STYLE_NAMES = { v1: 'classic', v2: 'modern', v3: 'spotlight', v4: 'nouveau', v5: 'minimalist', v6: 'stage', v7: 'premiere', v8: 'quickLook', v9: 'frost', v10: 'netflix' }
 const detailStyleFromServer = (value) =>
   Object.prototype.hasOwnProperty.call(DETAIL_STYLE_NAMES, value)
     ? value
@@ -138,7 +138,7 @@ const LIBRARY_POSTER_SIZES = ['small', 'medium', 'large', 'extraLarge']
 const FOCUS_COLORS = {
   white: '#ffffff', black: '#000000', gray: '#808080', darkBlue: '#003366', purple: '#6a0dad',
   teal: '#008080', navy: '#000080', charcoal: '#36454f', brown: '#8b4513', darkRed: '#8b0000',
-  darkGreen: '#006400', slate: '#708090', indigo: '#4b0082', moonfinCyan: '#00a4dc',
+  darkGreen: '#006400', slate: '#708090', indigo: '#4b0082', moonfinCyan: '#e50914',
   neonPulseMagenta: '#ff2e92', eightBitGold: '#ffcd75',
 }
 const FOCUS_COLOR_NAMES = Object.keys(FOCUS_COLORS)

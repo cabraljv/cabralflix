@@ -16,12 +16,10 @@ import {registerSiloServer} from '../utils/siloUrls';
 import {readStudioRow} from '../utils/studioRowSort';
 const APP_VERSION = packageJson.version;
 
+// The Moonfin plugin knows its clients by the Moonfin name, so the web build keeps it there too.
 const PLATFORM_IDENTITY = {
-	tizen: {appName: 'Moonfin for Tizen', deviceName: 'Samsung Smart TV', tag: 'tizen'},
-	roku: {appName: 'Moonfin for Roku', deviceName: 'Roku', tag: 'roku'},
-	vega: {appName: 'Moonfin for Fire TV', deviceName: 'Fire TV', tag: 'vega'},
 	webos: {appName: 'Moonfin for webOS', deviceName: 'LG Smart TV', tag: 'webos'},
-	xbox: {appName: 'Moonfin for Xbox', deviceName: 'Xbox', tag: 'xbox'}
+	web: {appName: 'Moonfin for Web', deviceName: 'Cabralflix Web', tag: 'web'}
 };
 const {appName: APP_NAME, deviceName: DEVICE_NAME, tag: platformTag} = PLATFORM_IDENTITY[getPlatform()] || PLATFORM_IDENTITY.webos;
 

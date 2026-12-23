@@ -87,7 +87,8 @@ export const router = {
     const entry = { key: ++seq, path, params: found.params, data: data || {}, route: found.route, options: options2 }
     const s = stack().slice()
     const top = s[s.length - 1]
-    if (top && top.options.inHistory === false) s.pop()
+    // `replace` takes the current entry's place.
+    if (top && (top.options.inHistory === false || options.replace)) s.pop()
     s.push(entry)
     commit(s)
     return true
