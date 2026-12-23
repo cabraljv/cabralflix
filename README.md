@@ -49,6 +49,18 @@ vice-versa.
 
 ## Screenshots
 
+### TV
+
+<p align="center">
+  <img src="images/tv-top10.webp" width="100%" alt="Página da Netflix na TV, com o Top 10 de filmes do dia" />
+</p>
+<p align="center">
+  <img src="images/tv-detalhes.webp" width="49%" alt="Detalhes de uma série na TV, com as temporadas e o botão de pedir" />
+  <img src="images/tv-generos.webp" width="49%" alt="Página de gêneros na TV" />
+</p>
+
+### Web
+
 <p align="center">
   <img src="images/web-top10.webp" width="49%" alt="Página da Netflix com o Top 10 de séries e de filmes do dia" />
   <img src="images/web-detalhes.webp" width="49%" alt="Detalhes de uma série, com o botão de pedir cada temporada" />
@@ -58,7 +70,7 @@ vice-versa.
   <img src="images/web-generos.webp" width="49%" alt="Página de gêneros" />
 </p>
 
-As imagens são do app web. Pôsteres, fotos e logotipos pertencem aos seus donos e aparecem só para mostrar a
+Pôsteres, fotos e logotipos pertencem aos seus donos e aparecem só para mostrar a
 interface; nenhum deles tem ligação com este projeto.
 
 ## Começando
